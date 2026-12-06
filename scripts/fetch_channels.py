@@ -95,11 +95,11 @@ def parse_m3u(text, source):
             meta = line[:comma] if comma >= 0 else line
             name = line[comma+1:].strip() if comma >= 0 else "Kênh"
             g = re.search(r'group-title="([^"]*)"', meta, re.I)
-            l = re.search(r'tvg-logo="([^"]*)"', meta, re.I)
+            logo_m = re.search(r'tvg-logo="([^"]*)"', meta, re.I)
             cur = {
                 "name": name,
                 "group": g.group(1) if g else "",
-                "logo": l.group(1) if l else "",
+                "logo": logo_m.group(1) if logo_m else "",
                 "source": source,
                 "url": "",
             }
@@ -749,7 +749,6 @@ def fetch_soop_billiards():
             continue
         matches = md.get("match_list") or []
         # Giới hạn: live + sắp tới + mới xong trong ngày (tránh hàng trăm trận)
-        from datetime import datetime, timezone, timedelta
         now = datetime.utcnow()
         kept = 0
         for m in matches:
