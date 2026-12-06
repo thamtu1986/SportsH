@@ -1,2 +1,3 @@
-SportsH v2.3.7
-- Card Cola/Gà Vàng/Chuối… hiện tỷ số lấy từ Xoiche cùng cặp đội (chỉ số, không gắn stream)
+SportsH v2.3.12
+- Client: warnChannelsSchema nếu thiếu/lạ schema channels
+- Test contract schema v2 + structured home/away + fav filter (Python)
