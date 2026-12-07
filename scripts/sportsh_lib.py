@@ -313,7 +313,7 @@ _SPORT_EMOJI_RE = re.compile("(" + "|".join(re.escape(e) for e in SPORT_EMOJI) +
 # (slug, regex) áp dụng lên TÊN GIẢI — không áp dụng lên tên đội
 _LEAGUE_SPORT_RULES: list[tuple[str, re.Pattern]] = [
     ("basketball", re.compile(
-        r"\bnba\b|\bwnba\b|\bncaa\b|\bcba\b|\bkbl\b|basketball|euroleague|eurocup|bóng\s*rổ", re.I)),
+        r"\bnba\b|\bwnba\b|\bncaa\b|\bcba\b|\bkbl\b|basketball|baloncesto|basquet|euroleague|eurocup|bóng\s*rổ", re.I)),
     ("volleyball", re.compile(r"volley|sultanlar|bóng\s*chuyền|\bchuyền\b", re.I)),
     ("hockey", re.compile(r"\bnhl\b|\bkhl\b|hockey|khúc\s*côn", re.I)),
     ("tennis", re.compile(r"\batp\b|\bwta\b|tennis|quần\s*vợt|grand\s*slam|wimbledon", re.I)),
@@ -379,6 +379,16 @@ def _is_nba_team(name: str) -> bool:
     return any(re.search(r"\b" + re.escape(n) + r"\b", key) for n in _NBA_UNIQUE_NICK)
 
 
+# CLB bóng chuyền nổi tiếng (giải CLB thế giới nữ… tên giải trùng với bóng đá nên cần tên đội)
+_VOLLEY_CLUBS = re.compile(
+    r"red\s*rockets|vak[ıi]fbank|eczac[ıi]ba[sş][ıi]|zhetysu|fenerbah[cç]e\s*(opet|women|nữ)|"
+    r"galatasaray\s*(daikin|women|nữ)|sada\s*cruzeiro|itambe|minas\s*t[eê]nis|osasco|"
+    r"sesc\s*flamengo|praia\s*clube|imoco|conegliano|scandicci|allianz\s*milano|trentino\s*itas|"
+    r"suntory\s*sunbirds|jt\s*thunders|sir\s*safety|zenit\s*kazan|resovia|jastrzebski|zaksa",
+    re.I,
+)
+
+
 def _detect(league: str, home: str, away: str, name: str) -> tuple[Optional[str], str]:
     for text in (name, home, away):
         slug = sport_from_emoji(text)
@@ -391,6 +401,8 @@ def _detect(league: str, home: str, away: str, name: str) -> tuple[Optional[str]
                 return slug, "league"
     if _is_nba_team(home) or _is_nba_team(away):
         return "basketball", "team"
+    if _VOLLEY_CLUBS.search(home) or _VOLLEY_CLUBS.search(away):
+        return "volleyball", "team"
     return None, ""
 
 

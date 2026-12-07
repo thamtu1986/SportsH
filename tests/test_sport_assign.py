@@ -114,3 +114,17 @@ def test_conflicting_candidates_fall_back_to_default():
     ]
     assign_sports(items)
     assert items[2]["sport_basis"] == "default"
+
+
+def test_acb_baloncesto_is_basketball():
+    from sportsh_lib import assign_sports
+    it = {"home": "Saski Baskonia", "away": "Obradoiro CAB", "league": "Asociación de Clubes de Baloncesto", "name": ""}
+    assign_sports([it])
+    assert it["sport_slug"] == "basketball"
+
+
+def test_volleyball_club_names():
+    from sportsh_lib import assign_sports
+    it = {"home": "Vakifbank Women", "away": "Zhetysu Women", "league": "Vô địch Thế giới các CLB Women", "name": ""}
+    assign_sports([it])
+    assert it["sport_slug"] == "volleyball" and it["sport_basis"] == "team"
