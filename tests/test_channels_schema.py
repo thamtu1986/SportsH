@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from sportsh_lib import parse_m3u_entry_name, team_names_compatible, norm_team_key
+from sportsh_lib import parse_m3u_entry_name, norm_team_key
 
 
 SCHEMA_V2 = "sportsh.channels.v2"
