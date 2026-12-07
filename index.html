@@ -1205,7 +1205,7 @@
 
     // Không dùng CORS proxy công cộng — chỉ JSON cùng origin (matches/channels/scores.json)
 
-    const APP_VERSION = "2.3.15";
+    const APP_VERSION = "2.3.17";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -2007,7 +2007,9 @@
         else status = "scheduled";
       }
       const low = (name + " " + (league || "") + " " + (ch.group || "")).toLowerCase();
-      let sport_slug = detectSportFromText(low);
+      // Ưu tiên môn do workflow gán (sport_slug); chỉ đoán lại khi thiếu hoặc không hợp lệ
+      const wfSport = (ch.sport_slug && SPORT_LABELS[ch.sport_slug]) ? ch.sport_slug : "";
+      let sport_slug = wfSport || detectSportFromText(low);
       if (!sport_slug) {
         const maybeGame = /cs2|cs:?go|dota|valorant|esport|iem\b|game|console|joystick/i.test(low);
         if (maybeGame) sport_slug = "esports";
@@ -2618,7 +2620,7 @@
           : (streams.length > 1 ? "Chọn BLV (" + streams.length + ")" : "Xem ngay");
         const origin = originSiteFor(m);
         const originHtml = origin
-          ? `<a class="ext-link" href="${esc(origin.url)}" target="_blank" rel="noopener" data-ext="1" title="Xem trên ${esc(origin.label)}">↗ ${esc(origin.label)}</a>`
+          ? `<a class="ext-link" href="${esc(origin.url)}" target="_blank" rel="noopener" data-ext="1" title="Xem trên ${esc(origin.label)}">↗ ${esc(origin.label.length > 10 ? origin.label.slice(0, 9).trimEnd() + "…" : origin.label)}</a>`
           : "";
 
         const card = document.createElement("div");

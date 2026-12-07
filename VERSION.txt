@@ -1,5 +1,5 @@
-SportsH v2.3.15
-- Nhận NBA qua tên đội (Nuggets, Lakers…) -> card Cola hết bị gán football (FT sai)
-- Nhãn giải dự phòng: tên môn tiếng Việt thay vì slug "football"
-- Đồng hồ ước lượng bóng đá quá 105' -> "LIVE" (không hiện FT khi badge LIVE)
-- Chip: nguồn/chất lượng giữ nguyên chữ, BLV co lại
+SportsH v2.3.17
+- Parser: chữ trong ngoặc là biệt danh BLV (Chuối Chao, LÝ LONG…) -> blv, chỉ coi là league khi giống tên giải (league/cup/U17/vô địch…)
+- Giữ nguyên: "(BLV 247)" -> blv, định dạng "| Liga |" -> league
+- Gồm v2.3.16: sport_slug/sport_basis ở workflow, chip nguồn rút ngắn
+- Test: thêm tests/test_parse_blv.py + tests/test_channels_schema.py của repo; tổng 49

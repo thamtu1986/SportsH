@@ -1,0 +1,116 @@
+"""Gán môn (sport_slug) — ca thật từ channels.json (07/12/2026)."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from sportsh_lib import (  # noqa: E402
+    assign_sports,
+    detect_sport,
+    sport_from_emoji,
+    strip_sport_emoji,
+)
+
+
+def mk(src, home, away, league="", start="2026-12-07T02:07:00Z", name=""):
+    return {"source": src, "home": home, "away": away, "league": league, "start_time": start, "name": name}
+
+
+def test_emoji_strip_and_detect():
+    assert sport_from_emoji("🏀 Denver Nuggets") == "basketball"
+    assert sport_from_emoji("🏐 Công an Nhân dân") == "volleyball"
+    assert strip_sport_emoji("🏐 Công an Nhân dân") == "Công an Nhân dân"
+
+
+def test_football_emoji_is_not_evidence():
+    # Nguồn gắn ⚽ cho cả bóng chuyền → không được coi là bằng chứng
+    assert sport_from_emoji("⚽ Công An Nhân Dân") is None
+    assert detect_sport(name="18:00 07/12 ⚽ Công An Nhân Dân vs Sanest Khánh Hòa (Teppy)") is None
+
+
+def test_league_rules():
+    assert detect_sport(league="National Basketball Association") == "basketball"
+    assert detect_sport(league="Korea Basketball League") == "basketball"
+    assert detect_sport(league="Chinese Basketball Association") == "basketball"
+    assert detect_sport(league="Turkey Sultanlar Ligi Nữ") == "volleyball"
+    assert detect_sport(league="DreamLeague Season 30") == "esports"
+    assert detect_sport(league="NFL") == "other"
+    assert detect_sport(league="UEFA Youth League") == "football"
+    assert detect_sport(league="V-League") == "football"
+
+
+def test_nba_teams_by_name():
+    assert detect_sport(home="Denver Nuggets", away="Sacramento Kings") == "basketball"
+    assert detect_sport(home="Miami Heat", away="Indiana Pacers") == "basketball"
+    assert detect_sport(home="Chicago Bulls", away="Brooklyn Nets") == "basketball"
+    # tên mơ hồ đứng một mình không được nhận là NBA
+    assert detect_sport(home="Heat FC", away="Kings FC") is None
+    assert detect_sport(home="Tottenham Spurs", away="Chelsea") is None
+
+
+def test_league_nickname_does_not_trigger_sport():
+    # biệt danh BLV bị parse thành league ở một số nguồn
+    assert detect_sport(league="LÝ LONG", home="Fiorentina", away="Cagliari") is None
+    assert detect_sport(league="NGƯỜI SÓI", home="Hibernian", away="Rangers") is None
+
+
+def test_propagation_cola_from_giovang():
+    items = [
+        mk("giovang", "Denver Nuggets", "Sacramento Kings", "National Basketball Association"),
+        mk("cola", "Denver Nuggets", "Sacramento Kings"),
+        mk("giovang", "Changwon LG Sakers", "Seoul SK Knights", "Korea Basketball League", "2026-12-07T10:00:00Z"),
+        mk("cola", "LG Sakers", "Seoul Knights", start="2026-12-07T10:00:00Z"),
+        mk("giovang", "Tianjin Pioneers", "Shanghai Jiushi Sharks", "Chinese Basketball Association", "2026-12-07T11:35:00Z"),
+        mk("cola", "Tianjin Pioneers", "Shanghai", start="2026-12-07T11:35:00Z"),
+    ]
+    st = assign_sports(items)
+    assert [i["sport_slug"] for i in items] == ["basketball"] * 6
+    assert items[1]["sport_basis"] == "team"  # Nuggets nhận ra trực tiếp qua tên đội NBA
+    assert items[3]["sport_basis"] == "fixture"  # LG Sakers mượn từ giovang (KBL)
+    assert items[5]["sport_basis"] == "fixture"  # Tianjin Pioneers mượn từ giovang (CBA)
+    assert st["fixture"] == 2
+
+
+def test_volleyball_emoji_propagates_over_football_emoji():
+    items = [
+        mk("chuoichien", "🏐 Công An Nhân Dân", "Sanest Khánh Hòa", "Chuối Tây", "2026-12-07T07:00:00Z"),
+        mk("saoke", "Công An Nhân Dân", "Sanest Khánh Hòa", "Teppy", "2026-12-07T07:00:00Z",
+           name="18:00 07/12 ⚽ Công An Nhân Dân vs Sanest Khánh Hòa (Teppy)"),
+        mk("phalang", "Công an Nhân dân", "Khánh Hòa", "Nam Đại hội TDTT", "2026-12-07T07:00:00Z"),
+    ]
+    assign_sports(items)
+    assert [i["sport_slug"] for i in items] == ["volleyball"] * 3
+    assert items[0]["home"] == "Công An Nhân Dân"  # emoji đã bị bỏ khỏi tên đội
+
+
+def test_default_football_only_for_fixtures():
+    items = [
+        mk("cola", "Cilegon United", "Barito Putera"),
+        {"source": "thtt", "name": "VTV1 HD", "group": "VTV"},  # kênh TV, không có đội
+    ]
+    st = assign_sports(items)
+    assert items[0]["sport_slug"] == "football" and items[0]["sport_basis"] == "default"
+    assert "sport_slug" not in items[1]
+    assert st["default"] == 1 and st["none"] == 1
+
+
+def test_no_cross_sport_leak_when_time_far_apart():
+    items = [
+        mk("giovang", "Denver Nuggets", "Sacramento Kings", "National Basketball Association",
+           "2026-12-07T01:00:00Z"),
+        mk("cola", "Denver Nuggets", "Sacramento Kings", start="2026-12-20T01:00:00Z"),
+    ]
+    assign_sports(items)
+    # cùng cặp đội nhưng cách 13 ngày: vẫn là bóng rổ nhờ tên đội NBA (trực tiếp), không phải mượn
+    assert items[1]["sport_basis"] == "team"
+
+
+def test_conflicting_candidates_fall_back_to_default():
+    items = [
+        mk("a", "Alpha FC", "Beta FC", "NBA"),   # giả định xung đột
+        mk("b", "Alpha FC", "Beta FC", "ATP"),
+        mk("c", "Alpha FC", "Beta FC"),
+    ]
+    assign_sports(items)
+    assert items[2]["sport_basis"] == "default"

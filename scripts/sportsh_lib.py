@@ -214,6 +214,20 @@ def should_hard_fail_stale(
     return {"hard_fail": False, "reason": "ok"}
 
 
+_LEAGUE_HINT = re.compile(
+    r"league|liga|\bcup\b|copa|serie|premier|champion|bundesliga|ligue|division|super\s*league|"
+    r"\bnba\b|\bncaa\b|\bcba\b|\bkbl\b|\batp\b|\bwta\b|\buefa\b|\bafc\b|\bfifa\b|\bworld\b|"
+    r"\bu-?\d{2}\b|olympic|sea\s*games|friendl|giao\s*hữu|vô\s*địch|vđqg|hạng|giải|đại\s*hội|"
+    r"cúp|euro|conference|nations|qualif|vòng\s*loại",
+    re.I,
+)
+
+
+def looks_like_league(token: str) -> bool:
+    """Chữ trong ngoặc có giống tên giải đấu không (khác biệt danh BLV)."""
+    return bool(_LEAGUE_HINT.search(str(token or "")))
+
+
 def parse_m3u_entry_name(name: str) -> dict[str, str]:
     home = away = league = blv = time_label = ""
     raw = str(name or "")
@@ -246,15 +260,16 @@ def parse_m3u_entry_name(name: str) -> dict[str, str]:
             home = re.sub(r"\([^)]*\)", " ", left)
             home = re.sub(r"\s+", " ", home).strip(" -–|")
             right = vs[1]
-            blv_m = re.search(r"\(([^)]+)\)", right)
-            if blv_m and re.search(r"blv|\d{2,}", blv_m.group(1), re.I):
-                blv = blv_m.group(1).strip()
-                right = right.replace(blv_m.group(0), " ")
-            else:
-                lg = re.search(r"\(([^)]+)\)", right)
-                if lg:
-                    league = lg.group(1)
-                    right = re.sub(r"\([^)]*\)", " ", right)
+            paren = re.search(r"\(([^)]+)\)", right)
+            if paren:
+                token = paren.group(1).strip()
+                # Chữ trong ngoặc thường là biệt danh BLV ("Chuối Chao", "LÝ LONG"); chỉ coi là
+                # giải khi trông giống tên giải (league, cup, U17, vô địch…)
+                if re.search(r"blv", token, re.I) or not looks_like_league(token):
+                    blv = token
+                else:
+                    league = token
+                right = re.sub(r"\([^)]*\)", " ", right)
             away = re.sub(r"\s+", " ", right).strip()
         else:
             home = raw
@@ -265,3 +280,172 @@ def parse_m3u_entry_name(name: str) -> dict[str, str]:
         "blv": blv,
         "time_label": time_label,
     }
+
+
+# ---------------------------------------------------------------------------
+# Gán môn thể thao (sport_slug) — ghi ở workflow để client không phải đoán
+# ---------------------------------------------------------------------------
+# Slug khớp SPORT_LABELS ở index.html
+SPORT_EMOJI: dict[str, str] = {
+    "⚽": "football",
+    "🏀": "basketball",
+    "🏐": "volleyball",
+    "🎾": "tennis",
+    "🏸": "badminton",
+    "🏓": "tabletennis",
+    "🏒": "hockey",
+    "⚾": "baseball",
+    "🏉": "rugby",
+    "🏏": "cricket",
+    "🥊": "boxing",
+    "🎱": "snooker",
+    "🎮": "esports",
+    "⛳": "golf",
+}
+_SPORT_EMOJI_RE = re.compile("(" + "|".join(re.escape(e) for e in SPORT_EMOJI) + ")️?")
+
+# (slug, regex) áp dụng lên TÊN GIẢI — không áp dụng lên tên đội
+_LEAGUE_SPORT_RULES: list[tuple[str, re.Pattern]] = [
+    ("basketball", re.compile(
+        r"\bnba\b|\bwnba\b|\bncaa\b|\bcba\b|\bkbl\b|basketball|euroleague|eurocup|bóng\s*rổ", re.I)),
+    ("volleyball", re.compile(r"volley|sultanlar|bóng\s*chuyền|\bchuyền\b", re.I)),
+    ("hockey", re.compile(r"\bnhl\b|\bkhl\b|hockey|khúc\s*côn", re.I)),
+    ("tennis", re.compile(r"\batp\b|\bwta\b|tennis|quần\s*vợt|grand\s*slam|wimbledon", re.I)),
+    ("badminton", re.compile(r"badminton|cầu\s*lông|\bbwf\b", re.I)),
+    ("tabletennis", re.compile(r"table\s*tennis|bóng\s*bàn|\bwtt\b", re.I)),
+    ("baseball", re.compile(r"\bmlb\b|\bnpb\b|\bkbo\b|baseball|bóng\s*chày", re.I)),
+    ("snooker", re.compile(r"snooker|billiard|bi-?a\b|3[\s-]?cushion", re.I)),
+    ("esports", re.compile(
+        r"esports?|e-sports?|dreamleague|\besl\b|\biem\b|blast|\bpgl\b|\bcs2\b|counter[\s-]?strike|"
+        r"\bdota\b|valorant|\bvct\b|league of legends|\blck\b|\blpl\b|\blcs\b|\bmsi\b|mobile legends|\bmlbb\b", re.I)),
+    ("mma", re.compile(r"\bufc\b|\bmma\b|one championship", re.I)),
+    ("boxing", re.compile(r"boxing|quyền\s*anh", re.I)),
+    ("other", re.compile(r"\bnfl\b|american\s*football", re.I)),
+    ("football", re.compile(
+        r"football|soccer|bóng\s*đá|v[\s.-]?league|premier\s*league|la\s*liga|serie\s*a|bundesliga|ligue\s*1|"
+        r"champions\s*league|europa\s*league|world\s*cup|\bafc\b|\bmls\b|vđqg|vô\s*địch\s*quốc\s*gia|"
+        r"\buefa\b|youth\s*league|indonesian\s*super\s*league", re.I)),
+]
+
+# Tên đầy đủ "thành phố + biệt danh" của 30 đội NBA (so khớp trên norm_team_key)
+_NBA_FULL = [
+    "atlanta hawks", "boston celtics", "brooklyn nets", "charlotte hornets", "chicago bulls",
+    "cleveland cavaliers", "dallas mavericks", "denver nuggets", "detroit pistons",
+    "golden state warriors", "houston rockets", "indiana pacers", "la clippers",
+    "los angeles clippers", "los angeles lakers", "la lakers", "memphis grizzlies", "miami heat",
+    "milwaukee bucks", "minnesota timberwolves", "new orleans pelicans", "new york knicks",
+    "oklahoma city thunder", "orlando magic", "philadelphia 76ers", "phoenix suns",
+    "portland trail blazers", "sacramento kings", "san antonio spurs", "toronto raptors",
+    "utah jazz", "washington wizards",
+]
+# Biệt danh đủ đặc trưng để nhận diện riêng lẻ (không trùng môn/đội khác)
+_NBA_UNIQUE_NICK = {
+    "lakers", "celtics", "nuggets", "knicks", "clippers", "pelicans", "pacers", "pistons",
+    "raptors", "timberwolves", "trail blazers", "grizzlies", "wizards", "cavaliers",
+    "mavericks", "76ers", "sixers", "bucks",
+}
+
+
+def sport_from_emoji(text: str) -> Optional[str]:
+    """
+    Emoji môn (🏀, 🏐, 🎾…) → slug; không có → None.
+    ⚽ KHÔNG tính: nhiều nguồn gắn ⚽ cho mọi trận (kể cả bóng chuyền) nên không đáng tin.
+    """
+    for m in _SPORT_EMOJI_RE.finditer(str(text or "")):
+        slug = SPORT_EMOJI[m.group(1)]
+        if slug != "football":
+            return slug
+    return None
+
+
+def strip_sport_emoji(text: str) -> str:
+    """Bỏ emoji môn khỏi tên đội, gọn khoảng trắng."""
+    s = _SPORT_EMOJI_RE.sub(" ", str(text or ""))
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _is_nba_team(name: str) -> bool:
+    key = norm_team_key(name)
+    if not key:
+        return False
+    if any(full in key for full in _NBA_FULL):
+        return True
+    return any(re.search(r"\b" + re.escape(n) + r"\b", key) for n in _NBA_UNIQUE_NICK)
+
+
+def _detect(league: str, home: str, away: str, name: str) -> tuple[Optional[str], str]:
+    for text in (name, home, away):
+        slug = sport_from_emoji(text)
+        if slug:
+            return slug, "emoji"
+    lg = str(league or "")
+    if lg:
+        for slug, rx in _LEAGUE_SPORT_RULES:
+            if rx.search(lg):
+                return slug, "league"
+    if _is_nba_team(home) or _is_nba_team(away):
+        return "basketball", "team"
+    return None, ""
+
+
+def detect_sport(league: str = "", home: str = "", away: str = "", name: str = "") -> Optional[str]:
+    """
+    Môn từ dấu hiệu TRỰC TIẾP của một dòng; không chắc → None.
+    Thứ tự: emoji (trừ ⚽) → tên giải → đội NBA.
+    """
+    return _detect(league, home, away, name)[0]
+
+
+def _parse_iso(s: Any) -> Optional[datetime]:
+    try:
+        return datetime.strptime(str(s)[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
+    except Exception:
+        return None
+
+
+def _same_fixture(a: dict, b: dict, max_hours: float) -> bool:
+    ah, aa, bh, ba = a.get("home"), a.get("away"), b.get("home"), b.get("away")
+    if not (ah and aa and bh and ba):
+        return False
+    ta, tb = _parse_iso(a.get("start_time")), _parse_iso(b.get("start_time"))
+    if not ta or not tb or abs((ta - tb).total_seconds()) > max_hours * 3600:
+        return False
+    straight = team_names_compatible(ah, bh) and team_names_compatible(aa, ba)
+    swapped = team_names_compatible(ah, ba) and team_names_compatible(aa, bh)
+    return straight or swapped
+
+
+def assign_sports(items: list[dict], max_hours: float = 36.0) -> dict[str, int]:
+    """
+    Gán item["sport_slug"] + item["sport_basis"] tại chỗ, dọn emoji môn khỏi tên đội.
+    1) direct: emoji (trừ ⚽) / tên giải / đội NBA
+    2) fixture: mượn môn của cùng trận ở nguồn khác (đúng 1 môn, lệch ≤ max_hours)
+    3) default: trận có đủ home/away mà chưa có dấu hiệu nào → football (đa số trận trên các nguồn)
+    Dòng không có home/away (kênh TV thường) giữ nguyên, không gán môn.
+    """
+    stats = {"direct": 0, "fixture": 0, "default": 0, "none": 0}
+    for it in items:
+        slug, basis = _detect(it.get("league", ""), it.get("home", ""), it.get("away", ""), it.get("name", ""))
+        for k in ("home", "away"):
+            if it.get(k):
+                it[k] = strip_sport_emoji(it[k])
+        if slug:
+            it["sport_slug"], it["sport_basis"] = slug, basis
+            stats["direct"] += 1
+    known = [it for it in items if it.get("sport_slug")]
+    for it in items:
+        if it.get("sport_slug"):
+            continue
+        sports = {k["sport_slug"] for k in known if _same_fixture(it, k, max_hours)}
+        if len(sports) == 1:
+            it["sport_slug"], it["sport_basis"] = next(iter(sports)), "fixture"
+            stats["fixture"] += 1
+    for it in items:
+        if it.get("sport_slug"):
+            continue
+        if it.get("home") and it.get("away"):
+            it["sport_slug"], it["sport_basis"] = "football", "default"
+            stats["default"] += 1
+        else:
+            stats["none"] += 1
+    return stats
