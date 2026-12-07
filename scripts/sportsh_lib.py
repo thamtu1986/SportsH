@@ -218,7 +218,8 @@ _LEAGUE_HINT = re.compile(
     r"league|liga|\bcup\b|copa|serie|premier|champion|bundesliga|ligue|division|super\s*league|"
     r"\bnba\b|\bncaa\b|\bcba\b|\bkbl\b|\batp\b|\bwta\b|\buefa\b|\bafc\b|\bfifa\b|\bworld\b|"
     r"\bu-?\d{2}\b|olympic|sea\s*games|friendl|giao\s*hữu|vô\s*địch|vđqg|hạng|giải|đại\s*hội|"
-    r"cúp|euro|conference|nations|qualif|vòng\s*loại",
+    r"cúp|euro|conference|nations|qualif|vòng\s*loại|association|\bnfl\b|\bnhl\b|\bmlb\b|ligi\b|"
+    r"basketball|volleyball|ngoại\s*hạng|championship|\bcsl\b|\bj\d?\s*league",
     re.I,
 )
 
@@ -260,15 +261,20 @@ def parse_m3u_entry_name(name: str) -> dict[str, str]:
             home = re.sub(r"\([^)]*\)", " ", left)
             home = re.sub(r"\s+", " ", home).strip(" -–|")
             right = vs[1]
-            paren = re.search(r"\(([^)]+)\)", right)
-            if paren:
-                token = paren.group(1).strip()
+            tokens = [t.strip() for t in re.findall(r"\(([^)]+)\)", right) if t.strip()]
+            if tokens:
                 # Chữ trong ngoặc thường là biệt danh BLV ("Chuối Chao", "LÝ LONG"); chỉ coi là
-                # giải khi trông giống tên giải (league, cup, U17, vô địch…)
-                if re.search(r"blv", token, re.I) or not looks_like_league(token):
-                    blv = token
+                # giải khi trông giống tên giải (league, cup, U17, vô địch…).
+                # Nhiều ngoặc ("Al Ittihad(KSA) (LÃM LÀNG)"): ngoặc cuối là BLV, ngoặc đầu là giải/khu vực.
+                if len(tokens) >= 2:
+                    league = tokens[0] if looks_like_league(tokens[0]) else ""
+                    blv = tokens[-1]
                 else:
-                    league = token
+                    token = tokens[0]
+                    if re.search(r"blv", token, re.I) or not looks_like_league(token):
+                        blv = token
+                    else:
+                        league = token
                 right = re.sub(r"\([^)]*\)", " ", right)
             away = re.sub(r"\s+", " ", right).strip()
         else:
@@ -448,4 +454,32 @@ def assign_sports(items: list[dict], max_hours: float = 36.0) -> dict[str, int]:
             stats["default"] += 1
         else:
             stats["none"] += 1
+    return stats
+
+
+def fill_leagues(items: list[dict], max_hours: float = 36.0) -> dict[str, int]:
+    """
+    Trận chưa có tên giải: mượn từ cùng trận ở nguồn khác (chỉ khi các nguồn thống nhất đúng 1 giải
+    và giá trị đó trông giống tên giải). Ghi item["league_basis"] = "fixture".
+    """
+    stats = {"filled": 0, "ambiguous": 0}
+    donors = [it for it in items if it.get("league") and it.get("home") and it.get("away")
+              and looks_like_league(it["league"])]
+    for it in items:
+        if it.get("league") or not (it.get("home") and it.get("away")):
+            continue
+        found: dict[str, list[str]] = {}
+        for d in donors:
+            if _same_fixture(it, d, max_hours):
+                found.setdefault(d["league"].strip().lower(), []).append(d["league"])
+        if not found:
+            continue
+        # Nhiều cách viết cùng một giải ("World Cup U17" / "FIFA U17 World Cup"): chọn bản phổ biến nhất,
+        # hòa thì bản dài hơn (đầy đủ hơn)
+        best = max((v for v in found.values()), key=lambda v: (len(v), len(v[0])))[0]
+        it["league"] = best
+        it["league_basis"] = "fixture"
+        stats["filled"] += 1
+        if len(found) > 1:
+            stats["ambiguous"] += 1
     return stats

@@ -1,5 +1,5 @@
-SportsH v2.3.18
-- Card: thêm giờ bắt đầu "từ HH:MM" (kèm ngày nếu khác hôm nay) dưới phút/tỷ số — trận live và đã kết thúc
-- Chip BLV: cho xuống dòng, hiện tên đầy đủ (tối đa ~12em) thay vì "BLV ..." / "G..."
-- Chế độ TV: nút TV hoặc phím T (hoặc ?tv=1); lưới lớn, mũi tên chọn trận, Enter xem, F theo dõi, Esc đóng player; nhớ lựa chọn trong localStorage
-- Gồm v2.3.17: BLV biệt danh -> blv, league chỉ khi giống tên giải
+SportsH v2.3.19
+- Parser: tên có nhiều ngoặc ("Al Ittihad(KSA) (LÃM LÀNG)") -> ngoặc cuối là BLV, ngoặc đầu là giải chỉ khi giống tên giải
+- Mở rộng nhận diện tên giải (association, NFL/NHL/MLB, Ligi, basketball, volleyball, ngoại hạng, championship)
+- fill_leagues(): trận thiếu tên giải mượn từ cùng trận ở nguồn khác (league_basis="fixture"); không mượn biệt danh
+- Gồm v2.3.18: giờ bắt đầu, chip BLV, chế độ TV

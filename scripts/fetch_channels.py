@@ -12,6 +12,7 @@ try:
         MAX_SNAPSHOT_AGE_HOURS,
         parse_m3u_entry_name,
         assign_sports,
+        fill_leagues,
     )
 except ImportError:
     import sys
@@ -26,6 +27,7 @@ except ImportError:
         MAX_SNAPSHOT_AGE_HOURS,
         parse_m3u_entry_name,
         assign_sports,
+        fill_leagues,
     )
 
 # Xác minh TLS đầy đủ (không tắt CERT)
@@ -968,6 +970,8 @@ def _enrich_structured(items):
 _enrich_structured(streams)
 _enrich_structured(event_links)
 # Gán môn (sport_slug/sport_basis) chung cho stream + event_link để mượn môn giữa các nguồn
+_league_stats = fill_leagues(streams + event_links)
+print("league_fill:", _league_stats)
 _sport_stats = assign_sports(streams + event_links)
 print("sport_slug:", _sport_stats)
 
