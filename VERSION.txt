@@ -1,3 +1,4 @@
-SportsH v2.3.12
-- Client: warnChannelsSchema nếu thiếu/lạ schema channels
-- Test contract schema v2 + structured home/away + fav filter (Python)
+SportsH v2.3.14
+- SOURCE_LEAGUE_NOISE: +Gà Siêu Kiêu, Xôi Lạc TV (và đuôi TV chung)
+- Sắp diễn ra: thiếu start_time → xếp cuối (Infinity)
+- Card: fallback sport name khi không còn tên giải

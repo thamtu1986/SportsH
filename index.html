@@ -165,9 +165,12 @@
     }
     .card .blv-row {
       margin-top: 0;
-      flex: 1;
+      flex: 0 1 auto;
+      flex-wrap: nowrap;
       min-width: 0;
+      overflow: hidden;
     }
+    .card .blv-row .blv-chip { flex: 0 1 auto; min-width: 0; }
     .status-bar {
       margin-top: 4px;
       margin-bottom: 16px;
@@ -1200,7 +1203,8 @@
 
     // Không dùng CORS proxy công cộng — chỉ JSON cùng origin (matches/channels/scores.json)
 
-    const APP_VERSION = "2.3.12";
+    const APP_VERSION = "2.3.14";
+    const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
     const RESOLVER_KEY = "";  // chỉ khi Worker bật RESOLVER_SECRET
@@ -1409,7 +1413,6 @@
     async function fetchLocalChannels() {
       const data = await fetchSameOriginJson(LOCAL_CHANNELS);
       if (!data) return [];
-      warnChannelsSchema(data);
       const list = data.streams || data.channels || data;
       const events = Array.isArray(data.event_links) ? data.event_links : [];
       const streams = Array.isArray(list) ? list.filter((ch) => {
@@ -1533,6 +1536,24 @@
     }
 
     /** Đồng hồ LIVE: phút trận (API) hoặc ước lượng từ giờ bắt đầu */
+    /** Bỏ nhãn giải chỉ là tên nguồn (Cola TV, Khô Gà…) */
+    const SOURCE_LEAGUE_NOISE = /^(cola(\s*tv)?|kh[oô]\s*g[aà](\s*tv)?|g[aà]\s*v[aà]ng(\s*tv)?|g[aà]\s*si[eê]u\s*ki[eê]u(\s*tv)?|gi[oờ]\s*v[aà]ng(\s*tv)?|x[oô]i\s*l[aạ]c(\s*tv)?|chu[oố]i\s*chi[eê]n(\s*tv)?|sao\s*k[eê](\s*tv)?|h[oộ]i\s*qu[aá]n(\s*tv)?|thi[eê]n\s*[dđ][iì]nh(\s*tv)?|v[oò]ng\s*c[aấ]m(\s*tv)?|thtt|xoiche|sport(s)?h?|th[eể]\s*thao(\s*tv)?)$/i;
+    function cleanLeagueLabel(league, srcLabel) {
+      let s = String(league || "").trim();
+      if (!s) return "";
+      const src = String(srcLabel || "").trim();
+      // Cắt phần · trùng nguồn
+      s = s.split("·").map(x => x.trim()).filter(Boolean)
+        .filter(p => {
+          if (src && p.toLowerCase() === src.toLowerCase()) return false;
+          if (SOURCE_LEAGUE_NOISE.test(p)) return false;
+          return true;
+        }).join(" · ");
+      if (!s || SOURCE_LEAGUE_NOISE.test(s)) return "";
+      if (src && s.toLowerCase() === src.toLowerCase()) return "";
+      return s;
+    }
+
     function liveMatchClock(m) {
       const mt = m.match_time;
       if (mt != null && mt !== "") {
@@ -1557,8 +1578,9 @@
       let mins = Math.floor((Date.now() - t0) / 60000);
       if (mins < 0) return "LIVE";
       const sp = typeof sportSlug === "function" ? sportSlug(m) : (m.sport_slug || "football");
-      // Bóng đá: ước phút thi đấu (trừ ~15' nghỉ giữa hiệp khi > 45)
-      if (sp === "football" || sp === "other" || !sp) {
+      // Chỉ bóng đá mới ước phút thi đấu (trừ ~15' nghỉ giữa hiệp khi > 45).
+      // Môn khác / không rõ môn: hiện "LIVE" thay vì phút giả (vd. NBA không có "90+'" hay "115'")
+      if (sp === "football") {
         if (mins <= 45) return mins + "'";
         if (mins <= 60) return "HT";
         let m2 = mins - 15; // trừ nghỉ giữa hiệp (ước lượng)
@@ -1566,9 +1588,7 @@
         if (m2 <= 105) return "90+'";
         return "FT";
       }
-      // Môn khác: hiện phút tường (wall-clock)
-      if (mins > 300) return "LIVE";
-      return mins + "'";
+      return "LIVE";
     }
 
     function fmtTime(iso) {
@@ -2026,7 +2046,7 @@
         home_score: homeScore,
         away_score: awayScore,
         match_time: timeLabel,
-        tournament_name: (league && league !== srcLabel) ? league : "Thể thao",
+        tournament_name: cleanLeagueLabel(league, srcLabel) || "Thể thao",
         sport_slug,
         sport_name: sport_slug,
         primary_stream_url: streamUrl || (src === "soop_bida" ? (ch.url || "") : ""),
@@ -2056,7 +2076,25 @@
           return c === "live" || c === "soon" || hasWatchableStream(m) || isBida(m);
         });
         const done = base.filter(m => classify(m) === "done" && (hasWatchableStream(m) || isBida(m))).slice(0, 40);
-        allMatches = liveSoon.concat(ext).concat(done);
+        // Giới hạn trận "sắp diễn ra" — tránh hàng trăm card scheduled
+        const capSoonList = (arr) => {
+          const live = [];
+          const soon = [];
+          const other = [];
+          for (const m of arr) {
+            const c = classify(m);
+            if (c === "live") live.push(m);
+            else if (c === "soon") soon.push(m);
+            else other.push(m);
+          }
+          soon.sort((a, b) => {
+            const ta = Date.parse(a.start_time || "") || Infinity;
+            const tb = Date.parse(b.start_time || "") || Infinity;
+            return ta === tb ? 0 : ta - tb;
+          });
+          return live.concat(soon.slice(0, MAX_SOON_MATCHES)).concat(other);
+        };
+        allMatches = capSoonList(liveSoon.concat(ext).concat(done));
 
         // Thời gian: ưu tiên updated_at snapshot / API, không dùng "now" làm timestamp dữ liệu
         const snapIso = (meta && meta.snapshotAt) || lastSnapshotAt;
@@ -2513,14 +2551,11 @@
           if (m.start_time) clock = fmtTime(m.start_time);
           else if (m.match_time && !/\d{1,2}:\d{2}/.test(String(m.match_time))) clock = String(m.match_time);
         }
-        let league = m.tournament?.name || m.tournament_name || m.sport?.name || m.sport_name || "";
         const srcLabelClean = SRC_LABELS[m._source || ""] || "";
-        // Bỏ trùng tên nguồn trong title (vd. "Gà Vàng · … · Gà Vàng")
-        if (league && srcLabelClean) {
-          const parts = league.split("·").map(s => s.trim()).filter(Boolean);
-          const filtered = parts.filter(p => p.toLowerCase() !== srcLabelClean.toLowerCase());
-          league = filtered.join(" · ") || league;
-        }
+        let league = cleanLeagueLabel(
+          m.tournament?.name || m.tournament_name || "",
+          srcLabelClean
+        ) || m.sport?.name || m.sport_name || "";
         if (!league) league = "Thể thao";
         const logoHome = absUrl(m.home_team?.logo || m.home_team_logo);
         const logoAway = absUrl(m.away_team?.logo || m.away_team_logo);
