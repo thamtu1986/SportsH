@@ -724,6 +724,7 @@ if gavang_counts.get("gavang", 0) == 0:
 
 # --- SOOP Billiards (lịch + điểm, không m3u8) ---
 def fetch_soop_billiards():
+    global SOURCE_ERR
     out = []
     try:
         data = get_json("https://billiards.sooplive.com/api/games")
