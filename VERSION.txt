@@ -1,5 +1,5 @@
-SportsH v2.3.17
-- Parser: chữ trong ngoặc là biệt danh BLV (Chuối Chao, LÝ LONG…) -> blv, chỉ coi là league khi giống tên giải (league/cup/U17/vô địch…)
-- Giữ nguyên: "(BLV 247)" -> blv, định dạng "| Liga |" -> league
-- Gồm v2.3.16: sport_slug/sport_basis ở workflow, chip nguồn rút ngắn
-- Test: thêm tests/test_parse_blv.py + tests/test_channels_schema.py của repo; tổng 49
+SportsH v2.3.18
+- Card: thêm giờ bắt đầu "từ HH:MM" (kèm ngày nếu khác hôm nay) dưới phút/tỷ số — trận live và đã kết thúc
+- Chip BLV: cho xuống dòng, hiện tên đầy đủ (tối đa ~12em) thay vì "BLV ..." / "G..."
+- Chế độ TV: nút TV hoặc phím T (hoặc ?tv=1); lưới lớn, mũi tên chọn trận, Enter xem, F theo dõi, Esc đóng player; nhớ lựa chọn trong localStorage
+- Gồm v2.3.17: BLV biệt danh -> blv, league chỉ khi giống tên giải

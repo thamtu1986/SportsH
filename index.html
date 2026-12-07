@@ -170,7 +170,26 @@
       min-width: 0;
       overflow: hidden;
     }
-    .card .blv-row .blv-chip { flex: 0 1 auto; min-width: 3.2em; }
+    .card-bottom-info { flex-wrap: wrap !important; overflow: visible; row-gap: 6px; }
+    .card .blv-row { max-width: 100%; }
+    .card .blv-row .blv-chip { flex: 0 1 auto; min-width: 0; max-width: 12em; }
+    .card .blv-row .blv-chip.more { max-width: none; flex: 0 0 auto; }
+    .time-sub { font-size: 0.68rem; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+    /* Chế độ TV */
+    body.tv { font-size: 18px; }
+    body.tv .grid { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 24px; }
+    body.tv .card { padding: 22px; }
+    body.tv .team-name { font-size: 1.25rem; }
+    body.tv .score { font-size: 3rem; }
+    body.tv .watch-btn { font-size: 1.15rem; padding: 14px 22px; }
+    body.tv .fs-link, body.tv .search-row, body.tv .card-bottom-info .ext-link { display: none; }
+    body.tv .card:focus, body.tv .card:focus-visible {
+      outline: 4px solid var(--accent, #4ade80); outline-offset: 4px; transform: scale(1.03);
+    }
+    body.tv .card:focus { z-index: 2; }
+    .tv-hint { display: none; position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,.75); color: #fff; padding: 6px 14px; border-radius: 999px; font-size: .8rem; z-index: 50; }
+    body.tv .tv-hint { display: block; }
     .card-bottom-info .ext-link,
     .card-bottom-info .q-chip { flex: 0 0 auto; max-width: none; }
     .status-bar {
@@ -1082,6 +1101,7 @@
       </div>
       <div class="header-actions">
         <button class="icon-btn" id="btnRefresh" title="Làm mới">⟳</button>
+        <button class="icon-btn" id="btnTv" title="Chế độ TV (phím T)" style="width:auto;padding:0 10px;font-size:0.75rem">TV</button>
       <a class="icon-btn" id="btnWorkflow" href="https://github.com/thamtu1986/SportsH/actions/workflows/update-matches.yml" target="_blank" rel="noopener" title="Mở GitHub Actions — Run workflow để cập nhật trận/stream" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;padding:0 10px;width:auto;min-width:40px">Actions</a>
       </div>
     </div>
@@ -1205,7 +1225,7 @@
 
     // Không dùng CORS proxy công cộng — chỉ JSON cùng origin (matches/channels/scores.json)
 
-    const APP_VERSION = "2.3.17";
+    const APP_VERSION = "2.3.18";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -2557,6 +2577,16 @@
           if (m.start_time) clock = fmtTime(m.start_time);
           else if (m.match_time && !/\d{1,2}:\d{2}/.test(String(m.match_time))) clock = String(m.match_time);
         }
+        let startSub = "";
+        if (cat !== "soon" && m.start_time) {
+          const d0 = new Date(m.start_time);
+          if (!isNaN(d0.getTime())) {
+            const hm = d0.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
+            const sameDay = d0.toDateString() === new Date().toDateString();
+            const lbl = sameDay ? hm : (hm + " " + d0.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" }));
+            startSub = `<div class="time-sub" title="Giờ bắt đầu">từ ${esc(lbl)}</div>`;
+          }
+        }
         const srcLabelClean = SRC_LABELS[m._source || ""] || "";
         let league = cleanLeagueLabel(
           m.tournament?.name || m.tournament_name || "",
@@ -2640,7 +2670,7 @@
             </div>
             <div class="score-box">
               <div class="score ${cat === "live" ? "live" : ""}">${esc(hs)} - ${esc(as)}</div>
-              <div class="time">${esc(clock)}</div>
+              <div class="time">${esc(clock)}</div>${startSub}
             </div>
             <div class="team">
               ${teamBadge(away, safeAwayLogo)}
@@ -3069,8 +3099,57 @@
       if (searchTimer) clearTimeout(searchTimer);
       searchTimer = setTimeout(() => render(), 200);
     });
+    // ---- Chế độ TV ----
+    const tvHint = document.createElement("div");
+    tvHint.className = "tv-hint";
+    tvHint.textContent = "← ↑ → ↓ chọn trận · Enter xem · F theo dõi · T thoát TV";
+    document.body.appendChild(tvHint);
+    function setTv(on) {
+      document.body.classList.toggle("tv", on);
+      try { localStorage.setItem("sportsh.tv", on ? "1" : "0"); } catch {}
+      if (on) focusFirstCard();
+    }
+    function cardsList() { return [...document.querySelectorAll("#grid .card[tabindex='0']")]; }
+    function focusFirstCard() { const c = cardsList()[0]; if (c) c.focus({ preventScroll: false }); }
+    function moveFocus(dir) {
+      const cards = cardsList();
+      const cur = document.activeElement && document.activeElement.classList.contains("card") ? document.activeElement : null;
+      if (!cur) { focusFirstCard(); return; }
+      const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let best = null, bestScore = Infinity;
+      for (const c of cards) {
+        if (c === cur) continue;
+        const q = c.getBoundingClientRect(), qx = q.left + q.width / 2, qy = q.top + q.height / 2;
+        const dx = qx - cx, dy = qy - cy;
+        const ok = dir === "left" ? dx < -10 : dir === "right" ? dx > 10 : dir === "up" ? dy < -10 : dy > 10;
+        if (!ok) continue;
+        const main = (dir === "left" || dir === "right") ? Math.abs(dx) : Math.abs(dy);
+        const cross = (dir === "left" || dir === "right") ? Math.abs(dy) : Math.abs(dx);
+        const score = main + cross * 3;
+        if (score < bestScore) { bestScore = score; best = c; }
+      }
+      if (best) { best.focus(); best.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    }
+    new MutationObserver(() => {
+      if (document.body.classList.contains("tv") && (!document.activeElement || document.activeElement === document.body)) focusFirstCard();
+    }).observe(document.getElementById("grid"), { childList: true });
+    document.getElementById("btnTv").addEventListener("click", () => setTv(!document.body.classList.contains("tv")));
+    try {
+      if (new URLSearchParams(location.search).get("tv") === "1" || localStorage.getItem("sportsh.tv") === "1") document.body.classList.add("tv");
+    } catch {}
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") closePlayer();
+      const t = e.target;
+      if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      if (document.getElementById("playerOverlay").classList.contains("open")) return;
+      const k = e.key.toLowerCase();
+      if (k === "t") { setTv(!document.body.classList.contains("tv")); return; }
+      if (!document.body.classList.contains("tv")) return;
+      const map = { arrowleft: "left", arrowright: "right", arrowup: "up", arrowdown: "down" };
+      if (map[k]) { e.preventDefault(); moveFocus(map[k]); }
+      else if (k === "f" && t && t.classList && t.classList.contains("card")) {
+        const fb = t.querySelector("[data-fav]"); if (fb) fb.click();
+      }
     });
 
     history.pushState({ player: false }, "");
