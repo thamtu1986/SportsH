@@ -1,4 +1,5 @@
 SportsH v2.3.19
+- v2.3.20: card hiện biểu tượng môn (⚽🏀🏐🎮…) cạnh tên giải, di chuột để xem tên môn
 - Parser: tên có nhiều ngoặc ("Al Ittihad(KSA) (LÃM LÀNG)") -> ngoặc cuối là BLV, ngoặc đầu là giải chỉ khi giống tên giải
 - Mở rộng nhận diện tên giải (association, NFL/NHL/MLB, Ligi, basketball, volleyball, ngoại hạng, championship)
 - fill_leagues(): trận thiếu tên giải mượn từ cùng trận ở nguồn khác (league_basis="fixture"); không mượn biệt danh

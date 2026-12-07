@@ -174,6 +174,7 @@
     .card .blv-row { max-width: 100%; }
     .card .blv-row .blv-chip { flex: 0 1 auto; min-width: 0; max-width: 12em; }
     .card .blv-row .blv-chip.more { max-width: none; flex: 0 0 auto; }
+    .sport-ico { font-size: 1.05em; margin-right: 2px; }
     .time-sub { font-size: 0.68rem; color: var(--muted); margin-top: 2px; white-space: nowrap; }
     /* Chế độ TV */
     body.tv { font-size: 18px; }
@@ -1225,7 +1226,7 @@
 
     // Không dùng CORS proxy công cộng — chỉ JSON cùng origin (matches/channels/scores.json)
 
-    const APP_VERSION = "2.3.19";
+    const APP_VERSION = "2.3.20";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -2596,6 +2597,10 @@
           return sl === "other" ? "" : (SPORT_LABELS[sl] || "").replace(/^\S+\s+/, "");
         })();
         if (!league) league = "Thể thao";
+        const _sl = sportSlug(m);
+        const _lab = SPORT_LABELS[_sl] || SPORT_LABELS.other;
+        const sportIco = _lab.split(" ")[0];
+        const sportName = _lab.replace(/^\S+\s+/, "");
         const logoHome = absUrl(m.home_team?.logo || m.home_team_logo);
         const logoAway = absUrl(m.away_team?.logo || m.away_team_logo);
         const thumb = absUrl(m.thumbnail);
@@ -2660,7 +2665,7 @@
         const safeAwayLogo = safeUrl(logoAway || (!m._external ? thumb : ""));
         card.innerHTML = `
           <div class="card-top">
-            <div class="league" title="${esc(league)}">${esc(league)}</div>
+            <div class="league" title="${esc(sportName)}: ${esc(league)}"><span class="sport-ico" aria-label="${esc(sportName)}">${esc(sportIco)}</span> ${esc(league)}</div>
             <div class="badge ${badgeCat}">${statusBadge}</div>
           </div>
           <div class="teams">
