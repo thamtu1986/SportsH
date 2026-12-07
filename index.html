@@ -170,7 +170,9 @@
       min-width: 0;
       overflow: hidden;
     }
-    .card .blv-row .blv-chip { flex: 0 1 auto; min-width: 0; }
+    .card .blv-row .blv-chip { flex: 0 1 auto; min-width: 3.2em; }
+    .card-bottom-info .ext-link,
+    .card-bottom-info .q-chip { flex: 0 0 auto; max-width: none; }
     .status-bar {
       margin-top: 4px;
       margin-bottom: 16px;
@@ -1203,7 +1205,7 @@
 
     // Không dùng CORS proxy công cộng — chỉ JSON cùng origin (matches/channels/scores.json)
 
-    const APP_VERSION = "2.3.14";
+    const APP_VERSION = "2.3.15";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -1586,7 +1588,7 @@
         let m2 = mins - 15; // trừ nghỉ giữa hiệp (ước lượng)
         if (m2 <= 90) return Math.min(m2, 90) + "'";
         if (m2 <= 105) return "90+'";
-        return "FT";
+        return "LIVE";
       }
       return "LIVE";
     }
@@ -2261,6 +2263,8 @@
       if (/\bhockey\b|nhl|khúc côn|ice\s*hockey/.test(p)) return "hockey";
       if (/volleyball|bóng\s*chuyền|\bchuyền\b/.test(p)) return "volleyball";
       if (/basketball|bóng\s*rổ|\bnba\b|\bncaa\b|\bcba\b|euroleague|wnba/.test(p)) return "basketball";
+      // Tên đội NBA đặc trưng (không trùng môn khác) — card Cola/M3U thường không ghi giải
+      if (/\b(lakers|celtics|nuggets|knicks|clippers|pelicans|pacers|pistons|raptors|timberwolves|trail\s*blazers|grizzlies|wizards|cavaliers|mavericks|76ers|sixers|bucks)\b/.test(p)) return "basketball";
       if (/\btennis\b|quần\s*vợt|\batp\b|\bwta\b|wimbledon/.test(p)) return "tennis";
       if (/badminton|cầu\s*lông/.test(p)) return "badminton";
       if (/table\s*tennis|bóng\s*bàn|ping\s*pong/.test(p)) return "tabletennis";
@@ -2555,7 +2559,10 @@
         let league = cleanLeagueLabel(
           m.tournament?.name || m.tournament_name || "",
           srcLabelClean
-        ) || m.sport?.name || m.sport_name || "";
+        ) || (() => {
+          const sl = sportSlug(m);
+          return sl === "other" ? "" : (SPORT_LABELS[sl] || "").replace(/^\S+\s+/, "");
+        })();
         if (!league) league = "Thể thao";
         const logoHome = absUrl(m.home_team?.logo || m.home_team_logo);
         const logoAway = absUrl(m.away_team?.logo || m.away_team_logo);
