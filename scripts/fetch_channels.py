@@ -648,7 +648,7 @@ def parse_gavang_style(data, source, label):
             if isinstance(ts, (int, float)) and ts > 1e9:
                 try:
                     tsv = ts if ts < 1e12 else ts / 1000
-                    time_label = (datetime.utcfromtimestamp(tsv) + timedelta(hours=7)).strftime("%H:%M - %d/%m")
+                    time_label = (datetime.fromtimestamp(tsv, timezone.utc) + timedelta(hours=7)).strftime("%H:%M - %d/%m")
                 except Exception:
                     pass
         # streams từ BLV
@@ -760,7 +760,7 @@ def fetch_soop_billiards():
             continue
         matches = md.get("match_list") or []
         # Giới hạn: live + sắp tới + mới xong trong ngày (tránh hàng trăm trận)
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)  # naive UTC, so sánh với dt naive bên dưới
         kept = 0
         for m in matches:
             st = (m.get("match_status") or "").upper()
