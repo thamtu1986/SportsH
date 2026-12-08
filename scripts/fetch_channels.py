@@ -48,6 +48,10 @@ ALLOWED_HOSTS = {
     "api.gvapi.cc",
     "thtt.pages.dev",
     "billiards.sooplive.com",
+    "nembientv.com",
+    "www.nembientv.com",
+    "biaomtv.vin",
+    "www.biaomtv.vin",
 }
 
 def host_allowed(url):
@@ -290,6 +294,8 @@ def source_from_group(group, name=""):
         return "vuasan"
     if "s8" in g:
         return "s8tv"
+    if "ném biên" in g or "nem bien" in g or "nembien" in g:
+        return "nembien"
     return "thtt"
 
 try:
@@ -826,6 +832,176 @@ except Exception as e:
     SOURCE_ERR += 1
 
 
+
+# --- Ném Biên: lịch công khai cms-schedule.json (event_link; stream khi API live có URL) ---
+def fetch_nembien():
+    global SOURCE_OK, SOURCE_ERR
+    sport_map = {
+        "football": "football", "soccer": "football", "bongda": "football",
+        "volleyball": "volleyball", "bongchuyen": "volleyball",
+        "basketball": "basketball", "bongro": "basketball",
+        "bia": "snooker", "billiard": "snooker", "billiards": "snooker", "pool": "snooker",
+        "esport": "esports", "esports": "esports", "game": "esports",
+        "tennis": "tennis",
+    }
+    try:
+        data = get_json("https://nembientv.com/cms-schedule.json")
+        rows = data.get("response") if isinstance(data, dict) else None
+        if not isinstance(rows, list):
+            rows = []
+        items = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            home = str(row.get("home") or "").strip() or "?"
+            away = str(row.get("away") or "").strip() or "?"
+            league = str(row.get("league") or "").strip() or "Ném Biên"
+            raw_sport = str(row.get("sport") or "").strip().lower()
+            sport_slug = sport_map.get(raw_sport) or (
+                "football" if not raw_sport else "other"
+            )
+            if raw_sport and raw_sport not in sport_map and sport_slug == "other":
+                # giữ token gốc nếu đã là slug hợp lệ
+                if re.fullmatch(r"[a-z0-9_-]{2,24}", raw_sport):
+                    sport_slug = raw_sport
+            ts = row.get("timestamp")
+            start_iso = None
+            time_label = ""
+            if isinstance(ts, (int, float)) and ts > 1e9:
+                try:
+                    dt = datetime.fromtimestamp(int(ts), tz=timezone.utc)
+                    start_iso = dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+                    vn = dt + timedelta(hours=7)
+                    time_label = vn.strftime("%H:%M - %d/%m")
+                except Exception:
+                    pass
+            blv_parts = []
+            for c in row.get("commentators") or []:
+                if isinstance(c, dict) and c.get("name"):
+                    blv_parts.append(str(c["name"]).strip())
+                elif isinstance(c, str) and c.strip():
+                    blv_parts.append(c.strip())
+            blv = ", ".join(blv_parts[:3])
+            has_live = bool(row.get("hasLiveSource") or row.get("early_stream"))
+            mstatus = "live" if has_live else "scheduled"
+            if time_label:
+                name = f"{time_label} | {home} VS {away}"
+            else:
+                name = f"{home} VS {away}"
+            mid = str(row.get("matchId") or "").strip()
+            # Trang tổng; matchId giữ trong name id để truy vết
+            page = "https://nembientv.com/"
+            items.append({
+                "name": name,
+                "url": page,
+                "logo": row.get("homeLogo") or row.get("awayLogo") or "",
+                "source": "nembien",
+                "group": league,
+                "league": league,
+                "home": home,
+                "away": away,
+                "home_logo": row.get("homeLogo") or "",
+                "away_logo": row.get("awayLogo") or "",
+                "start_time": start_iso,
+                "time_label": time_label,
+                "status": mstatus,
+                "match_status": mstatus,
+                "blv": blv,
+                "sport_slug": sport_slug,
+                "match_id": mid,
+            })
+        # Live map (nếu có URL stream sau này)
+        try:
+            live = get_json("https://nembientv.com/api/cms-match-live")
+            live_map = live.get("response") if isinstance(live, dict) else {}
+            if isinstance(live_map, dict) and live_map:
+                for it in items:
+                    mid = it.get("match_id")
+                    info = live_map.get(mid) if mid else None
+                    if not isinstance(info, dict):
+                        continue
+                    for k in ("streamUrl", "playUrl", "url", "m3u8", "hls"):
+                        u = info.get(k)
+                        if isinstance(u, str) and ".m3u8" in u and u.startswith("https://"):
+                            it["url"] = u
+                            it["match_status"] = "live"
+                            it["status"] = "live"
+                            break
+        except Exception as le:
+            print("WARN nembien-live", le)
+        add_items(items, "nembien")
+        print("OK nembien", len(items))
+        SOURCE_OK += 1
+    except Exception as e:
+        print("ERR nembien", e)
+        SOURCE_ERR += 1
+
+
+fetch_nembien()
+
+
+# --- Bia Ôm: event_link từ trang lịch (không hứa HLS — CDN hay 404) ---
+def fetch_biaom_events():
+    global SOURCE_OK, SOURCE_ERR
+    try:
+        html = get_text("https://biaomtv.vin/")
+        links = list(dict.fromkeys(re.findall(
+            r"https://biaomtv\.vin/live/([a-z0-9\-]+)", html, flags=re.I
+        )))
+        items = []
+        for slug in links[:80]:
+            url = "https://biaomtv.vin/live/" + slug
+            # slug: team-vs-team-HH-MM-ngay-DD-MM-YYYY-id
+            home, away, time_label, start_iso = "?", "?", "", None
+            if "-vs-" in slug:
+                left, _, right = slug.partition("-vs-")
+                home = left.replace("-", " ").strip().title() or "?"
+                # cắt right tới mốc giờ nếu có
+                m = re.search(
+                    r"^(.*?)(?:-(\d{1,2})-(\d{2})-ngay-(\d{1,2})-(\d{1,2})-(\d{4}))?(?:-[a-z0-9]+)?$",
+                    right,
+                    re.I,
+                )
+                if m:
+                    away = (m.group(1) or "").replace("-", " ").strip().title() or "?"
+                    if m.group(2) and m.group(4):
+                        hh, mm = int(m.group(2)), int(m.group(3))
+                        day, month, year = int(m.group(4)), int(m.group(5)), int(m.group(6))
+                        time_label = f"{hh:02d}:{mm:02d} - {day:02d}/{month:02d}"
+                        try:
+                            local = datetime(year, month, day, hh, mm, tzinfo=timezone.utc) - timedelta(hours=7)
+                            start_iso = local.strftime("%Y-%m-%dT%H:%M:%SZ")
+                        except Exception:
+                            pass
+                else:
+                    away = right.replace("-", " ").strip().title() or "?"
+            name = f"{time_label} | {home} VS {away}" if time_label else f"{home} VS {away}"
+            items.append({
+                "name": name,
+                "url": url,
+                "logo": "",
+                "source": "biaom",
+                "group": "Bia Ôm",
+                "league": "Bia Ôm",
+                "home": home,
+                "away": away,
+                "start_time": start_iso,
+                "time_label": time_label,
+                "status": "scheduled",
+                "match_status": "scheduled",
+                "sport_slug": "football",
+            })
+        add_items(items, "biaom-events")
+        print("OK biaom-events", len(items))
+        SOURCE_OK += 1
+    except Exception as e:
+        print("ERR biaom-events", e)
+        SOURCE_ERR += 1
+
+
+fetch_biaom_events()
+
+
 # SH-16/SH-17/SH-26: validate_stream_url from sportsh_lib
 
 # SH-22: tách stream vs event_link (không trộn upcoming page vào channels)
@@ -839,6 +1015,13 @@ for ch in all_ch:
         streams.append(item)
     elif (item.get("source") == "soop_bida") or (
         u.startswith("https://") and "billiards.sooplive.com" in u
+    ):
+        item["type"] = "event_link"
+        event_links.append(item)
+    elif item.get("source") in ("nembien", "biaom") or (
+        u.startswith("https://") and (
+            "nembientv.com" in u or "biaomtv.vin" in u
+        )
     ):
         item["type"] = "event_link"
         event_links.append(item)

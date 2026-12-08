@@ -1232,7 +1232,7 @@
 
     // Không dùng CORS proxy công cộng — chỉ JSON cùng origin (matches/channels/scores.json)
 
-    const APP_VERSION = "2.3.26";
+    const APP_VERSION = "2.3.27";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -1286,6 +1286,8 @@
       if (src === "cola") return { label: "Cola", url: "https://colatv.watch/" };
       if (src === "chuoichien") return { label: "Chuối Chiên", url: "https://live11.chuoichientv.me/" };
       if (src === "saoke") return { label: "Sao Kê", url: "https://xoilacxcp.tv/" };
+      if (src === "nembien") return { label: "Ném Biên", url: "https://nembientv.com/" };
+      if (src === "biaom") return { label: "Bia Ôm", url: "https://biaomtv.vin/" };
       if (src === "soop_bida") {
         const u = m && m.primary_stream_url;
         return {
@@ -1479,6 +1481,7 @@
       soop_bida: "SOOP Bida",
       xoilac: "Xôi Lạc", chuoichien: "Chuối Chiên", saoke: "Sao Kê",
       sutbong: "Sút Bóng", biaom: "Bia Ôm", vuasan: "Vua Sân Cỏ", s8tv: "S8 TV",
+      nembien: "Ném Biên",
       thtt: "THTT"
     };
 
@@ -1567,7 +1570,7 @@
 
     /** Đồng hồ LIVE: phút trận (API) hoặc ước lượng từ giờ bắt đầu */
     /** Bỏ nhãn giải chỉ là tên nguồn (Cola TV, Khô Gà…) */
-    const SOURCE_LEAGUE_NOISE = /^(cola(\s*tv)?|kh[oô]\s*g[aà](\s*tv)?|g[aà]\s*v[aà]ng(\s*tv)?|g[aà]\s*si[eê]u\s*ki[eê]u(\s*tv)?|gi[oờ]\s*v[aà]ng(\s*tv)?|x[oô]i\s*l[aạ]c(\s*tv)?|chu[oố]i\s*chi[eê]n(\s*tv)?|sao\s*k[eê](\s*tv)?|h[oộ]i\s*qu[aá]n(\s*tv)?|thi[eê]n\s*[dđ][iì]nh(\s*tv)?|v[oò]ng\s*c[aấ]m(\s*tv)?|thtt|xoiche|sport(s)?h?|th[eể]\s*thao(\s*tv)?)$/i;
+    const SOURCE_LEAGUE_NOISE = /^(cola(\s*tv)?|kh[oô]\s*g[aà](\s*tv)?|g[aà]\s*v[aà]ng(\s*tv)?|g[aà]\s*si[eê]u\s*ki[eê]u(\s*tv)?|gi[oờ]\s*v[aà]ng(\s*tv)?|x[oô]i\s*l[aạ]c(\s*tv)?|chu[oố]i\s*chi[eê]n(\s*tv)?|sao\s*k[eê](\s*tv)?|h[oộ]i\s*qu[aá]n(\s*tv)?|thi[eê]n\s*[dđ][iì]nh(\s*tv)?|v[oò]ng\s*c[aấ]m(\s*tv)?|n[eé]m\s*bi[eê]n(\s*tv)?|bia\s*[oô]m(\s*tv)?|thtt|xoiche|sport(s)?h?|th[eể]\s*thao(\s*tv)?)$/i;
     function cleanLeagueLabel(league, srcLabel) {
       let s = String(league || "").trim();
       if (!s) return "";

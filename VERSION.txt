@@ -1,12 +1,4 @@
-SportsH v2.3.19
-- v2.3.26: trận "live" nhưng tỷ số trống quá lâu (bóng rổ >130p, bóng chuyền >120p, tennis >150p…) chuyển sang Đã kết thúc; 0-0 của môn nhiều điểm hiện "–" thay vì 0-0; nút Tỷ số mở Google thay Flashscore (lỗi)
-- v2.3.25: nút tô sáng đi theo kênh đang phát; tự chuyển kênh kế khi lỗi; kênh đầu = phát được trên web (không cần Referer) rồi theo độ ổn định CDN đã học trong trình duyệt (localStorage sportsh.health)
-- v2.3.24: bỏ bước chọn nguồn — bấm "Xem ngay · N kênh" phát luôn kênh đầu, các BLV/nguồn khác chuyển nhanh trên thanh phía trên video
-- v2.3.23: gộp card chắc hơn (tên đội gần giống + cùng giờ: Tractor ~ Teraktor-Sazi; U17/Women không gộp với đội lớn); tỷ số khi nguồn lệch nhau lấy bản nhiều bàn nhất
-- v2.3.22: gộp card cùng một trận từ nhiều nguồn khi chọn "Mọi nguồn" (nút "Chọn BLV (N)", chip ghi "BLV · Nguồn"); tab từng nguồn vẫn hiện riêng; bỏ tên nhóm kênh làm nhãn giải; chip BLV xuống dòng
-- v2.3.21: nhận diện bóng rổ Tây Ban Nha (baloncesto/ACB) và CLB bóng chuyền (Vakifbank, Eczacibasi, NEC Red Rockets, Zhetysu…) theo tên đội
-- v2.3.20: card hiện biểu tượng môn (⚽🏀🏐🎮…) cạnh tên giải, di chuột để xem tên môn
-- Parser: tên có nhiều ngoặc ("Al Ittihad(KSA) (LÃM LÀNG)") -> ngoặc cuối là BLV, ngoặc đầu là giải chỉ khi giống tên giải
-- Mở rộng nhận diện tên giải (association, NFL/NHL/MLB, Ligi, basketball, volleyball, ngoại hạng, championship)
-- fill_leagues(): trận thiếu tên giải mượn từ cùng trận ở nguồn khác (league_basis="fixture"); không mượn biệt danh
-- Gồm v2.3.18: giờ bắt đầu, chip BLV, chế độ TV
+SportsH v2.3.27
+- Tích hợp Ném Biên (nembientv.com/cms-schedule.json): lịch + môn + BLV → event_link tab Ném Biên
+- Tích hợp Bia Ôm lịch trang chủ (biaomtv.vin/live/...) → event_link (không hứa HLS)
+- Allowlist host: nembientv.com, biaomtv.vin
