@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.venv/
+venv/
+
+# Snapshot dữ liệu nằm trên nhánh `data`, không commit vào main
+matches.json
+channels.json
+scores.json
