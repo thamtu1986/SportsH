@@ -171,8 +171,8 @@
       overflow: hidden;
     }
     .card-bottom-info { flex-wrap: wrap !important; overflow: visible; row-gap: 6px; }
-    .card .blv-row { max-width: 100%; }
-    .card .blv-row .blv-chip { flex: 0 1 auto; min-width: 0; max-width: 12em; }
+    .card .blv-row { max-width: 100%; flex-wrap: wrap !important; row-gap: 4px; }
+    .card .blv-row .blv-chip { flex: 0 1 auto; min-width: 4.5em; max-width: 12em; }
     .card .blv-row .blv-chip.more { max-width: none; flex: 0 0 auto; }
     .sport-ico { font-size: 1.05em; margin-right: 2px; }
     .time-sub { font-size: 0.68rem; color: var(--muted); margin-top: 2px; white-space: nowrap; }
@@ -1226,7 +1226,7 @@
 
     // Không dùng CORS proxy công cộng — chỉ JSON cùng origin (matches/channels/scores.json)
 
-    const APP_VERSION = "2.3.21";
+    const APP_VERSION = "2.3.23";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -1933,7 +1933,7 @@
       const name = ch.name || "Kênh";
       let home = ch.home || ch.home_team_name || "";
       let away = ch.away || ch.away_team_name || "";
-      let league = ch.league || ch.group || "";
+      let league = ch.league || (ch.home && ch.away ? "" : (ch.group || ""));
       let blv = ch.blv || "";
       let timeLabel = ch.time_label || "";
       let startIso = ch.start_time || null;
@@ -2432,19 +2432,20 @@
     }
 
     function updateCounts() {
-      const byStatus = (cat) => allMatches.filter(m => {
+      const grp = (arr) => (currentSource === "all" ? groupFixtures(arr) : arr);
+      const byStatus = (cat) => grp(allMatches.filter(m => {
         if (currentSport !== "all" && sportSlug(m) !== currentSport) return false;
         if (currentSource !== "all" && (m._source || "xoiche") !== currentSource) return false;
         return classify(m) === cat;
-      }).length;
+      })).length;
       const live = byStatus("live");
       const soon = byStatus("soon");
       const done = byStatus("done");
-      const all = allMatches.filter(m => {
+      const all = grp(allMatches.filter(m => {
         if (currentSport !== "all" && sportSlug(m) !== currentSport) return false;
         if (currentSource !== "all" && (m._source || "xoiche") !== currentSource) return false;
         return true;
-      }).length;
+      })).length;
       document.getElementById("cLive").textContent = live;
       document.getElementById("cSoon").textContent = soon;
       document.getElementById("cDone").textContent = done;
@@ -2494,9 +2495,98 @@
       }
     }
 
+    // ---- Gộp card cùng một trận (nhiều nguồn) thành một card nhiều BLV/nguồn ----
+    // U17/U23/Women/II… phải giống nhau ("Spain" ≠ "Spain U17")
+    function _teamMarkers(n) {
+      const m = String(n).match(/\bu\s?\d{2}\b|\bwomen\b|\bnu\b|\bii\b|\breserves?\b/g) || [];
+      return m.map((x) => x.replace(/\s/g, "")).sort().join(",");
+    }
+    function _dice(a, b) {
+      const bg = (s) => { s = s.replace(/\s+/g, ""); const o = new Map(); for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); o.set(k, (o.get(k) || 0) + 1); } return o; };
+      const A = bg(a), B = bg(b); let inter = 0, ta = 0, tb = 0;
+      A.forEach((v) => { ta += v; }); B.forEach((v) => { tb += v; });
+      A.forEach((v, k) => { if (B.has(k)) inter += Math.min(v, B.get(k)); });
+      return ta + tb ? (2 * inter) / (ta + tb) : 0;
+    }
+    function _teamCompat(a, b) {
+      const na = normScoreKey(a), nb = normScoreKey(b);
+      if (!na || !nb) return false;
+      if (_teamMarkers(na) !== _teamMarkers(nb)) return false;
+      if (na === nb || na.includes(nb) || nb.includes(na)) return true;
+      const ta = na.split(/\s+/).filter((w) => w.length > 2);
+      const tb = nb.split(/\s+/).filter((w) => w.length > 2);
+      if (!ta.length || !tb.length) return false;
+      const short = ta.length <= tb.length ? ta : tb;
+      const long = ta.length <= tb.length ? tb : ta;
+      return short.every((w) => long.includes(w));
+    }
+    function _sameFixtureMatch(a, b) {
+      const ah = a.home_team_name || a.home_team?.name || "", aa = a.away_team_name || a.away_team?.name || "";
+      const bh = b.home_team_name || b.home_team?.name || "", ba = b.away_team_name || b.away_team?.name || "";
+      if (!ah || !aa || !bh || !ba) return false;
+      if (sportSlug(a) !== sportSlug(b)) return false;
+      const ta = Date.parse(a.start_time || ""), tb = Date.parse(b.start_time || "");
+      const both = Number.isFinite(ta) && Number.isFinite(tb);
+      if (both && Math.abs(ta - tb) > 3 * 3600e3) return false;
+      const straight = _teamCompat(ah, bh) && _teamCompat(aa, ba);
+      const swapped = _teamCompat(ah, ba) && _teamCompat(aa, bh);
+      if (straight || swapped) return true;
+      // Một đội khớp + cùng giờ (≤30') + đội còn lại tên gần giống ("Tractor" ~ "Teraktor-Sazi"):
+      // một đội không đá hai trận cùng lúc
+      if (!both || Math.abs(ta - tb) > 30 * 60e3) return false;
+      const n = (s) => normScoreKey(s);
+      const near = (x, y) => _teamMarkers(n(x)) === _teamMarkers(n(y)) && _dice(n(x), n(y)) >= 0.3;
+      return (_teamCompat(ah, bh) && near(aa, ba)) || (_teamCompat(aa, ba) && near(ah, bh)) ||
+             (_teamCompat(ah, ba) && near(aa, bh)) || (_teamCompat(aa, bh) && near(ah, ba));
+    }
+    function groupFixtures(list) {
+      const out = [];
+      const used = new Array(list.length).fill(false);
+      for (let i = 0; i < list.length; i++) {
+        if (used[i]) continue;
+        const a = list[i];
+        if (a._source === "soop_bida" || !(a.home_team_name || a.home_team?.name)) { out.push(a); continue; }
+        let base = null;
+        for (let j = i + 1; j < list.length; j++) {
+          if (used[j]) continue;
+          const b = list[j];
+          if (b._source === "soop_bida" || !_sameFixtureMatch(a, b)) continue;
+          if (!base) {
+            base = Object.assign({}, a);
+            base.commentators = (a.commentators || []).slice();
+            base._sources = [a._source || "xoiche"];
+          }
+          used[j] = true;
+          const lab = SRC_LABELS[b._source || ""] || b._source || "";
+          for (const c of (b.commentators || [])) {
+            const nm = c.name === lab || !lab ? c.name : (c.name + " · " + lab);
+            base.commentators.push(Object.assign({}, c, { name: nm }));
+          }
+          if (b.primary_stream_url && !base.primary_stream_url) base.primary_stream_url = b.primary_stream_url;
+          if ((!base.tournament_name || base.tournament_name === "Thể thao") && b.tournament_name && b.tournament_name !== "Thể thao") base.tournament_name = b.tournament_name;
+          // Tỷ số: các nguồn cập nhật lệch nhau → lấy bản có tổng bàn nhiều nhất (tỷ số chỉ tăng), đúng chiều đội nhà
+          if (b.home_score != null && b.away_score != null && b.home_score !== "" && b.away_score !== "") {
+            const bh2 = b.home_team_name || b.home_team?.name || "";
+            const ah2 = base.home_team_name || base.home_team?.name || "";
+            const sw = !_teamCompat(ah2, bh2) && !(_dice(normScoreKey(ah2), normScoreKey(bh2)) >= 0.3);
+            const nh = sw ? b.away_score : b.home_score, na2 = sw ? b.home_score : b.away_score;
+            const have = base.home_score != null && base.away_score != null && base.home_score !== "" && base.away_score !== "";
+            if (!have || (Number(nh) + Number(na2)) > (Number(base.home_score) + Number(base.away_score))) {
+              base.home_score = nh; base.away_score = na2;
+            }
+          }
+          if (!base.home_team_logo && b.home_team_logo) base.home_team_logo = b.home_team_logo;
+          if (!base.start_time && b.start_time) base.start_time = b.start_time;
+          if (!base._sources.includes(b._source || "xoiche")) base._sources.push(b._source || "xoiche");
+        }
+        out.push(base || a);
+      }
+      return out;
+    }
+
     function filtered() {
       const q = (searchInput.value || "").trim().toLowerCase();
-      return allMatches.filter(m => {
+      const res = allMatches.filter(m => {
         const cat = classify(m);
         if (currentTab !== "all" && cat !== currentTab) return false;
         if (currentTab === "all" && hideFinishedOnAll && cat === "done") return false;
@@ -2512,6 +2602,7 @@
         const src = m._source || "";
         return (home + " " + away + " " + tour + " " + blv + " " + src).toLowerCase().includes(q);
       });
+      return currentSource === "all" ? groupFixtures(res) : res;
     }
 
     /** Ưu tiên: có link xem → bóng đá → đang live → giờ bắt đầu */
