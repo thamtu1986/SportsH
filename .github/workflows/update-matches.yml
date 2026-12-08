@@ -36,34 +36,6 @@ jobs:
         # Không có key / rỗng → soft exit 0
 
       - name: Commit data files
-        if: always()
-        run: |
-          set +e
-          git config user.name "SportsH Bot"
-          git config user.email "bot@sportsh.local"
-          CHANGED=""
-          if ! git diff --quiet matches.json 2>/dev/null; then
-            git add matches.json
-            CHANGED="$CHANGED matches"
-          fi
-          if ! git diff --quiet channels.json 2>/dev/null; then
-            git add channels.json
-            CHANGED="$CHANGED channels"
-          fi
-          if ! git diff --quiet scores.json 2>/dev/null; then
-            git add scores.json
-            CHANGED="$CHANGED scores"
-          fi
-          if [ -z "$CHANGED" ]; then
-            echo "No data file changes to commit"
-            exit 0
-          fi
-          git commit -m "chore: update$CHANGED" || { echo "commit skipped"; exit 0; }
-          git pull --rebase -X theirs origin main || { git rebase --abort 2>/dev/null; echo "WARN: rebase failed"; }
-          if git push; then
-            echo "Committed:$CHANGED"
-            exit 0
-          else
-            echo "WARN: git push failed — data written in workspace but not on remote"
-            exit 1
-          fi
+        # Chỉ chạy khi các bước fetch thành công; thất bại thật phải làm đỏ job.
+        # Bỏ qua diff chỉ khác updated_at; push lỗi → fetch/reset/ghi lại/thử lại (không -X theirs).
+        run: bash scripts/commit_data.sh
