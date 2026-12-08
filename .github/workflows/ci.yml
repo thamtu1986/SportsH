@@ -31,5 +31,8 @@ jobs:
         run: |
           python -m py_compile scripts/fetch_matches.py scripts/fetch_channels.py scripts/enrich_scores.py scripts/sportsh_lib.py
 
+      - name: Pull data snapshot (branch data, nếu có)
+        run: bash scripts/pull_data.sh
+
       - name: Pytest
         run: pytest -q tests/

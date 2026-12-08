@@ -15,8 +15,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      changed: ${{ steps.publish.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Pull previous snapshot (branch data)
+        # Snapshot cũ là đầu vào của quality gate / throttle quota → phải có trước khi fetch.
+        run: bash scripts/pull_data.sh
 
       - name: Fetch matches from xoiche
         id: matches
@@ -35,7 +41,16 @@ jobs:
         run: python3 scripts/enrich_scores.py
         # Không có key / rỗng → soft exit 0
 
-      - name: Commit data files
-        # Chỉ chạy khi các bước fetch thành công; thất bại thật phải làm đỏ job.
-        # Bỏ qua diff chỉ khác updated_at; push lỗi → fetch/reset/ghi lại/thử lại (không -X theirs).
-        run: bash scripts/commit_data.sh
+      - name: Publish data to branch data
+        id: publish
+        # Chỉ publish khi nội dung đổi thật (bỏ qua updated_at); thất bại thật phải làm đỏ job.
+        run: bash scripts/publish_data.sh
+
+  deploy:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
