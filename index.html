@@ -1331,6 +1331,15 @@
         .replace(/[^a-z0-9]+/g, " ")
         .trim();
     }
+    /** Khóa nới lỏng: mở viết tắt, bỏ FC/SC và chữ lót 1 ký tự. Giữ W, B, U19, II, Res (đội khác nhau) */
+    const TEAM_ABBR = { dep: "deportivo", atl: "atletico", utd: "united" };
+    const TEAM_NOISE = new Set(["fc", "sc", "cf", "afc"]);
+    function looseTeamKey(s) {
+      return normScoreKey(s).split(" ")
+        .map((w) => TEAM_ABBR[w] || w)
+        .filter((w) => !TEAM_NOISE.has(w) && (w.length > 1 || w === "w" || w === "b" || /\d/.test(w)))
+        .join(" ");
+    }
     function findScoreOverlay(m) {
       if (!scoreOverlay.length) return null;
       const h = normScoreKey((m.home_team && m.home_team.name) || m.home_team_name);
@@ -1346,13 +1355,23 @@
       } catch (_) {}
       const leagueM = normScoreKey(m.tournament_name || m.league || "");
       const candidates = [];
+      const loose = []; // chỉ dùng khi không có ứng viên trùng tên chính xác
+      const lh = looseTeamKey(h), la = looseTeamKey(a);
       for (const it of scoreOverlay) {
         const ih = normScoreKey(it.home);
         const ia = normScoreKey(it.away);
         if (!ih || !ia) continue;
         const direct = ih === h && ia === a;
         const swapped = ih === a && ia === h;
-        if (!direct && !swapped) continue;
+        let looseSwapped = false;
+        if (!direct && !swapped) {
+          const kh = looseTeamKey(ih), ka = looseTeamKey(ia);
+          const d = !!lh && !!la && kh === lh && ka === la;
+          looseSwapped = !!lh && !!la && kh === la && ka === lh;
+          if (!d && !looseSwapped) continue;
+          // Ghép nới lỏng bắt buộc đủ giờ trận và tên giải
+          if (!Number.isFinite(matchTs) || !leagueM) continue;
+        }
         // Bắt buộc có ngày trên item score khi trận có start_time
         if (Number.isFinite(matchTs) && it.date) {
           const d1 = Date.parse(String(it.date).slice(0, 10) + "T12:00:00Z");
@@ -1370,11 +1389,13 @@
           for (const w of tm) if (ts.has(w)) { overlap = true; break; }
           if (!overlap) continue;
         }
-        candidates.push({ item: it, swapped: !!swapped });
+        if (direct || swapped) candidates.push({ item: it, swapped: !!swapped });
+        else loose.push({ item: it, swapped: looseSwapped });
       }
       // Không đủ điều kiện hoặc mơ hồ (nhiều ứng viên) → không ghép
-      if (candidates.length !== 1) return null;
-      return candidates[0];
+      const pool = candidates.length ? candidates : loose;
+      if (pool.length !== 1) return null;
+      return pool[0];
     }
     function applyScoreOverlay(m) {
       const hit = findScoreOverlay(m);
