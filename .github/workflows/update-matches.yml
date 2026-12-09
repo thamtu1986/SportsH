@@ -41,6 +41,9 @@ jobs:
         run: python3 scripts/enrich_scores.py
         # Không có key / rỗng → soft exit 0
 
+      - name: Slim matches.json (bỏ object lồng)
+        run: python3 scripts/slim_matches.py
+
       - name: Publish data to branch data
         id: publish
         # Chỉ publish khi nội dung đổi thật (bỏ qua updated_at); thất bại thật phải làm đỏ job.
