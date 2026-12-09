@@ -1,4 +1,4 @@
-import json, urllib.request, time, ssl, sys
+import json, os, urllib.request, time, ssl, sys
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -32,6 +32,10 @@ def get(url):
     with opener.open(req, timeout=30) as r:
         return json.load(r)
 
+# Trần phân trang: 8 × 100 = 800 từng gần chạm (snapshot 785 trận). Nâng lên 20 và cảnh báo khi vẫn chạm trần.
+PAGE_SIZE = 100
+MAX_PAGES = int(os.environ.get("MAX_MATCH_PAGES", "20"))
+
 STREAM_OK_STATUS = ("live", "inplay", "1h", "2h", "ht", "half_time", "halftime")
 FINISHED_STATUS = ("finished", "ft", "after_pen", "after_et", "postponed", "cancelled")
 
@@ -63,23 +67,37 @@ def is_relevant(m):
     return True
 
 
+def fetch_all_pages(get_fn, base, first_url, max_pages=MAX_PAGES, sleep=time.sleep):
+    """Đi theo `next` tới hết hoặc max_pages. Trả (results, truncated, pages)."""
+    url = first_url
+    results = []
+    pages = 0
+    while url and pages < max_pages:
+        data = get_fn(url)
+        pages += 1
+        results.extend(data.get("results") or [])
+        nxt = data.get("next")
+        if not nxt:
+            return results, False, pages
+        cand = nxt if str(nxt).startswith("http") else base + str(nxt)
+        if not host_ok(cand):
+            print("skip next host", cand[:80])
+            return results, False, pages
+        url = cand
+        sleep(0.2)
+    # thoát vì chạm trần trong khi vẫn còn trang kế tiếp
+    return results, bool(url), pages
+
+
 def main() -> int:
     try:
         base = "https://xoiche.live"
-        url = base + "/api/matches/?ordering=smart&page_size=100&site=xoiche"
-        results = []
-        for _ in range(8):
-            data = get(url)
-            results.extend(data.get("results") or [])
-            nxt = data.get("next")
-            if not nxt:
-                break
-            cand = nxt if str(nxt).startswith("http") else base + str(nxt)
-            if not host_ok(cand):
-                print("skip next host", cand[:80])
-                break
-            url = cand
-            time.sleep(0.2)
+        url = base + f"/api/matches/?ordering=smart&page_size={PAGE_SIZE}&site=xoiche"
+        results, truncated, pages = fetch_all_pages(get, base, url)
+        if truncated:
+            msg = f"đạt trần {MAX_PAGES} trang ({len(results)} trận) nhưng API vẫn còn trang tiếp — dữ liệu bị cắt, hãy nâng MAX_MATCH_PAGES"
+            print("::warning title=fetch_matches truncated::" + msg)
+            print("WARN:", msg)
 
         watch = [m for m in results if is_relevant(m)]
         if not results:

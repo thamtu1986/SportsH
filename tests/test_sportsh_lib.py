@@ -50,6 +50,14 @@ class TestHostAllowed:
         assert host_allowed("https://api.cltvlv.com/api/matches")
         assert not host_allowed("https://evil.example.com/x")
 
+    def test_nembien_biaom_hosts_allowed(self):
+        # từng thiếu ở sportsh_lib dù fetch_channels dùng → test xanh nhưng không bảo vệ code thật
+        for u in ("https://nembientv.com/cms-schedule.json", "https://www.nembientv.com/x",
+                  "https://biaomtv.vin/", "https://www.biaomtv.vin/live/a"):
+            assert host_allowed(u), u
+        assert not host_allowed("https://nembientv.com.evil.com/")
+        assert not host_allowed("http://nembientv.com/")
+
     def test_xoiche_helper(self):
         assert host_ok_xoiche("https://www.xoiche.live/api/")
         assert not host_ok_xoiche("https://xoiche.live.evil.com/")

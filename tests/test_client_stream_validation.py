@@ -1,0 +1,66 @@
+"""validateStreamUrl() trong index.html chạy thật bằng Node — chặn host nội bộ / IPv6 literal."""
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+HTML = (ROOT / "index.html").read_text(encoding="utf-8")
+
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="cần Node.js")
+
+
+def _extract(name: str) -> str:
+    i = HTML.index(f"function {name}(")
+    depth, j = 0, HTML.index("{", i)
+    k = j
+    while True:
+        c = HTML[k]
+        depth += c == "{"
+        depth -= c == "}"
+        k += 1
+        if depth == 0:
+            return HTML[i:k]
+
+
+def validate_many(urls):
+    src = _extract("isPrivateOrLiteralHost") + "\n" + _extract("validateStreamUrl") + \
+        "\nconst urls = JSON.parse(process.argv[1]);" \
+        "\nconsole.log(JSON.stringify(urls.map(u => validateStreamUrl(u))));"
+    r = subprocess.run(["node", "-e", src, json.dumps(urls)], capture_output=True, text=True, check=True)
+    return json.loads(r.stdout)
+
+
+GOOD = ["https://cdn.example.com/live/a.m3u8", "https://cdn.example.com/a.m3u8?token=abc&e=1",
+        "https://172.32.0.1/a.m3u8", "https://8.8.8.8/a.m3u8"]
+BAD = [
+    "http://cdn.example.com/a.m3u8",            # không HTTPS
+    "https://cdn.example.com/a.mp4",            # sai đuôi
+    "https://u:p@cdn.example.com/a.m3u8",       # có credential
+    "https://localhost/a.m3u8",
+    "https://127.0.0.1/a.m3u8", "https://127.5.5.5/a.m3u8",
+    "https://10.0.0.1/a.m3u8", "https://192.168.1.1/a.m3u8", "https://172.16.0.1/a.m3u8",
+    "https://169.254.169.254/a.m3u8", "https://0.0.0.0/a.m3u8", "https://100.64.0.1/a.m3u8",
+    "https://[::1]/a.m3u8",                      # regression: hostname có ngoặc vuông
+    "https://[fd00::1]/a.m3u8", "https://[fe80::1]/a.m3u8", "https://[::ffff:10.0.0.1]/a.m3u8",
+    "https://printer.local/a.m3u8",
+    "", "not a url",
+]
+
+
+def test_good_urls_pass():
+    out = validate_many(GOOD)
+    assert all(out), dict(zip(GOOD, out))
+
+
+def test_bad_urls_rejected():
+    out = validate_many(BAD)
+    assert not any(out), {u: o for u, o in zip(BAD, out) if o}
+
+
+def test_dead_allowlist_removed():
+    assert "STREAM_HOST_STRICT" not in HTML and "STREAM_HOST_ALLOW" not in HTML

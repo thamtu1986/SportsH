@@ -1538,22 +1538,25 @@
       } catch (_) {}
       return "";
     }
-    const STREAM_HOST_ALLOW = [
-      "cdnfastter.xyz", "livecdn321.cdnfastter.xyz", "xoiche.live",
-      "ebaclofen.org", "gvapi.cc", "cloudfront.net",
-      "akamaized.net", "edgesuite.net",
-      "onrender.com", "workers.dev", "losartang.org"
-    ];
-    const STREAM_HOST_STRICT = false;
-
-    function hostAllowed(hostname) {
-      const h = String(hostname || "").toLowerCase();
-      if (!h) return false;
-      if (!STREAM_HOST_STRICT) return true;
-      return STREAM_HOST_ALLOW.some((a) => {
-        const x = String(a || "").toLowerCase();
-        return h === x || h.endsWith("." + x);
-      });
+    // Chặn URL trỏ về mạng nội bộ / loopback / IPv6 literal; chỉ nhận HTTPS .m3u8.
+    // (Allowlist host client từng ở đây nhưng luôn tắt — host stream đổi liên tục nên không duy trì.)
+    function isPrivateOrLiteralHost(host) {
+      // URL.hostname của IPv6 có ngoặc vuông ("[::1]"): bỏ ngoặc rồi từ chối MỌI IPv6 literal
+      const h = String(host || "").toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+      if (!h) return true;
+      if (h.includes(":")) return true;
+      if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal")) return true;
+      const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+      if (m) {
+        const a = +m[1], b = +m[2];
+        if (a === 0 || a === 10 || a === 127) return true;
+        if (a === 169 && b === 254) return true;
+        if (a === 172 && b >= 16 && b <= 31) return true;
+        if (a === 192 && b === 168) return true;
+        if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+        if (a >= 224) return true;                          // multicast / reserved
+      }
+      return false;
     }
 
     function validateStreamUrl(u) {
@@ -1565,18 +1568,7 @@
         if (!x.hostname || x.username || x.password) return "";
         const path = (x.pathname || "").toLowerCase();
         if (!path.endsWith(".m3u8")) return "";
-        const h = x.hostname.toLowerCase();
-        if (
-          h === "localhost" || h === "127.0.0.1" || h === "::1" ||
-          h.endsWith(".local") || h.startsWith("10.") ||
-          h.startsWith("192.168.") || h.startsWith("169.254.")
-        ) return "";
-        if (h.startsWith("172.")) {
-          const n = parseInt(h.split(".")[1], 10);
-          if (n >= 16 && n <= 31) return "";
-        }
-        if (h.includes(":") && (h === "::1" || h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80"))) return "";
-        if (STREAM_HOST_STRICT && !hostAllowed(h)) return "";
+        if (isPrivateOrLiteralHost(x.hostname)) return "";
         return x.href;
       } catch (_) {
         return "";

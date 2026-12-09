@@ -46,3 +46,10 @@ def test_enrich_main_without_key_is_noop_and_writes_marker(tmp_path, monkeypatch
     monkeypatch.setattr(es, "KEY", "")
     es.main()
     assert (tmp_path / "scores.json").is_file()
+
+
+def test_allowed_hosts_single_source_of_truth():
+    """fetch_channels.py không được tự khai báo lại allowlist (từng lệch với sportsh_lib)."""
+    src = (ROOT / "scripts" / "fetch_channels.py").read_text(encoding="utf-8")
+    assert "ALLOWED_HOSTS = {" not in src
+    assert "host_allowed," in src

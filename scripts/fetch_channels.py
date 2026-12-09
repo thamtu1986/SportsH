@@ -1,6 +1,5 @@
 import json, urllib.request, time, re, ssl, os
 from datetime import datetime, timedelta, timezone
-from urllib.parse import urlparse
 
 try:
     from sportsh_lib import (
@@ -13,6 +12,7 @@ try:
         parse_m3u_entry_name,
         assign_sports,
         fill_leagues,
+        host_allowed,
     )
 except ImportError:
     import sys
@@ -28,40 +28,13 @@ except ImportError:
         parse_m3u_entry_name,
         assign_sports,
         fill_leagues,
+        host_allowed,
     )
 
 # Xác minh TLS đầy đủ (không tắt CERT)
 CTX = ssl.create_default_context()
 
-# Hostname cụ thể (không tin mọi subdomain onrender.com)
-ALLOWED_HOSTS = {
-    "bongda-1.onrender.com",
-    "api.cltvlv.com",
-    "live-api.keonhacaitp.one",
-    "sv.hoiquantv.xyz",
-    "sv.thiendinhtv.xyz",
-    "sv.bugiotv.xyz",
-    "api.plapi202624081158.com",
-    "xoiche.live",
-    "www.xoiche.live",
-    "gavangtv-api.adviceme.io",
-    "api.gvapi.cc",
-    "thtt.pages.dev",
-    "billiards.sooplive.com",
-    "nembientv.com",
-    "www.nembientv.com",
-    "biaomtv.vin",
-    "www.biaomtv.vin",
-}
-
-def host_allowed(url):
-    try:
-        p = urlparse(url)
-        if p.scheme != "https" or not p.hostname:
-            return False
-        return p.hostname.lower() in ALLOWED_HOSTS
-    except Exception:
-        return False
+# Allowlist host nằm ở sportsh_lib.ALLOWED_HOSTS (hostname cụ thể, không tin mọi subdomain onrender.com)
 
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
