@@ -1,4 +1,4 @@
-"""Schema/contract test cho matches.json (dạng lồng hiện tại) — offline."""
+"""Schema/contract test cho matches.json (dạng rút gọn, vẫn nhận dạng lồng cũ) — offline."""
 from __future__ import annotations
 
 import json
@@ -28,9 +28,9 @@ def test_required_fields_and_types():
         assert isinstance(r["status"], str) and r["status"], r["id"]
         datetime.fromisoformat(str(r["start_time"]).replace("Z", "+00:00"))
         for k in ("home_team", "away_team"):
-            assert isinstance(r[k], dict) and r[k].get("name"), (r["id"], k)
-        for k in ("sport", "tournament"):
-            assert isinstance(r[k], dict), (r["id"], k)
+            assert r.get(f"{k}_name") or (r.get(k) or {}).get("name"), (r["id"], k)
+        assert r.get("sport_slug") or (r.get("sport") or {}).get("slug"), r["id"]
+        assert "tournament_name" in r or isinstance(r.get("tournament"), dict), r["id"]
 
 
 def test_ids_unique():

@@ -157,3 +157,13 @@ class TestParseM3uName:
         assert r["home"] == "Erchim"
         assert "Khovd" in r["away"]
         assert "12:00" in r["time_label"]
+
+
+def test_slim_match_keeps_flat_fields():
+    from sportsh_lib import slim_match
+
+    src = {"id": 1, "home_team": {"name": "A", "logo": "a.png"}, "sport": {"slug": "football"}}
+    out = slim_match(src)
+    assert out == {"id": 1, "home_team_name": "A", "home_team_logo": "a.png", "sport_slug": "football"}
+    assert "home_team" in src
+    assert slim_match(out) == out
