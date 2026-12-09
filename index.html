@@ -416,7 +416,6 @@
       background: var(--bg3);
     }
     .tab.sport-tab.active {
-      /* fallback nếu môn không có màu riêng */
       background: linear-gradient(135deg, #37474f, #546e7a);
       border-color: transparent;
       color: #fff;
@@ -578,7 +577,6 @@
       border-color: #2a3a4d;
       font-weight: 700;
     }
-
 
     /* Search */
     .search-wrap {
@@ -1108,7 +1106,7 @@
       <div class="header-actions">
         <button class="icon-btn" id="btnRefresh" title="Làm mới">⟳</button>
         <button class="icon-btn" id="btnTv" title="Chế độ TV (phím T)" style="width:auto;padding:0 10px;font-size:0.75rem">TV</button>
-      <a class="icon-btn" id="btnWorkflow" href="https://github.com/thamtu1986/SportsH/actions/workflows/update-matches.yml" target="_blank" rel="noopener" title="Mở GitHub Actions — Run workflow để cập nhật trận/stream" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;padding:0 10px;width:auto;min-width:40px">Actions</a>
+        <a class="icon-btn" id="btnWorkflow" href="https://github.com/thamtu1986/SportsH/actions/workflows/update-matches.yml" target="_blank" rel="noopener" title="Mở GitHub Actions — Run workflow để cập nhật trận/stream" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;padding:0 10px;width:auto;min-width:40px">Actions</a>
       </div>
     </div>
   </header>
@@ -1230,8 +1228,6 @@
       }
     }
 
-    // Không dùng CORS proxy công cộng — chỉ JSON cùng origin (matches/channels/scores.json)
-
     const APP_VERSION = "2.3.27";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
@@ -1314,7 +1310,6 @@
 
     /** Flashscore search — tỷ số / thống kê trên site gốc */
     function flashscoreUrl(m) {
-      // Flashscore chặn/lỗi với link tìm kiếm → dùng Google (hiện bảng tỷ số trực tiếp cho hầu hết giải)
       const home = (m.home_team && m.home_team.name) || m.home_team_name || "";
       const away = (m.away_team && m.away_team.name) || m.away_team_name || "";
       const q = (home + " vs " + away + " tỷ số").trim();
@@ -1345,9 +1340,8 @@
       const h = normScoreKey((m.home_team && m.home_team.name) || m.home_team_name);
       const a = normScoreKey((m.away_team && m.away_team.name) || m.away_team_name);
       if (!h || !a || h.length < 2 || a.length < 2) return null;
-      // Chỉ bóng đá — API-Football không cover tennis/bida
       const sp = typeof sportSlug === "function" ? sportSlug(m) : (m.sport_slug || "");
-      if (sp !== "football") return null; // SH-31: không ghép other/unknown
+      if (sp !== "football") return null;
       let matchTs = NaN;
       try {
         const iso = m.start_time || m.startTime;
@@ -1355,7 +1349,7 @@
       } catch (_) {}
       const leagueM = normScoreKey(m.tournament_name || m.league || "");
       const candidates = [];
-      const loose = []; // chỉ dùng khi không có ứng viên trùng tên chính xác
+      const loose = [];
       const lh = looseTeamKey(h), la = looseTeamKey(a);
       for (const it of scoreOverlay) {
         const ih = normScoreKey(it.home);
@@ -1369,17 +1363,14 @@
           const d = !!lh && !!la && kh === lh && ka === la;
           looseSwapped = !!lh && !!la && kh === la && ka === lh;
           if (!d && !looseSwapped) continue;
-          // Ghép nới lỏng bắt buộc đủ giờ trận và tên giải
           if (!Number.isFinite(matchTs) || !leagueM) continue;
         }
-        // Bắt buộc có ngày trên item score khi trận có start_time
         if (Number.isFinite(matchTs) && it.date) {
           const d1 = Date.parse(String(it.date).slice(0, 10) + "T12:00:00Z");
           if (!Number.isFinite(d1) || Math.abs(matchTs - d1) > 36 * 3600e3) continue;
         } else if (Number.isFinite(matchTs) && !it.date) {
-          continue; // thiếu ngày phía score → không ghép
+          continue;
         }
-        // SH-34: có tên giải một phía → bắt buộc phía kia + token chung
         const leagueS = normScoreKey(it.league || "");
         if ((leagueM && !leagueS) || (!leagueM && leagueS)) continue;
         if (leagueM && leagueS) {
@@ -1392,7 +1383,6 @@
         if (direct || swapped) candidates.push({ item: it, swapped: !!swapped });
         else loose.push({ item: it, swapped: looseSwapped });
       }
-      // Không đủ điều kiện hoặc mơ hồ (nhiều ứng viên) → không ghép
       const pool = candidates.length ? candidates : loose;
       if (pool.length !== 1) return null;
       return pool[0];
@@ -1413,8 +1403,21 @@
         out._staleSnapshot = false;
       }
       const st = String(it.status || it.api_status || "").toUpperCase();
-      if (st === "FINISHED" || st === "FT" || st === "AET" || st === "PEN") out.status = "finished";
-      else if (st === "LIVE" || st === "1H" || st === "2H" || st === "HT" || st === "ET") out.status = "live";
+      if (st === "FINISHED" || st === "FT" || st === "AET" || st === "PEN") {
+        out.status = "finished";
+        out._statusDetail = undefined;
+      } else if (st === "SUSP" || st === "SUSPENDED" || st === "INT" || st === "INTERRUPTED") {
+        out.status = "scheduled";
+        out._statusDetail = "interrupted";
+      } else if (st === "PST" || st === "POSTPONED") {
+        out.status = "scheduled";
+        out._statusDetail = "postponed";
+      } else if (st === "CANC" || st === "CANCELLED" || st === "CANCELED" || st === "ABD" || st === "ABANDONED") {
+        out.status = "finished";
+        out._statusDetail = "cancelled";
+      } else if (st === "LIVE" || st === "1H" || st === "2H" || st === "HT" || st === "ET") {
+        out.status = "live";
+      }
       out._scoreSource = "api-football";
       return out;
     }
@@ -1439,7 +1442,6 @@
       }
     }
 
-    /** Chỉ fetch trực tiếp — không proxy công cộng. API ngoài có thể fail trên GitHub Pages (CORS). */
     async function fetchJson(url) {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 8000);
@@ -1473,7 +1475,6 @@
         if (ch && ch.type === "event_link") return false;
         return !!validateStreamUrl(ch && ch.url);
       }) : [];
-      // event_link (SOOP Bida…): lịch/điểm, không cần m3u8
       const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || (ch.url || "").includes("billiards.sooplive")));
       return streams.concat(ev);
     }
@@ -1512,7 +1513,7 @@
     const statusText = document.getElementById("statusText");
     const updatedAt = document.getElementById("updatedAt");
     const liveDot = document.getElementById("liveDot");
-    const searchInput = document.getElementById("search"); // id="search"
+    const searchInput = document.getElementById("search");
 
     function absUrl(u) {
       if (!u) return "";
@@ -1520,7 +1521,6 @@
       return BASE + u;
     }
 
-    /** Chống XSS: escape text trước khi đưa vào HTML */
     function esc(s) {
       return String(s == null ? "" : s)
         .replace(/&/g, "&amp;")
@@ -1529,7 +1529,6 @@
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
     }
-    /** Logo / link ảnh: http(s) */
     function safeUrl(u) {
       const s = String(u || "").trim();
       if (!s) return "";
@@ -1539,22 +1538,18 @@
       } catch (_) {}
       return "";
     }
-    /** Stream phát: HTTPS + host công khai + pathname kết thúc .m3u8 */
-    /** Host stream được chấp nhận (suffix match). Rỗng suffix = chặn hết nếu STRICT. */
     const STREAM_HOST_ALLOW = [
       "cdnfastter.xyz", "livecdn321.cdnfastter.xyz", "xoiche.live",
       "ebaclofen.org", "gvapi.cc", "cloudfront.net",
       "akamaized.net", "edgesuite.net",
       "onrender.com", "workers.dev", "losartang.org"
     ];
-    // Cho phép thêm host phổ biến CDN thể thao VN; nới lỏng: nếu không khớp allow vẫn OK nếu không private
     const STREAM_HOST_STRICT = false;
 
     function hostAllowed(hostname) {
       const h = String(hostname || "").toLowerCase();
       if (!h) return false;
       if (!STREAM_HOST_STRICT) return true;
-      // Chỉ exact hoặc suffix có ranh giới chấm (tránh attacker.com chứa trusted)
       return STREAM_HOST_ALLOW.some((a) => {
         const x = String(a || "").toLowerCase();
         return h === x || h.endsWith("." + x);
@@ -1569,7 +1564,6 @@
         if (x.protocol !== "https:") return "";
         if (!x.hostname || x.username || x.password) return "";
         const path = (x.pathname || "").toLowerCase();
-        // SH-33: chỉ pathname kết thúc .m3u8 (không tin query ?file=x.m3u8)
         if (!path.endsWith(".m3u8")) return "";
         const h = x.hostname.toLowerCase();
         if (
@@ -1581,7 +1575,6 @@
           const n = parseInt(h.split(".")[1], 10);
           if (n >= 16 && n <= 31) return "";
         }
-        // IPv6 local
         if (h.includes(":") && (h === "::1" || h.startsWith("fc") || h.startsWith("fd") || h.startsWith("fe80"))) return "";
         if (STREAM_HOST_STRICT && !hostAllowed(h)) return "";
         return x.href;
@@ -1590,14 +1583,11 @@
       }
     }
 
-    /** Đồng hồ LIVE: phút trận (API) hoặc ước lượng từ giờ bắt đầu */
-    /** Bỏ nhãn giải chỉ là tên nguồn (Cola TV, Khô Gà…) */
     const SOURCE_LEAGUE_NOISE = /^(cola(\s*tv)?|kh[oô]\s*g[aà](\s*tv)?|g[aà]\s*v[aà]ng(\s*tv)?|g[aà]\s*si[eê]u\s*ki[eê]u(\s*tv)?|gi[oờ]\s*v[aà]ng(\s*tv)?|x[oô]i\s*l[aạ]c(\s*tv)?|chu[oố]i\s*chi[eê]n(\s*tv)?|sao\s*k[eê](\s*tv)?|h[oộ]i\s*qu[aá]n(\s*tv)?|thi[eê]n\s*[dđ][iì]nh(\s*tv)?|v[oò]ng\s*c[aấ]m(\s*tv)?|n[eé]m\s*bi[eê]n(\s*tv)?|bia\s*[oô]m(\s*tv)?|thtt|xoiche|sport(s)?h?|th[eể]\s*thao(\s*tv)?)$/i;
     function cleanLeagueLabel(league, srcLabel) {
       let s = String(league || "").trim();
       if (!s) return "";
       const src = String(srcLabel || "").trim();
-      // Cắt phần · trùng nguồn
       s = s.split("·").map(x => x.trim()).filter(Boolean)
         .filter(p => {
           if (src && p.toLowerCase() === src.toLowerCase()) return false;
@@ -1615,11 +1605,9 @@
         const n = Number(mt);
         if (Number.isFinite(n) && n >= 0 && n < 200) return n + "'";
         const s = String(mt).trim();
-        // Nhãn chuẩn từ API
         if (/^(HT|FT|ET|PEN|LIVE)$/i.test(s)) return s.toUpperCase();
         if (/^\d{1,3}\+\d{1,2}$/.test(s)) return s + "'";
         if (/^\d{1,3}'$/.test(s)) return s;
-        // Bỏ nhãn kiểu "10:10 - 08/11" — không phải phút trận
         if (/\d{1,2}:\d{2}/.test(s) || /\d{1,2}\/\d{1,2}/.test(s)) {
           /* fall through */
         } else if (s && s.length <= 12) {
@@ -1633,12 +1621,10 @@
       let mins = Math.floor((Date.now() - t0) / 60000);
       if (mins < 0) return "LIVE";
       const sp = typeof sportSlug === "function" ? sportSlug(m) : (m.sport_slug || "football");
-      // Chỉ bóng đá mới ước phút thi đấu (trừ ~15' nghỉ giữa hiệp khi > 45).
-      // Môn khác / không rõ môn: hiện "LIVE" thay vì phút giả (vd. NBA không có "90+'" hay "115'")
       if (sp === "football") {
         if (mins <= 45) return mins + "'";
         if (mins <= 60) return "HT";
-        let m2 = mins - 15; // trừ nghỉ giữa hiệp (ước lượng)
+        let m2 = mins - 15;
         if (m2 <= 90) return Math.min(m2, 90) + "'";
         if (m2 <= 105) return "90+'";
         return "LIVE";
@@ -1667,24 +1653,21 @@
       } catch { return ""; }
     }
 
-    /** Giới hạn an toàn theo giờ — chỉ dùng khi KHÔNG có status tin cậy từ API */
     function softLiveMaxMin(m) {
       const sp = typeof sportSlug === "function" ? sportSlug(m) : "football";
       if (sp === "basketball") return 180;
       if (sp === "tennis") return 240;
       if (sp === "volleyball") return 150;
-      return 150; // bóng đá thường ~2h; hiệp phụ xử lý bằng status API
+      return 150;
     }
 
-    /** Trần cứng chống status "live" treo nhiều giờ (nguồn phụ / API lỗi) */
     function hardLiveMaxMin(m) {
       const sp = typeof sportSlug === "function" ? sportSlug(m) : "football";
       if (sp === "basketball") return 240;
-      if (sp === "tennis") return 210; // best of 3 ~ 1.5–3h; treo 0-0 quá lâu → done
+      if (sp === "tennis") return 210;
       return 210;
     }
 
-    /** Môn nhiều điểm: 0-0 sau vài phút là số liệu trống do nguồn (Xoiche) chưa cập nhật, không phải tỷ số thật */
     const HIGH_SCORING = new Set(["basketball", "volleyball", "tennis", "badminton", "tabletennis", "esports"]);
     const PLACEHOLDER_STALE_MIN = { basketball: 130, volleyball: 120, tennis: 150, badminton: 100, tabletennis: 100, esports: 150 };
     function scoreIsPlaceholder(m) {
@@ -1696,7 +1679,6 @@
       return Number.isFinite(t) && (Date.now() - t) / 60000 > 10;
     }
 
-    /** Snapshot quá 20 phút (hoặc không rõ giờ) thì tỷ số trận chưa kết thúc không còn đáng tin */
     function isStaleSnapshot(snapshotAt) {
       const age = Date.now() - Date.parse(snapshotAt || "");
       return !(age <= 20 * 60 * 1000);
@@ -1710,14 +1692,26 @@
 
     function classify(m) {
       const s = String(m.status || "").toLowerCase();
-      // postponed / cancelled: tab Done nhưng badge khác (xử lý ở render)
+      const mt = String(m.match_time || "").toLowerCase();
+      const hasSuspText = /\bsusp\.?\b|suspended|interrupted|tạm\s*(dừng|hoãn)/.test(s + " " + mt);
+      const hasPstText = /\bpst\b|postponed|\bhoãn\b/.test(s + " " + mt);
+
+      if (hasPstText || s === "postponed" || s === "pst") {
+        m._statusDetail = "postponed";
+        return "soon";
+      }
+      if (hasSuspText || s === "susp" || s === "suspended" || s === "interrupted" || s === "int") {
+        m._statusDetail = "interrupted";
+        return "soon";
+      }
+
       const doneSet = [
         "finished", "ft", "ended", "final", "after_pen", "after_et",
-        "aet", "pen", "abandoned"
+        "aet", "pen", "abandoned", "abd", "cancelled", "canceled", "canc"
       ];
-      if (doneSet.includes(s)) return "done";
-      if (s === "postponed" || s === "cancelled" || s === "canceled") {
-        m._statusDetail = s === "postponed" ? "postponed" : "cancelled";
+      if (doneSet.includes(s)) {
+        if (s === "cancelled" || s === "canceled" || s === "canc") m._statusDetail = "cancelled";
+        else if (s === "abandoned" || s === "abd") m._statusDetail = "abandoned";
         return "done";
       }
 
@@ -1727,11 +1721,6 @@
         "et", "extra_time", "extra time", "penalties", "penalty", "pen_live",
         "break"
       ];
-      if (s === "interrupted") {
-        m._statusDetail = "interrupted";
-        // vẫn giữ trên LIVE để không mất trận, badge riêng
-        return "live";
-      }
       const hasApiLive = liveSet.includes(s);
       const isExternal = !!m._external;
 
@@ -1746,12 +1735,15 @@
         } catch (_) {}
       }
 
+      // Trận còn cách > 15 phút mới bắt đầu thì không xếp vào LIVE kể cả khi nguồn gắn cờ sớm
+      if (hasApiLive && diffMin != null && diffMin < -15) {
+        return "soon";
+      }
+
       // API báo đang live (kể cả hiệp phụ): giữ LIVE, chỉ cắt khi quá trần cứng
       if (hasApiLive && !isExternal) {
         if (diffMin != null && diffMin > hardLiveMaxMin(m)) return "done";
-        // Tennis/Xoiche: hay treo status=live + 0-0 sau khi trận đã kết thúc
         const sp = typeof sportSlug === "function" ? sportSlug(m) : "";
-        // Status "live" nhưng tỷ số vẫn trống sau quá lâu → API treo, coi là đã kết thúc
         if (diffMin != null && PLACEHOLDER_STALE_MIN[sp] && diffMin > PLACEHOLDER_STALE_MIN[sp] && scoreIsPlaceholder(m)) return "done";
         return "live";
       }
@@ -1802,7 +1794,6 @@
       return getStreams(m).length > 0;
     }
 
-
     function normTeamKey(s) {
       return String(s || "")
         .toLowerCase()
@@ -1810,7 +1801,6 @@
         .replace(/[^a-z0-9]+/g, " ")
         .trim();
     }
-
 
     /** Điền tỷ số cho card nguồn phụ từ trận Xoiche cùng đội — không đụng stream */
     function fillScoresFromBase(extList, baseList) {
@@ -1869,7 +1859,6 @@
     }
 
     function dedupeExternalMatches(list) {
-      // Chỉ gộp trong CÙNG nguồn — không xóa Cola vì trùng giờ với Chuối Chiên
       const map = new Map();
       for (const m of list) {
         const src = (m._source || "other").toLowerCase();
@@ -1901,27 +1890,21 @@
       if (!h || !a) return "";
       return h < a ? h + "||" + a : a + "||" + h;
     }
-    /**
-     * Gộp tỷ số Cola API → card M3U cùng fixture.
-     * SH-39/41: bắt buộc ngày ±36h, league nếu có, đúng 1 ứng viên — không chỉ cặp đội.
-     */
+
     function mergeExternalScores(list) {
-      // Chỉ lấy nguồn có điểm đáng tin (cola / có _scoreSource API)
       const donors = [];
       for (const m of list) {
         const hs = m.home_score ?? m.homeScore;
         const as = m.away_score ?? m.awayScore;
         if (hs === null || hs === undefined || as === null || as === undefined) continue;
         const src = (m._source || "").toLowerCase();
-        // Ưu tiên cola; cho phép bản đã merge từ cola-api
         if (src !== "cola" && m._scoreSource !== "external-merge" && m._scoreSource !== "cola-api") {
-          // Vẫn chấp nhận nếu có start_time rõ (API có cấu trúc)
           if (!m.start_time) continue;
         }
         const home = (m.home_team && m.home_team.name) || m.home_team_name || "";
         const away = (m.away_team && m.away_team.name) || m.away_team_name || "";
         const ts = m.start_time ? Date.parse(m.start_time) : NaN;
-        if (!Number.isFinite(ts)) continue; // SH-41: bắt buộc có thời gian
+        if (!Number.isFinite(ts)) continue;
         donors.push({
           hs, as,
           homeN: normScoreKey(home),
@@ -1945,15 +1928,13 @@
         const pair = teamPairKey(home, away);
         if (!pair) return m;
         const mTs = m.start_time ? Date.parse(m.start_time) : NaN;
-        if (!Number.isFinite(mTs)) return m; // thiếu giờ → không merge
+        if (!Number.isFinite(mTs)) return m;
         const leagueM = normScoreKey(m.tournament_name || m.league || "");
 
         const candidates = [];
         for (const d of donors) {
           if (d.pair !== pair) continue;
-          // ngày ±36h
           if (Math.abs(mTs - d.ts) > 36 * 3600e3) continue;
-          // league: một phía có / một phía không → từ chối; cả hai có → token chung
           if ((leagueM && !d.league) || (!leagueM && d.league)) continue;
           if (leagueM && d.league) {
             const tm = new Set(leagueM.split(" ").filter((w) => w.length > 2));
@@ -1964,7 +1945,7 @@
           }
           candidates.push(d);
         }
-        if (candidates.length !== 1) return m; // unique candidate only
+        if (candidates.length !== 1) return m;
 
         const hit = candidates[0];
         const out = Object.assign({}, m);
@@ -1982,7 +1963,6 @@
     }
 
     function channelToMatch(ch, idx) {
-      // Ưu tiên schema có cấu trúc từ workflow (home/away/start_time UTC)
       const name = ch.name || "Kênh";
       let home = ch.home || ch.home_team_name || "";
       let away = ch.away || ch.away_team_name || "";
@@ -1993,49 +1973,48 @@
       if (home && away) {
         // đã có cấu trúc — bỏ qua regex
       } else {
-      const parts = name.split("|").map((s) => s.trim()).filter(Boolean);
-      if (parts.length >= 2) {
-        timeLabel = parts[0];
-        const mid = parts[1];
-        const vs = mid.split(/\s+VS\s+|\s+vs\s+/i);
-        if (vs.length >= 2) {
-          home = vs[0].replace(/\([^)]*\)\s*$/, "").trim();
-          const rest = vs[1];
-          const lg = rest.match(/\(([^)]+)\)\s*$/);
-          away = rest.replace(/\([^)]*\)\s*$/, "").trim();
-          if (lg) league = lg[1];
-        } else {
-          home = mid;
-        }
-        if (parts[2]) blv = parts[2];
-      } else {
-        // M3U một đoạn: tách giờ + vs
-        const raw = name.replace(/[🟢🟡🔴⚽]/g, " ").replace(/\[.*?\]/g, " ");
-        const tmAll = raw.match(/(\d{1,2}:\d{2})\s*[-–]?\s*(\d{1,2}\/\d{1,2})?/);
-        if (tmAll) {
-          timeLabel = (tmAll[1] + (tmAll[2] ? " - " + tmAll[2] : "")).trim();
-        }
-        const vs = raw.split(/\s+VS\s+|\s+vs\s+/i);
-        if (vs.length >= 2) {
-          let left = vs[0].replace(/\d{1,2}:\d{2}/g, " ").replace(/\d{1,2}\/\d{1,2}/g, " ");
-          left = left.replace(/^[\s\-–|]+/, "").trim();
-          home = left.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
-          let right = vs[1].replace(/\[.*?\]/g, " ");
-          const blvM = right.match(/\(([^)]+)\)\s*$/) || right.match(/\(([^)]+)\)/);
-          if (blvM && /blv|blv\s|\d{2,}/i.test(blvM[1])) {
-            blv = blvM[1].trim();
-            right = right.replace(blvM[0], " ");
-          } else {
-            const lg = right.match(/\(([^)]+)\)/);
+        const parts = name.split("|").map((s) => s.trim()).filter(Boolean);
+        if (parts.length >= 2) {
+          timeLabel = parts[0];
+          const mid = parts[1];
+          const vs = mid.split(/\s+VS\s+|\s+vs\s+/i);
+          if (vs.length >= 2) {
+            home = vs[0].replace(/\([^)]*\)\s*$/, "").trim();
+            const rest = vs[1];
+            const lg = rest.match(/\(([^)]+)\)\s*$/);
+            away = rest.replace(/\([^)]*\)\s*$/, "").trim();
             if (lg) league = lg[1];
-            right = right.replace(/\([^)]*\)/g, " ");
+          } else {
+            home = mid;
           }
-          away = right.replace(/\s+/g, " ").trim();
+          if (parts[2]) blv = parts[2];
         } else {
-          home = name;
+          const raw = name.replace(/[🟢🟡🔴⚽]/g, " ").replace(/\[.*?\]/g, " ");
+          const tmAll = raw.match(/(\d{1,2}:\d{2})\s*[-–]?\s*(\d{1,2}\/\d{1,2})?/);
+          if (tmAll) {
+            timeLabel = (tmAll[1] + (tmAll[2] ? " - " + tmAll[2] : "")).trim();
+          }
+          const vs = raw.split(/\s+VS\s+|\s+vs\s+/i);
+          if (vs.length >= 2) {
+            let left = vs[0].replace(/\d{1,2}:\d{2}/g, " ").replace(/\d{1,2}\/\d{1,2}/g, " ");
+            left = left.replace(/^[\s\-–|]+/, "").trim();
+            home = left.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
+            let right = vs[1].replace(/\[.*?\]/g, " ");
+            const blvM = right.match(/\(([^)]+)\)\s*$/) || right.match(/\(([^)]+)\)/);
+            if (blvM && /blv|blv\s|\d{2,}/i.test(blvM[1])) {
+              blv = blvM[1].trim();
+              right = right.replace(blvM[0], " ");
+            } else {
+              const lg = right.match(/\(([^)]+)\)/);
+              if (lg) league = lg[1];
+              right = right.replace(/\([^)]*\)/g, " ");
+            }
+            away = right.replace(/\s+/g, " ").trim();
+          } else {
+            home = name;
+          }
         }
       }
-      } // end structured-or-parse
       if (!home || home === "?" || home === "Kênh") return null;
       if (!away || away === "—" || away.length < 2) {
         return null;
@@ -2047,28 +2026,26 @@
       if (status === "2" || status === "live") status = "live";
       if (status === "3" || status === "finished" || status === "ft") status = "finished";
       const now = new Date();
-      // Ưu tiên start_time UTC từ workflow
       if (!startIso && timeLabel) {
-      const tm = timeLabel.match(/(\d{1,2}):(\d{2})/);
-      const dm = timeLabel.match(/(\d{1,2})\/(\d{1,2})/);
-      if (tm) {
-        const hh = parseInt(tm[1], 10);
-        const mm = parseInt(tm[2], 10);
-        // Fallback: coi nhãn là giờ VN → UTC
-        let start;
-        if (dm) {
-          const day = parseInt(dm[1], 10);
-          const month = parseInt(dm[2], 10) - 1;
-          let year = now.getFullYear();
-          start = new Date(Date.UTC(year, month, day, hh - 7, mm, 0));
-          if (start - now > 180 * 864e5) start = new Date(Date.UTC(year - 1, month, day, hh - 7, mm, 0));
-          if (now - start > 180 * 864e5) start = new Date(Date.UTC(year + 1, month, day, hh - 7, mm, 0));
-        } else {
-          const vn = new Date(now.getTime() + 7 * 3600e3);
-          start = new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate(), hh - 7, mm, 0));
+        const tm = timeLabel.match(/(\d{1,2}):(\d{2})/);
+        const dm = timeLabel.match(/(\d{1,2})\/(\d{1,2})/);
+        if (tm) {
+          const hh = parseInt(tm[1], 10);
+          const mm = parseInt(tm[2], 10);
+          let start;
+          if (dm) {
+            const day = parseInt(dm[1], 10);
+            const month = parseInt(dm[2], 10) - 1;
+            let year = now.getFullYear();
+            start = new Date(Date.UTC(year, month, day, hh - 7, mm, 0));
+            if (start - now > 180 * 864e5) start = new Date(Date.UTC(year - 1, month, day, hh - 7, mm, 0));
+            if (now - start > 180 * 864e5) start = new Date(Date.UTC(year + 1, month, day, hh - 7, mm, 0));
+          } else {
+            const vn = new Date(now.getTime() + 7 * 3600e3);
+            start = new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate(), hh - 7, mm, 0));
+          }
+          startIso = start.toISOString();
         }
-        startIso = start.toISOString();
-      }
       }
       if (startIso) {
         const start = new Date(startIso);
@@ -2081,7 +2058,6 @@
         else status = "scheduled";
       }
       const low = (name + " " + (league || "") + " " + (ch.group || "")).toLowerCase();
-      // Ưu tiên môn do workflow gán (sport_slug); chỉ đoán lại khi thiếu hoặc không hợp lệ
       const wfSport = (ch.sport_slug && SPORT_LABELS[ch.sport_slug]) ? ch.sport_slug : "";
       let sport_slug = wfSport || detectSportFromText(low);
       if (!sport_slug) {
@@ -2135,17 +2111,14 @@
       };
     }
 
-
     async function fetchMatches() {
       if (fetchInFlight) return fetchInFlight;
       statusText.textContent = "Đang tải trận đấu...";
       liveDot.style.display = "none";
 
       const applyList = (results, extra, source, meta) => {
-        // Merge tỷ số API-Football trước khi phân loại LIVE/DONE
         const base = results.map(applyScoreOverlay);
         let ext = (extra || []).map(applyScoreOverlay);
-        // Chỉ điền TỶ SỐ từ Xoiche (cùng cặp đội) — không gắn stream chéo tab
         ext = fillScoresFromBase(ext, base);
         const isBida = (m) => (m._source === "soop_bida");
         const notDone = base.filter(m => classify(m) !== "done");
@@ -2154,7 +2127,6 @@
           return c === "live" || c === "soon" || hasWatchableStream(m) || isBida(m);
         });
         const done = base.filter(m => classify(m) === "done" && (hasWatchableStream(m) || isBida(m))).slice(0, 40);
-        // Giới hạn trận "sắp diễn ra" — tránh hàng trăm card scheduled
         const capSoonList = (arr) => {
           const live = [];
           const soon = [];
@@ -2174,7 +2146,6 @@
         };
         allMatches = capSoonList(liveSoon.concat(ext).concat(done));
 
-        // Thời gian: ưu tiên updated_at snapshot / API, không dùng "now" làm timestamp dữ liệu
         const snapIso = (meta && meta.snapshotAt) || lastSnapshotAt;
         const apiIso = (meta && meta.apiAt) || lastApiAt;
         let line = "";
@@ -2207,7 +2178,6 @@
 
       fetchInFlight = (async () => {
         try {
-          // 1) Local snapshot trước — hiển thị ngay
           const [local, extraRaw, scoresRaw] = await Promise.all([
             fetchLocalMatches().catch(() => null),
             fetchLocalChannels().catch(() => []),
@@ -2219,25 +2189,19 @@
             scoreOverlay = scoresRaw;
           }
           let extra = (extraRaw || []).map((ch, i) => channelToMatch(ch, i)).filter(Boolean);
-          // Gộp tỷ số theo cặp đội: bản Cola API có điểm → gắn vào card M3U cùng trận (URL khác nhau)
           extra = mergeExternalScores(extra);
-          // P0 Data freshness: bỏ stream ngoài quá hạn (finished > 6h, scheduled > 36h tới / không có giờ)
           const nowMs = Date.now();
           extra = extra.filter((m) => {
-            // Hoãn / hủy: không đưa vào danh sách xem
             if (m._statusDetail === "postponed" || m._statusDetail === "cancelled") return false;
             const st = String(m.status || "").toLowerCase();
             const t0 = m.start_time ? Date.parse(m.start_time) : NaN;
-            // Không có giờ: chỉ giữ khi nguồn ghi rõ live (không suy từ đồng hồ)
             if (!Number.isFinite(t0)) return st === "live";
             const diffH = (nowMs - t0) / 3600000;
             if (st === "finished") return diffH <= 6;
             if (st === "live") return diffH >= -0.25 && diffH <= 5;
             if (st === "scheduled") return diffH >= -36 && diffH <= 0.5;
-            // status lạ: cửa sổ hẹp
             return diffH >= -36 && diffH <= 6;
           });
-          // Gộp trận trùng (cùng giờ + đội) — tránh 2 bản ghi API lệch tên
           extra = dedupeExternalMatches(extra);
           if (local && local.results && local.results.length) {
             lastSnapshotAt = local.updated_at || local.updatedAt || null;
@@ -2250,7 +2214,6 @@
             state.innerHTML = `<div class="spinner"></div>Đang tải dữ liệu...`;
           }
 
-          // 2) API Xoiche nền — cập nhật khi xong
           let results = [];
           let usedApi = false;
           try {
@@ -2264,7 +2227,6 @@
               if (more.length) {
                 results = results.concat(more.map((m) => ({ ...m, _source: "xoiche" })));
                 usedApi = true;
-                // Cập nhật UI sau trang đầu
                 if (safetyLoop === 0) {
                   state.style.display = "none";
                   applyList(results, extra, "api", { apiAt: new Date().toISOString() });
@@ -2329,7 +2291,6 @@
       return null;
     }
 
-    // Chuẩn hóa sport slug — chỉ cho phép [a-z0-9_-] khi đưa vào HTML attribute
     function safeSportSlug(value) {
       const s = String(value || "").toLowerCase().trim();
       return /^[a-z0-9_-]{1,32}$/.test(s) ? s : "other";
@@ -2340,7 +2301,6 @@
       if (/\bhockey\b|nhl|khúc côn|ice\s*hockey/.test(p)) return "hockey";
       if (/volleyball|bóng\s*chuyền|\bchuyền\b/.test(p)) return "volleyball";
       if (/basketball|bóng\s*rổ|\bnba\b|\bncaa\b|\bcba\b|euroleague|wnba/.test(p)) return "basketball";
-      // Tên đội NBA đặc trưng (không trùng môn khác) — card Cola/M3U thường không ghi giải
       if (/\b(lakers|celtics|nuggets|knicks|clippers|pelicans|pacers|pistons|raptors|timberwolves|trail\s*blazers|grizzlies|wizards|cavaliers|mavericks|76ers|sixers|bucks)\b/.test(p)) return "basketball";
       if (/\btennis\b|quần\s*vợt|\batp\b|\bwta\b|wimbledon/.test(p)) return "tennis";
       if (/badminton|cầu\s*lông/.test(p)) return "badminton";
@@ -2354,7 +2314,6 @@
       if (/\bgolf\b/.test(p)) return "golf";
       if (/snooker|billiard|bi-a|bi a/.test(p)) return "snooker";
       if (/american\s*football|\bnfl\b/.test(p)) return "other";
-      // Esports — phải đứng trước rule bóng đá (tránh CS2/IEM bị gán football)
       if (
         /esport|e[\s-]?sport/.test(p) ||
         /\bcs2\b|cs:?go|counter[\s-]?strike/.test(p) ||
@@ -2364,7 +2323,6 @@
         /\blck\b|\blpl\b|\blcs\b|\bmsi\b|\bworlds\b/.test(p) ||
         /parivision|\bnavi\b|natus vincere|fnatic|g2\s*esports|team\s*liquid|cloud9/.test(p)
       ) return "esports";
-      // Bóng đá — phủ tên giải phổ biến (Gà Vàng hay dùng English league names)
       if (
         /football|soccer|bóng\s*đá|futbol/.test(p) ||
         /v[\s.-]?league|premier\s*league|la\s*liga|serie\s*a|bundesliga|ligue\s*1/.test(p) ||
@@ -2408,13 +2366,11 @@
       ].filter(Boolean).join(" ");
       const fromTour = detectSportFromText(tourBlob);
 
-      // API sport slug/name
       const apiRaw = String(
         m.sport_slug || m.sport?.slug || m.sport_name || m.sport?.name || ""
       ).toLowerCase().trim();
       const fromApi = API_SPORT_MAP[apiRaw] || detectSportFromText(apiRaw) || "";
 
-      // Xung đột: giải nói hockey/NBA... trong khi API ghi football → theo giải
       if (fromTour && fromApi && fromTour !== fromApi) {
         if (fromTour !== "football") return fromTour;
         return fromApi;
@@ -2429,7 +2385,6 @@
       return "other";
     }
 
-    /** Thứ tự ưu tiên môn (trái → phải). other luôn cuối. */
     const SPORT_PRIORITY = [
       "football", "basketball", "tennis", "volleyball",
       "esports", "snooker",
@@ -2451,7 +2406,6 @@
         const i = SPORT_PRIORITY.indexOf(s);
         return i >= 0 ? i : 500;
       };
-      // Có dữ liệu → sắp theo priority; trong cùng nhóm: đang LIVE lên trước
       let slugs = Object.keys(counts).filter(s => s !== "other" && /^[a-z0-9_-]{1,32}$/.test(s));
       slugs.sort((a, b) => {
         const la = liveBySport[a] ? 0 : 1;
@@ -2507,7 +2461,6 @@
       updateSourceTabs();
     }
 
-    /** Ẩn tab nguồn không còn trận; khi chọn nguồn mà tab trạng thái đang 0 → chuyển Sắp diễn ra */
     function updateSourceTabs() {
       const counts = {};
       const liveCounts = {};
@@ -2536,7 +2489,6 @@
           t.classList.toggle("active", t.dataset.source === "all");
         });
       }
-      // Nguồn phụ hay chỉ còn "sắp" — tránh đứng tab LIVE với 0 trận
       if (currentSource !== "all" && currentTab === "live") {
         const liveN = liveCounts[currentSource] || 0;
         const soonN = soonCounts[currentSource] || 0;
@@ -2549,8 +2501,6 @@
       }
     }
 
-    // ---- Gộp card cùng một trận (nhiều nguồn) thành một card nhiều BLV/nguồn ----
-    // U17/U23/Women/II… phải giống nhau ("Spain" ≠ "Spain U17")
     function _teamMarkers(n) {
       const m = String(n).match(/\bu\s?\d{2}\b|\bwomen\b|\bnu\b|\bw\b|\bii\b|\breserves?\b/g) || [];
       return m.map((x) => {
@@ -2588,8 +2538,6 @@
       const straight = _teamCompat(ah, bh) && _teamCompat(aa, ba);
       const swapped = _teamCompat(ah, ba) && _teamCompat(aa, bh);
       if (straight || swapped) return true;
-      // M?t ??i kh?p + c?ng gi? (?30') + ??i c?n l?i t?n g?n gi?ng ("Tractor" ~ "Teraktor-Sazi"):
-      // m?t ??i kh?ng ?? hai tr?n c?ng l?c
       if (!both || Math.abs(ta - tb) > 30 * 60e3) return false;
       const n = (s) => normScoreKey(s);
       const near = (x, y) => _teamMarkers(n(x)) === _teamMarkers(n(y)) && _dice(n(x), n(y)) >= 0.3;
@@ -2628,7 +2576,6 @@
           }
           if (b.primary_stream_url && !base.primary_stream_url) base.primary_stream_url = b.primary_stream_url;
           if ((!base.tournament_name || base.tournament_name === "Thể thao") && b.tournament_name && b.tournament_name !== "Thể thao") base.tournament_name = b.tournament_name;
-          // Tỷ số: các nguồn cập nhật lệch nhau → lấy bản có tổng bàn nhiều nhất (tỷ số chỉ tăng), đúng chiều đội nhà
           if (!scoreIsStale(b) && b.home_score != null && b.away_score != null && b.home_score !== "" && b.away_score !== "") {
             const bh2 = b.home_team_name || b.home_team?.name || "";
             const ah2 = base.home_team_name || base.home_team?.name || "";
@@ -2670,7 +2617,6 @@
       return currentSource === "all" ? groupFixtures(res) : res;
     }
 
-    /** Ưu tiên: có link xem → bóng đá → đang live → giờ bắt đầu */
     function sortMatches(list) {
       const sportRank = (m) => (sportSlug(m) === "football" ? 0 : 1);
       const streamRank = (m) => (hasWatchableStream(m) ? 0 : 1);
@@ -2724,14 +2670,12 @@
         const noScore = scoreIsPlaceholder(m) || scoreIsStale(m);
         const hs = (noScore || hsRaw === null || hsRaw === undefined || hsRaw === "") ? "–" : hsRaw;
         const as = (noScore || asRaw === null || asRaw === undefined || asRaw === "") ? "–" : asRaw;
-        // LIVE: ưu tiên phút trận từ API; không có thì ước từ start_time
         let clock = "";
         if (cat === "live") {
           clock = liveMatchClock(m);
         } else if (cat === "soon") {
           clock = fmtTime(m.start_time);
         } else {
-          // Đã kết thúc: hiện giờ bắt đầu (ngắn), không hiện nhãn kickoff dài kiểu M3U
           if (m.start_time) clock = fmtTime(m.start_time);
           else if (m.match_time && !/\d{1,2}:\d{2}/.test(String(m.match_time))) clock = String(m.match_time);
         }
@@ -2778,7 +2722,6 @@
         };
         const streams = getStreams(m);
         const hasLink = streams.length > 0;
-        // Ước lượng chất lượng từ tên / URL (API ít khi có field riêng)
         const detectQuality = (s) => {
           const t = ((s && s.name) || "") + " " + ((s && s.url) || "");
           const low = t.toLowerCase();
@@ -2804,8 +2747,9 @@
           : "";
         let statusBadge = cat === "live" ? "LIVE" : cat === "soon" ? "SẮP TỚI" : "HẾT";
         let badgeCat = cat;
-        if (m._statusDetail === "postponed") { statusBadge = "HOÃN"; badgeCat = "done"; }
+        if (m._statusDetail === "postponed") { statusBadge = "HOÃN"; badgeCat = "soon"; }
         else if (m._statusDetail === "cancelled") { statusBadge = "HỦY"; badgeCat = "done"; }
+        else if (m._statusDetail === "abandoned") { statusBadge = "BỎ DỞ"; badgeCat = "done"; }
         else if (m._statusDetail === "interrupted") { statusBadge = "TẠM DỪNG"; badgeCat = "soon"; }
         const watchLabel = !hasLink
           ? "NO LINK"
@@ -2863,7 +2807,6 @@
               e.stopPropagation();
               toggleFavTeam(home);
               toggleFavTeam(away);
-              // chỉ giữ nếu một trong hai — toggle từng đội: đơn giản toggle cả hai
               render();
               return;
             }
@@ -2873,7 +2816,6 @@
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
           });
         } else {
-          // Không có link: chỉ mở site gốc khi bấm ↗
           card.addEventListener("click", (e) => {
             if (e.target.closest("[data-ext]")) return;
             if (e.target.closest("[data-fav]")) {
@@ -2890,7 +2832,6 @@
     }
 
     function parseStreamUrl(raw) {
-      // Dạng IPTV: https://cdn/.../index.m3u8|Referer=https://site/&User-Agent=...
       let url = String(raw || "").trim();
       const headers = {};
       const pipe = url.indexOf("|");
@@ -2911,7 +2852,6 @@
     let playLoadTimer = null;
     let currentPlayMatch = null;
 
-    // ---- Độ ổn định kênh: nhớ theo CDN host trong localStorage (mỗi trình duyệt tự học) ----
     function streamHost(u) {
       try { return new URL(parseStreamUrl(u).url).host; } catch (_) { return ""; }
     }
@@ -2936,10 +2876,9 @@
       if (!e) return 0.5;
       const s = (e.ok + 1) / (e.ok + e.fail + 2);
       const days = (Date.now() - (e.t || 0)) / 864e5;
-      const w = days > 7 ? 0.3 : 1; // dữ liệu cũ tin ít hơn
+      const w = days > 7 ? 0.3 : 1;
       return 0.5 + (s - 0.5) * w;
     }
-    /** Kênh phát được trên web trước (không cần Referer / không bị chặn domain), rồi theo độ ổn định, giữ thứ tự gốc khi bằng nhau */
     function rankStreams(streams) {
       const hh = loadHealth();
       return streams
@@ -2998,7 +2937,6 @@
         if (playLoadTimer) { clearTimeout(playLoadTimer); playLoadTimer = null; }
         if (hls) { try { hls.destroy(); } catch (_) {} hls = null; }
         if (countFail) recordHealth(url || rawUrl, false);
-        // Tự chuyển sang kênh kế tiếp của cùng trận
         const q = matchCtx && matchCtx._playQueue;
         if (q && q.length) {
           const nx = q.shift();
@@ -3019,7 +2957,6 @@
       }
 
       if (parsed.needsReferer || streamLikelyNeedsSite(url)) {
-        // Vẫn thử HLS; nếu host hay chặn thì báo rõ mở đúng site nguồn
         if (parsed.needsReferer) {
           const o = originSiteFor(currentPlayMatch || matchCtx || null);
           showFail(
@@ -3103,7 +3040,6 @@
       }
     }
 
-
     async function resolveStreamsFromWorker(provider, id) {
       if (!RESOLVER_BASE || !String(RESOLVER_BASE).startsWith("http")) return [];
       const u = new URL("/resolve", RESOLVER_BASE);
@@ -3123,7 +3059,6 @@
     async function openPlayer(m) {
       currentPlayMatch = m;
       const session = ++playerSession;
-      // Prefetch HLS.js khi mở player (song song lấy stream)
       ensureHls().catch(() => {});
       const matchTitle = `${m.home_team?.name || m.home_team_name || "?"} vs ${m.away_team?.name || m.away_team_name || "?"}`;
       document.getElementById("playerTitle").textContent = "Đang lấy link xem...";
@@ -3140,18 +3075,16 @@
       if (hls) { hls.destroy(); hls = null; }
 
       let streams = getStreams(m);
-      // Resolver (Cloudflare Worker) — token mới, ưu tiên cho Xoiche
       if (!m._external && m.id && /^\d+$/.test(String(m.id)) && RESOLVER_BASE) {
         try {
           const resolved = await resolveStreamsFromWorker("xoiche", m.id);
-          if (session !== playerSession) return; // user đã đóng player
+          if (session !== playerSession) return;
           if (resolved.length) streams = resolved;
         } catch (e) {
           console.warn("resolver", e);
         }
       }
       if (session !== playerSession) return;
-      // Fallback detail API Xoiche nếu vẫn thiếu
       if (!m._external && streams.length <= 1 && m.id) {
         try {
           const d = await fetchJson(BASE + "/api/matches/" + m.id + "/");
@@ -3182,7 +3115,6 @@
         return;
       }
 
-      // Cùng một nguồn: 1 link phát ngay; nhiều BLV → chọn (fallback URL trong cùng trận)
       const ctx = Object.assign({}, m);
       streams = rankStreams(streams);
       ctx._baseTitle = matchTitle;
@@ -3198,7 +3130,6 @@
       sw.innerHTML = "";
       sw.classList.remove("open");
       if (streams.length > 1) {
-        // Phát ngay kênh đầu tiên; các BLV / nguồn khác chuyển nhanh ở thanh phía trên video
         streams.forEach((s, i) => {
           const btn = document.createElement("button");
           btn.type = "button";
@@ -3213,7 +3144,7 @@
     }
 
     function closePlayer() {
-      playerSession++; // hủy mọi openPlayer đang await
+      playerSession++;
       document.getElementById("playerOverlay").classList.remove("open");
       document.body.classList.remove("player-open");
       document.getElementById("blvPicker").classList.remove("open");
@@ -3228,7 +3159,6 @@
       }
     }
 
-    /** Thoát xem trận → về tab Đang diễn ra */
     function backFromPlayer() {
       closePlayer();
       currentTab = "live";
@@ -3286,7 +3216,6 @@
       document.querySelectorAll("#sourceTabs .tab").forEach(t => t.classList.remove("active"));
       btn.classList.add("active");
       currentSource = btn.dataset.source || "all";
-      // Nếu nguồn không có trận LIVE nhưng có Sắp diễn ra → chuyển tab
       if (currentSource !== "all" && currentTab === "live") {
         const liveN = allMatches.filter(m => (m._source || "xoiche") === currentSource && classify(m) === "live").length;
         const soonN = allMatches.filter(m => (m._source || "xoiche") === currentSource && classify(m) === "soon").length;
@@ -3321,6 +3250,7 @@
       if (searchTimer) clearTimeout(searchTimer);
       searchTimer = setTimeout(() => render(), 200);
     });
+
     // ---- Chế độ TV ----
     const tvHint = document.createElement("div");
     tvHint.className = "tv-hint";
@@ -3401,15 +3331,14 @@
       });
     }
 
-
     // Compact navigation on mobile (scroll down = compact, up = expand)
     (function setupCompactNav() {
       const mq = window.matchMedia("(max-width: 768px)");
       let lastY = window.scrollY || 0;
       let ticking = false;
-      const POS_THRESH = 64;   // tối thiểu scrollY mới được compact
-      const DELTA_DOWN = 24;  // phải cuộn xuống đủ xa
-      const DELTA_UP = 12;    // cuộn lên nhẹ thì mở lại
+      const POS_THRESH = 64;
+      const DELTA_DOWN = 24;
+      const DELTA_UP = 12;
       function searchFocused() {
         const el = document.activeElement;
         return !!(el && (el.id === "search" || el.classList.contains("search")));
@@ -3421,7 +3350,6 @@
             lastY = window.scrollY || 0;
             return;
           }
-          // Đang gõ tìm kiếm — không thu gọn
           if (searchFocused()) {
             document.body.classList.remove("nav-compact");
             lastY = window.scrollY || 0;
