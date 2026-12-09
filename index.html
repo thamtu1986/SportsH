@@ -1389,6 +1389,7 @@
           out.home_score = it.home_score;
           out.away_score = it.away_score;
         }
+        out._staleSnapshot = false;
       }
       const st = String(it.status || it.api_status || "").toUpperCase();
       if (st === "FINISHED" || st === "FT" || st === "AET" || st === "PEN") out.status = "finished";
@@ -1674,6 +1675,18 @@
       return Number.isFinite(t) && (Date.now() - t) / 60000 > 10;
     }
 
+    /** Snapshot quá 20 phút (hoặc không rõ giờ) thì tỷ số trận chưa kết thúc không còn đáng tin */
+    function isStaleSnapshot(snapshotAt) {
+      const age = Date.now() - Date.parse(snapshotAt || "");
+      return !(age <= 20 * 60 * 1000);
+    }
+    const FINAL_STATUS = new Set(["finished", "ft", "ended", "final", "aet", "pen", "after_et", "after_pen"]);
+    function scoreIsStale(m) {
+      if (!m._staleSnapshot) return false;
+      if (FINAL_STATUS.has(String(m.status || "").toLowerCase())) return false;
+      return classify(m) !== "soon";
+    }
+
     function classify(m) {
       const s = String(m.status || "").toLowerCase();
       // postponed / cancelled: tab Done nhưng badge khác (xử lý ở render)
@@ -1781,6 +1794,7 @@
     /** Điền tỷ số cho card nguồn phụ từ trận Xoiche cùng đội — không đụng stream */
     function fillScoresFromBase(extList, baseList) {
       const bases = (baseList || []).filter((m) => {
+        if (scoreIsStale(m)) return false;
         const hs = m.home_score ?? m.homeScore;
         const as = m.away_score ?? m.awayScore;
         return hs != null && as != null && hs !== "" && as !== "";
@@ -2206,7 +2220,8 @@
           extra = dedupeExternalMatches(extra);
           if (local && local.results && local.results.length) {
             lastSnapshotAt = local.updated_at || local.updatedAt || null;
-            const cached = local.results.map((m) => ({ ...m, _source: "xoiche" }));
+            const stale = isStaleSnapshot(lastSnapshotAt);
+            const cached = local.results.map((m) => ({ ...m, _source: "xoiche", _staleSnapshot: stale }));
             state.style.display = "none";
             applyList(cached, extra, "cache", { snapshotAt: lastSnapshotAt });
           } else {
@@ -2583,14 +2598,15 @@
           if (b.primary_stream_url && !base.primary_stream_url) base.primary_stream_url = b.primary_stream_url;
           if ((!base.tournament_name || base.tournament_name === "Thể thao") && b.tournament_name && b.tournament_name !== "Thể thao") base.tournament_name = b.tournament_name;
           // Tỷ số: các nguồn cập nhật lệch nhau → lấy bản có tổng bàn nhiều nhất (tỷ số chỉ tăng), đúng chiều đội nhà
-          if (b.home_score != null && b.away_score != null && b.home_score !== "" && b.away_score !== "") {
+          if (!scoreIsStale(b) && b.home_score != null && b.away_score != null && b.home_score !== "" && b.away_score !== "") {
             const bh2 = b.home_team_name || b.home_team?.name || "";
             const ah2 = base.home_team_name || base.home_team?.name || "";
             const sw = !_teamCompat(ah2, bh2) && !(_dice(normScoreKey(ah2), normScoreKey(bh2)) >= 0.3);
             const nh = sw ? b.away_score : b.home_score, na2 = sw ? b.home_score : b.away_score;
-            const have = base.home_score != null && base.away_score != null && base.home_score !== "" && base.away_score !== "";
+            const have = !scoreIsStale(base) && base.home_score != null && base.away_score != null && base.home_score !== "" && base.away_score !== "";
             if (!have || (Number(nh) + Number(na2)) > (Number(base.home_score) + Number(base.away_score))) {
               base.home_score = nh; base.away_score = na2;
+              base._staleSnapshot = false;
             }
           }
           if (!base.home_team_logo && b.home_team_logo) base.home_team_logo = b.home_team_logo;
@@ -2674,7 +2690,7 @@
         const away = m.away_team?.name || m.away_team_name || "?";
         const hsRaw = m.home_score ?? m.homeScore;
         const asRaw = m.away_score ?? m.awayScore;
-        const noScore = scoreIsPlaceholder(m);
+        const noScore = scoreIsPlaceholder(m) || scoreIsStale(m);
         const hs = (noScore || hsRaw === null || hsRaw === undefined || hsRaw === "") ? "–" : hsRaw;
         const as = (noScore || asRaw === null || asRaw === undefined || asRaw === "") ? "–" : asRaw;
         // LIVE: ưu tiên phút trận từ API; không có thì ước từ start_time
