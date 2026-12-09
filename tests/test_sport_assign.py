@@ -129,6 +129,7 @@ def test_volleyball_club_names():
     assign_sports([it])
     assert it["sport_slug"] == "volleyball" and it["sport_basis"] == "team"
 
+
 def test_expanded_league_rules_and_name_fallback():
     items = [
         mk("b1", "Ginebra", "San Miguel", "PBA"),
@@ -154,3 +155,39 @@ def test_expanded_league_rules_and_name_fallback():
     assert items[7]["sport_slug"] == "snooker" and items[7]["sport_basis"] == "league"
     assert items[8]["sport_slug"] == "esports" and items[8]["sport_basis"] == "name"
     assert items[9]["sport_slug"] == "badminton" and items[9]["sport_basis"] == "name"
+
+
+def test_name_fallback_ignores_team_names():
+    """Tên đội chứa từ khoá môn khác (CLB thật) không được kéo cả trận sang môn đó."""
+    cases = [
+        ("Tennis Borussia Berlin", "Hertha Zehlendorf", "", "20:00 | Tennis Borussia Berlin VS Hertha Zehlendorf"),
+        ("Bidasoa Irun", "Barcelona", "", "20:00 | Bidasoa Irun VS Barcelona"),
+        ("Blackburn", "Brisbane Blast", "", "20:00 | Blackburn VS Brisbane Blast"),
+        ("Real Pool FC", "Man City", "", "20:00 | Real Pool FC VS Man City"),
+        ("Hockey Club Davos", "Lugano", "", "20:00 | Hockey Club Davos VS Lugano"),
+    ]
+    for home, away, league, name in cases:
+        assert detect_sport(league, home, away, name) is None, name
+
+
+def test_name_fallback_ignores_blv_segment():
+    # biệt danh BLV (đoạn `|` cuối) không phải tên giải
+    assert detect_sport("", "A", "B", "20:00 | A VS B | BLV Bida Pool") is None
+
+
+def test_name_fallback_still_reads_league_in_name():
+    assert detect_sport("", "Cairns Taipans", "Adelaide 36ers",
+                        "15:30 - 09/12 | Cairns Taipans VS Adelaide 36ers (National Basketball League(Australia)) |") == "basketball"
+    # đội trùng từ khoá nhưng GIẢI nằm trong name vẫn nhận đúng
+    assert detect_sport("", "Tennis Borussia Berlin", "X", "20:00 | Tennis Borussia Berlin VS X (Bundesliga Volleyball)") == "volleyball"
+
+
+def test_league_word_boundaries():
+    # "Club League" / "Pub League" không phải B.League; "Bidasoa" không phải bida
+    assert detect_sport("Club League", "Hull", "Fleetwood") is None
+    assert detect_sport("Sub-League", "A", "B") is None
+    assert detect_sport("B.League", "Chiba Jets", "Ryukyu") == "basketball"
+    assert detect_sport("B League", "A", "B") == "basketball"
+    assert detect_sport("Giải Bida Carom 3 băng", "A", "B") == "snooker"
+    assert detect_sport("SV.League", "A", "B") == "volleyball"
+    assert detect_sport("Bidasoa Cup", "A", "B") is None

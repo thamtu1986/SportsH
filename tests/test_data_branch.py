@@ -34,7 +34,7 @@ def make_env(tmp_path):
     sh(seed, "git", "push", "-q", "origin", "HEAD:main")
     tools_bin = str(ROOT / ".tools" / "bin")
     cur_path = os.environ.get("PATH", "")
-    merged_path = tools_bin if not cur_path else f"{tools_bin};{cur_path}"
+    merged_path = tools_bin if not cur_path else f"{tools_bin}{os.pathsep}{cur_path}"
     env = {**os.environ, "PATH": merged_path, "GITHUB_OUTPUT": str(tmp_path / "out.txt"), "HOME": str(tmp_path), "DEPLOY_HEARTBEAT": "0"}
     return remote, seed, env
 
@@ -114,9 +114,10 @@ def test_heartbeat_forces_deploy(tmp_path):
     (work / "matches.json").write_text(j(updated_at="t0", results=[{"id": 1, "views_count": 1}]), encoding="utf-8")
     assert publish(work, env) == "changed=true"
     (work / "matches.json").write_text(j(updated_at="t1", results=[{"id": 1, "views_count": 2}]), encoding="utf-8")
-    # gi? l?p ph?t UTC = 03 khi DEPLOY_HEARTBEAT=1
+    # giả lập phút UTC = 03 khi DEPLOY_HEARTBEAT=1
     env2 = {**env, "DEPLOY_HEARTBEAT": "1", "SPORTSH_UTC_MINUTE": "3"}
     assert publish(work, env2) == "changed=true"
+
 
 def test_pull_data(tmp_path):
     remote, work, env = make_env(tmp_path)
