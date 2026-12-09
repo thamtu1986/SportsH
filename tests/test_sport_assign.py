@@ -128,3 +128,29 @@ def test_volleyball_club_names():
     it = {"home": "Vakifbank Women", "away": "Zhetysu Women", "league": "Vô địch Thế giới các CLB Women", "name": ""}
     assign_sports([it])
     assert it["sport_slug"] == "volleyball" and it["sport_basis"] == "team"
+
+def test_expanded_league_rules_and_name_fallback():
+    items = [
+        mk("b1", "Ginebra", "San Miguel", "PBA"),
+        mk("b2", "Japan", "Australia", "FIBA World Cup"),
+        mk("b3", "Chiba Jets", "Ryukyu Golden Kings", "B.League"),
+        mk("v1", "Vietnam", "Thailand", "FIVB VNL"),
+        mk("v2", "Suntory Sunbirds", "Osaka Bluteon", "SV.League"),
+        mk("s1", "Tran Quyet Chien", "Dick Jaspers", "3 băng World Cup"),
+        mk("s2", "Fedor Gorst", "Shane Van Boening", "9-Ball Pool"),
+        mk("s3", "Nguyen Anh Tuan", "Le Van Thang", "Giải Bida Carom 3 băng"),
+        mk("n1", "T1", "Gen.G", "", name="LCK Finals - LCK"),
+        mk("n2", "Team A", "Team B", "", name="BWF Badminton Open"),
+    ]
+    assign_sports(items)
+
+    assert items[0]["sport_slug"] == "basketball" and items[0]["sport_basis"] == "league"
+    assert items[1]["sport_slug"] == "basketball" and items[1]["sport_basis"] == "league"
+    assert items[2]["sport_slug"] == "basketball" and items[2]["sport_basis"] == "league"
+    assert items[3]["sport_slug"] == "volleyball" and items[3]["sport_basis"] == "league"
+    assert items[4]["sport_slug"] == "volleyball" and items[4]["sport_basis"] == "league"
+    assert items[5]["sport_slug"] == "snooker" and items[5]["sport_basis"] == "league"
+    assert items[6]["sport_slug"] == "snooker" and items[6]["sport_basis"] == "league"
+    assert items[7]["sport_slug"] == "snooker" and items[7]["sport_basis"] == "league"
+    assert items[8]["sport_slug"] == "esports" and items[8]["sport_basis"] == "name"
+    assert items[9]["sport_slug"] == "badminton" and items[9]["sport_basis"] == "name"

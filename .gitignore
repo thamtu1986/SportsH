@@ -10,3 +10,4 @@ venv/
 matches.json
 channels.json
 scores.json
+.tools/

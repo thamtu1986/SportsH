@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 from urllib.parse import urlparse
 
+# Nguồn DUY NHẤT của allowlist host cho mọi script fetch (fetch_channels.py import từ đây).
 ALLOWED_HOSTS = {
     "bongda-1.onrender.com",
     "api.cltvlv.com",
@@ -24,6 +25,10 @@ ALLOWED_HOSTS = {
     "api.gvapi.cc",
     "thtt.pages.dev",
     "billiards.sooplive.com",
+    "nembientv.com",
+    "www.nembientv.com",
+    "biaomtv.vin",
+    "www.biaomtv.vin",
 }
 
 XOICHE_HOSTS = ("xoiche.live", "www.xoiche.live")
@@ -313,14 +318,14 @@ _SPORT_EMOJI_RE = re.compile("(" + "|".join(re.escape(e) for e in SPORT_EMOJI) +
 # (slug, regex) áp dụng lên TÊN GIẢI — không áp dụng lên tên đội
 _LEAGUE_SPORT_RULES: list[tuple[str, re.Pattern]] = [
     ("basketball", re.compile(
-        r"\bnba\b|\bwnba\b|\bncaa\b|\bcba\b|\bkbl\b|basketball|baloncesto|basquet|euroleague|eurocup|bóng\s*rổ", re.I)),
-    ("volleyball", re.compile(r"volley|sultanlar|bóng\s*chuyền|\bchuyền\b", re.I)),
+        r"\bnba\b|\bwnba\b|\bncaa\b|\bcba\b|\bkbl\b|\bpba\b|\bfiba\b|b[.\s-]?league|basketball|baloncesto|basquet|euroleague|eurocup|bóng\s*rổ", re.I)),
+    ("volleyball", re.compile(r"volley|\bvnl\b|sv[.\s-]?league|sultanlar|bóng\s*chuyền|\bchuyền\b", re.I)),
     ("hockey", re.compile(r"\bnhl\b|\bkhl\b|hockey|khúc\s*côn", re.I)),
     ("tennis", re.compile(r"\batp\b|\bwta\b|tennis|quần\s*vợt|grand\s*slam|wimbledon", re.I)),
     ("badminton", re.compile(r"badminton|cầu\s*lông|\bbwf\b", re.I)),
     ("tabletennis", re.compile(r"table\s*tennis|bóng\s*bàn|\bwtt\b", re.I)),
     ("baseball", re.compile(r"\bmlb\b|\bnpb\b|\bkbo\b|baseball|bóng\s*chày", re.I)),
-    ("snooker", re.compile(r"snooker|billiard|bi-?a\b|3[\s-]?cushion", re.I)),
+    ("snooker", re.compile(r"snooker|billiard|bi-?a\b|3[\s-]?cushion|bida|carom|3\s*băng|\bpool\b", re.I)),
     ("esports", re.compile(
         r"esports?|e-sports?|dreamleague|\besl\b|\biem\b|blast|\bpgl\b|\bcs2\b|counter[\s-]?strike|"
         r"\bdota\b|valorant|\bvct\b|league of legends|\blck\b|\blpl\b|\blcs\b|\bmsi\b|mobile legends|\bmlbb\b", re.I)),
@@ -403,6 +408,11 @@ def _detect(league: str, home: str, away: str, name: str) -> tuple[Optional[str]
         return "basketball", "team"
     if _VOLLEY_CLUBS.search(home) or _VOLLEY_CLUBS.search(away):
         return "volleyball", "team"
+    nm = str(name or "")
+    if nm:
+        for slug, rx in _LEAGUE_SPORT_RULES:
+            if slug != "football" and rx.search(nm):
+                return slug, "name"
     return None, ""
 
 

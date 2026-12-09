@@ -32,7 +32,10 @@ def make_env(tmp_path):
     sh(seed, "git", "add", "-A")
     sh(seed, "git", "commit", "-qm", "code")
     sh(seed, "git", "push", "-q", "origin", "HEAD:main")
-    env = {**os.environ, "GITHUB_OUTPUT": str(tmp_path / "out.txt"), "HOME": str(tmp_path)}
+    tools_bin = str(ROOT / ".tools" / "bin")
+    cur_path = os.environ.get("PATH", "")
+    merged_path = tools_bin if not cur_path else f"{tools_bin};{cur_path}"
+    env = {**os.environ, "PATH": merged_path, "GITHUB_OUTPUT": str(tmp_path / "out.txt"), "HOME": str(tmp_path), "DEPLOY_HEARTBEAT": "0"}
     return remote, seed, env
 
 
@@ -76,13 +79,44 @@ def test_publish_flow(tmp_path):
     assert sh(remote, "git", "rev-parse", "main").stdout == main_before
     assert remote_show(remote, "index.html") is None
 
-    # 5) scores.json: *_fetched_at đổi thì PHẢI publish (điều khiển quota)
+    # 5) scores.json: file mới → deploy; sau đó *_fetched_at đổi thì PHẢI publish (điều khiển quota)
+    #    nhưng KHÔNG cần deploy lại Pages vì nội dung hiển thị không đổi
     (work / "scores.json").write_text(j(updated_at="a", live_fetched_at="x", items=[]), encoding="utf-8")
     assert publish(work, env) == "changed=true"
     (work / "scores.json").write_text(j(updated_at="b", live_fetched_at="y", items=[]), encoding="utf-8")
-    assert publish(work, env) == "changed=true"
+    assert publish(work, env) == "changed=false"
     assert json.loads(remote_show(remote, "scores.json"))["live_fetched_at"] == "y"
+    # ...nhưng items đổi thì deploy
+    (work / "scores.json").write_text(j(updated_at="c", live_fetched_at="z", items=[1]), encoding="utf-8")
+    assert publish(work, env) == "changed=true"
 
+
+def test_volatile_only_publishes_but_does_not_deploy(tmp_path):
+    remote, work, env = make_env(tmp_path)
+    row = {"id": 1, "views_count": 1, "last_synced": "s0", "home_score": 0}
+    (work / "matches.json").write_text(j(updated_at="t0", results=[row]), encoding="utf-8")
+    assert publish(work, env) == "changed=true"
+
+    # chỉ views_count / last_synced đổi: data branch được cập nhật, nhưng không deploy
+    row2 = {**row, "views_count": 50, "last_synced": "s1"}
+    (work / "matches.json").write_text(j(updated_at="t1", results=[row2]), encoding="utf-8")
+    assert publish(work, env) == "changed=false"
+    assert json.loads(remote_show(remote, "matches.json"))["results"][0]["views_count"] == 50
+
+    # tỷ số đổi thật → deploy
+    row3 = {**row2, "home_score": 1}
+    (work / "matches.json").write_text(j(updated_at="t2", results=[row3]), encoding="utf-8")
+    assert publish(work, env) == "changed=true"
+
+
+def test_heartbeat_forces_deploy(tmp_path):
+    remote, work, env = make_env(tmp_path)
+    (work / "matches.json").write_text(j(updated_at="t0", results=[{"id": 1, "views_count": 1}]), encoding="utf-8")
+    assert publish(work, env) == "changed=true"
+    (work / "matches.json").write_text(j(updated_at="t1", results=[{"id": 1, "views_count": 2}]), encoding="utf-8")
+    # gi? l?p ph?t UTC = 03 khi DEPLOY_HEARTBEAT=1
+    env2 = {**env, "DEPLOY_HEARTBEAT": "1", "SPORTSH_UTC_MINUTE": "3"}
+    assert publish(work, env2) == "changed=true"
 
 def test_pull_data(tmp_path):
     remote, work, env = make_env(tmp_path)
