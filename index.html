@@ -2552,8 +2552,11 @@
     // ---- Gộp card cùng một trận (nhiều nguồn) thành một card nhiều BLV/nguồn ----
     // U17/U23/Women/II… phải giống nhau ("Spain" ≠ "Spain U17")
     function _teamMarkers(n) {
-      const m = String(n).match(/\bu\s?\d{2}\b|\bwomen\b|\bnu\b|\bii\b|\breserves?\b/g) || [];
-      return m.map((x) => x.replace(/\s/g, "")).sort().join(",");
+      const m = String(n).match(/\bu\s?\d{2}\b|\bwomen\b|\bnu\b|\bw\b|\bii\b|\breserves?\b/g) || [];
+      return m.map((x) => {
+        const c = x.replace(/\s/g, "");
+        return (c === "nu" || c === "w" || c === "women") ? "w" : c;
+      }).sort().join(",");
     }
     function _dice(a, b) {
       const bg = (s) => { s = s.replace(/\s+/g, ""); const o = new Map(); for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); o.set(k, (o.get(k) || 0) + 1); } return o; };
@@ -2585,13 +2588,20 @@
       const straight = _teamCompat(ah, bh) && _teamCompat(aa, ba);
       const swapped = _teamCompat(ah, ba) && _teamCompat(aa, bh);
       if (straight || swapped) return true;
-      // Một đội khớp + cùng giờ (≤30') + đội còn lại tên gần giống ("Tractor" ~ "Teraktor-Sazi"):
-      // một đội không đá hai trận cùng lúc
+      // M?t ??i kh?p + c?ng gi? (?30') + ??i c?n l?i t?n g?n gi?ng ("Tractor" ~ "Teraktor-Sazi"):
+      // m?t ??i kh?ng ?? hai tr?n c?ng l?c
       if (!both || Math.abs(ta - tb) > 30 * 60e3) return false;
       const n = (s) => normScoreKey(s);
       const near = (x, y) => _teamMarkers(n(x)) === _teamMarkers(n(y)) && _dice(n(x), n(y)) >= 0.3;
-      return (_teamCompat(ah, bh) && near(aa, ba)) || (_teamCompat(aa, ba) && near(ah, bh)) ||
-             (_teamCompat(ah, ba) && near(aa, bh)) || (_teamCompat(aa, bh) && near(ah, ba));
+      if ((_teamCompat(ah, bh) && near(aa, ba)) || (_teamCompat(aa, ba) && near(ah, bh)) ||
+          (_teamCompat(ah, ba) && near(aa, bh)) || (_teamCompat(aa, bh) && near(ah, ba))) {
+        return true;
+      }
+      const pairNear = (x1, y1, x2, y2) => (
+        _teamMarkers(n(x1)) === _teamMarkers(n(y1)) && _dice(n(x1), n(y1)) >= 0.65 &&
+        _teamMarkers(n(x2)) === _teamMarkers(n(y2)) && _dice(n(x2), n(y2)) >= 0.65
+      );
+      return pairNear(ah, bh, aa, ba) || pairNear(ah, ba, aa, bh);
     }
     function groupFixtures(list) {
       const out = [];
