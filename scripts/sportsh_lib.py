@@ -495,3 +495,26 @@ def fill_leagues(items: list[dict], max_hours: float = 36.0) -> dict[str, int]:
         if len(found) > 1:
             stats["ambiguous"] += 1
     return stats
+
+
+NESTED_FIELDS = {
+    "home_team": ("name", "logo"),
+    "away_team": ("name", "logo"),
+    "tournament": ("name",),
+    "sport": ("name", "slug"),
+}
+
+
+def slim_match(match):
+    """Trả về bản sao đã bỏ object lồng, không sửa dữ liệu gốc."""
+    out = dict(match)
+    for obj, fields in NESTED_FIELDS.items():
+        nested = out.get(obj)
+        if not isinstance(nested, dict):
+            continue
+        for field in fields:
+            flat = f"{obj}_{field}"
+            if not out.get(flat) and nested.get(field):
+                out[flat] = nested[field]
+        del out[obj]
+    return out
