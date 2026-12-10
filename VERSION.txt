@@ -1,3 +1,5 @@
+SportsH v2.3.43
+- Sửa lệch giờ 1 tiếng của SOOP Bida (thẻ ghi "từ 18:00" thay vì 17:00): infer_tz_hours không còn chọn "múi giờ nhỏ nhất khả thi" (nhảy 9 → 8 khi trận live vừa qua giờ bắt đầu); giữ KST (9) khi còn hợp lý
 SportsH v2.3.42
 - Sửa: poll SOOP khớp điểm theo TÊN cơ thủ thay vì vị trí player_list (tránh gán ngược điểm khi SOOP đổi thứ tự hai cơ thủ); không khớp đủ hai tên thì giữ số cũ
 SportsH v2.3.41

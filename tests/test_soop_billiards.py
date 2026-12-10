@@ -46,9 +46,11 @@ def test_tz_inferred_from_playing_matches():
     live = [m(1, "2026-12-10 20:00:00", "PLAYING")]
     h, how = sb.infer_tz_hours(live, NOW)
     assert how == "inferred" and h in (7, 8, 9)
-    # lịch 18:00 địa phương, đã đấu ~45' nếu VN (+7) → chọn nhỏ nhất khả thi
+    # 9 (KST) khả thi → giữ 9 thay vì "nhỏ nhất khả thi" (7)
     h2, _ = sb.infer_tz_hours([m(1, "2026-12-10 18:30:00", "PLAYING")], NOW)
-    assert h2 == 7
+    assert h2 == 9
+    # 9 vô lý (trận live sẽ "bắt đầu" cách đây 10h45 > 10h) → rơi về ứng viên khả thi gần 9 nhất (8)
+    assert sb.infer_tz_hours([m(1, "2026-12-10 10:00:00", "PLAYING")], NOW) == (8, "inferred")
 
 
 def test_tz_env_override_and_default():
@@ -121,3 +123,13 @@ def test_schedule_bounds_for_diagnostics():
           m(3, "2026-12-10 17:00:00", "READY"), m(4, "2026-12-10 19:30:00", "READY")]
     assert sb.schedule_bounds(ms) == {"latest_finished_raw": "2026-12-10 10:00", "earliest_scheduled_raw": "2026-12-10 17:00"}
     assert sb.schedule_bounds([]) == {"latest_finished_raw": None, "earliest_scheduled_raw": None}
+
+
+def test_tz_does_not_flip_to_8_when_live_match_just_passed_its_start():
+    """Log thật: now 09:00Z, trận live raw 17:00 → trước đây suy ra 8 (start_time lệch +1 giờ); đúng là 9 (KST)."""
+    now = datetime(2026, 12, 10, 9, 0, tzinfo=timezone.utc)
+    ms = [m(1, "2026-12-10 17:00:00", "PLAYING"), m(2, "2026-12-10 19:00:00", "READY")]
+    assert sb.infer_tz_hours(ms, now) == (9, "inferred")
+    items, _ = sb.build_items({"game_no": 1, "title_en": "T"}, ms, now, 9)
+    sched = [i for i in items if i["match_status"] == "scheduled"][0]
+    assert sched["time_label"].startswith("17:00")   # raw 19:00 KST = 10:00Z = 17:00 VN

@@ -82,7 +82,7 @@ def infer_tz_hours(matches: list[dict], now_utc: datetime, override: Optional[st
     """Múi giờ của match_datetime (số giờ so với UTC) + cách xác định.
 
     Ràng buộc với mỗi ứng viên h (giờ UTC = raw - h): trận đang đấu bắt đầu trong ≤10 giờ qua; trận đã xong
-    không được ở tương lai; trận READY không được cũ hơn 6 giờ. Có trận live → lấy h nhỏ nhất khả thi;
+    không được ở tương lai; trận READY không được cũ hơn 6 giờ. Có trận live → ưu tiên DEFAULT_TZ_HOURS nếu khả thi, không thì h khả thi gần DEFAULT_TZ_HOURS nhất;
     chỉ có lịch → lấy h khả thi gần DEFAULT_TZ_HOURS nhất; không có ứng viên → DEFAULT.
     """
     if override not in (None, ""):
@@ -110,7 +110,12 @@ def infer_tz_hours(matches: list[dict], now_utc: datetime, override: Optional[st
 
     cands = [h for h in TZ_CANDIDATES if feasible(h)]
     if cands and live:
-        return min(cands), "inferred"
+        # SOOP là nền tảng Hàn Quốc (KST): nếu DEFAULT_TZ_HOURS còn hợp lý thì giữ nó. Chọn "h nhỏ nhất khả thi" làm
+        # múi giờ nhảy 9 → 8 ngay khi trận live vừa qua giờ bắt đầu (mọi start_time bị lệch +1 giờ, vd. "từ 18:00"
+        # thay vì 17:00). Chỉ khi 9 vô lý (ví dụ SOOP đổi múi giờ) mới lấy ứng viên khả thi gần 9 nhất.
+        if DEFAULT_TZ_HOURS in cands:
+            return DEFAULT_TZ_HOURS, "inferred"
+        return min(cands, key=lambda h: (abs(h - DEFAULT_TZ_HOURS), h)), "inferred"   # gần KST nhất
     if cands and (fin or sch):
         return min(cands, key=lambda h: (abs(h - DEFAULT_TZ_HOURS), h)), "inferred_schedule"
     return DEFAULT_TZ_HOURS, "default"
