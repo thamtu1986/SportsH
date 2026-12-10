@@ -32,7 +32,7 @@ except ImportError:
         host_allowed,
     )
 
-from soop_billiards import build_items, choose_games, infer_tz_hours, map_match_status  # noqa: E402
+from soop_billiards import build_items, choose_games, infer_tz_hours, map_match_status, schedule_bounds  # noqa: E402
 
 # Xác minh TLS đầy đủ (không tắt CERT)
 CTX = ssl.create_default_context()
@@ -734,7 +734,8 @@ def fetch_soop_billiards():
         items, st = build_items(g, matches, now_utc, tz_hours)
         sample = next((m for m in matches if map_match_status(m.get("match_status")) == "live"), None)
         print("soop-bida game", gno, "tz", tz_hours, how, "raw", len(matches), st,
-              "sample_live", (sample or {}).get("match_datetime"))
+              "sample_live", (sample or {}).get("match_datetime"),
+              "now_utc", now_utc.strftime("%Y-%m-%d %H:%M"), schedule_bounds(matches))
         out.extend(items)
     return out
 
