@@ -112,7 +112,8 @@
     /* Phase 2–3: Match card + visual polish */
     .score { font-variant-numeric: tabular-nums; }
     .card-bottom {
-      margin-top: 12px;
+      margin-top: auto;
+      padding-top: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -171,6 +172,11 @@
       overflow: hidden;
     }
     .card-bottom-info { flex-wrap: wrap !important; overflow: visible; row-gap: 6px; }
+    /* Thẻ nhiều kênh: hàng nhãn (BLV/chất lượng/nguồn) chiếm trọn chiều ngang, nút xem xuống hàng riêng bên phải */
+    .card-bottom.stacked { flex-direction: column; align-items: stretch; gap: 10px; }
+    .card-bottom.stacked .card-bottom-info { flex: 0 0 auto; width: 100%; }
+    .card-bottom.stacked .card-bottom-action { justify-content: flex-end; width: 100%; }
+    .card-bottom.stacked .blv-row { margin-top: 0; }
     .card .blv-row { max-width: 100%; flex-wrap: wrap !important; row-gap: 4px; }
     .card .blv-row .blv-chip { flex: 0 1 auto; min-width: 4.5em; max-width: 12em; }
     .card .blv-row .blv-chip.more { max-width: none; flex: 0 0 auto; }
@@ -665,6 +671,8 @@
       transition: .18s ease;
       position: relative;
       overflow: hidden;
+      display: flex;            /* đáy thẻ (nút xem) luôn bám đáy → các thẻ cùng hàng thẳng hàng */
+      flex-direction: column;
     }
     .card:hover, .card:focus {
       border-color: rgba(0,230,118,.45);
@@ -1240,7 +1248,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.32";
+    const APP_VERSION = "2.3.33";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -2828,7 +2836,7 @@
             <div class="badge ${badgeCat}">${statusBadge}</div>
           </div>
           ${teamsBlock}
-          <div class="card-bottom">
+          <div class="card-bottom${streams.length > 1 ? " stacked" : ""}">
             <div class="card-bottom-info">
               ${blvHtml}
               ${hasLink ? qualityHtml : ""}
