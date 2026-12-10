@@ -52,8 +52,10 @@ if [ "$DEPLOY" = false ] && [ "${DEPLOY_HEARTBEAT:-1}" = 1 ] && [ "$UTC_MIN" -lt
 fi
 
 # Dựng tree trong index tạm (dùng được credential của actions/checkout trong repo này).
-IDX="$(mktemp -u)"
-export GIT_INDEX_FILE="$IDX"
+# Thư mục tạm (không dùng file rỗng: git không đọc được index rỗng); luôn dọn khi thoát, kể cả lỗi.
+IDXDIR="$(mktemp -d)"
+trap 'rm -rf "$IDXDIR"' EXIT
+export GIT_INDEX_FILE="$IDXDIR/index"
 for f in "${FILES[@]}"; do
   if [[ " $CHANGED " == *" ${f%.json} "* ]]; then
     blob="$(git hash-object -w "$f")"
@@ -66,7 +68,6 @@ for f in "${FILES[@]}"; do
 done
 TREE="$(git write-tree)"
 unset GIT_INDEX_FILE
-rm -f "$IDX"
 COMMIT="$(git commit-tree "$TREE" -m "data:$CHANGED ($(date -u +%Y-%m-%dT%H:%MZ))")"
 
 for attempt in 1 2 3; do

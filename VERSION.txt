@@ -1,3 +1,7 @@
+SportsH v2.3.41
+- publish_data.sh: index tạm nằm trong thư mục mktemp -d và được dọn bằng trap EXIT (kể cả khi lỗi)
+- slim_matches.py: dọn file .tmp bằng try/finally
+- Thêm README.md
 SportsH v2.3.40
 - SOOP Bida: poll cũng theo dõi trận "Sắp diễn ra" sát giờ (từ 30 phút trước đến 90 phút sau giờ bắt đầu); khi SOOP báo đang đấu thì thẻ tự lên LIVE kèm tỷ số, không cần chờ cron
 - Dữ liệu "chưa bắt đầu" của SOOP không ghi đè điểm/trạng thái của thẻ

@@ -10,8 +10,11 @@ def main():
     data = json.loads(path.read_text(encoding="utf-8"))
     data["results"] = [slim_match(m) for m in data["results"]]
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    tmp.replace(path)
+    try:
+        tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)  # lỗi giữa chừng không để lại .tmp
     print("slim:", len(data["results"]), "trận,", path.stat().st_size, "bytes")
 
 
