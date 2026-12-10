@@ -21,3 +21,9 @@ def test_proxy_worker_restricts_path_and_origin():
     w = (Path(__file__).resolve().parent.parent / "worker" / "soop-proxy.js").read_text(encoding="utf-8")
     assert "Access-Control-Allow-Origin" in w and "thamtu1986.github.io" in w
     assert "(\\d{1,6})" in w and "matches" in w
+
+
+def test_poll_promotes_near_start_scheduled_but_ignores_future():
+    assert "const nearStart = (m) =>" in HTML
+    assert "diffMin <= 30 && diffMin >= -90" in HTML
+    assert 'if (o.st === "scheduled") continue;' in HTML

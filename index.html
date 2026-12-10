@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.39";
+    const APP_VERSION = "2.3.40";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -3413,6 +3413,7 @@
         const o = soopOverlay.get(m._soopNo);
         if (!o) continue;
         if (now - o.ts > SOOP_OVERLAY_TTL) { soopOverlay.delete(m._soopNo); continue; }
+        if (o.st === "scheduled") continue;   // SOOP chưa bắt đầu: giữ nguyên thẻ
         if (m.home_score !== o.hs || m.away_score !== o.as) { m.home_score = o.hs; m.away_score = o.as; changed = true; }
         if (o.st !== "scheduled" && m.status !== o.st) { m.status = o.st; changed = true; }
       }
@@ -3421,8 +3422,16 @@
 
     async function pollSoopScores() {
       if (soopPollOff || !SOOP_API_BASE) return;
+      const nowMs = Date.now();
+      const nearStart = (m) => {
+        if (m.status !== "scheduled") return false;
+        const t = Date.parse(m.start_time || "");
+        if (!Number.isFinite(t)) return false;
+        const diffMin = (t - nowMs) / 60000;
+        return diffMin <= 30 && diffMin >= -90;   // sát giờ hoặc đã quá giờ mà pipeline chưa kịp nâng LIVE
+      };
       const games = [...new Set(allMatches
-        .filter(m => m._source === "soop_bida" && m._soopGame && m._soopNo && m.status === "live")
+        .filter(m => m._source === "soop_bida" && m._soopGame && m._soopNo && (m.status === "live" || nearStart(m)))
         .map(m => m._soopGame))].slice(0, 3);
       if (!games.length) return;
       for (const g of games) {

@@ -1,3 +1,6 @@
+SportsH v2.3.40
+- SOOP Bida: poll cũng theo dõi trận "Sắp diễn ra" sát giờ (từ 30 phút trước đến 90 phút sau giờ bắt đầu); khi SOOP báo đang đấu thì thẻ tự lên LIVE kèm tỷ số, không cần chờ cron
+- Dữ liệu "chưa bắt đầu" của SOOP không ghi đè điểm/trạng thái của thẻ
 SportsH v2.3.39
 - Bật poll tỷ số SOOP Bida: SOOP_API_BASE trỏ tới worker sportsh-soop-proxy (đã kiểm tra trả 243 trận cho game 221)
 SportsH v2.3.38
