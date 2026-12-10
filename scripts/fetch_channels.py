@@ -14,6 +14,7 @@ try:
         assign_sports,
         fill_leagues,
         host_allowed,
+        clean_logos,
     )
 except ImportError:
     import sys
@@ -30,6 +31,7 @@ except ImportError:
         assign_sports,
         fill_leagues,
         host_allowed,
+        clean_logos,
     )
 
 from soop_billiards import build_items, choose_games, infer_tz_hours, map_match_status, schedule_bounds  # noqa: E402
@@ -1076,6 +1078,7 @@ _league_stats = fill_leagues(streams + event_links)
 print("league_fill:", _league_stats)
 _sport_stats = assign_sports(streams + event_links)
 print("sport_slug:", _sport_stats)
+print("placeholder logos cleared:", clean_logos(streams + event_links))
 
 out = {
     "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),

@@ -64,3 +64,13 @@ def test_bad_urls_rejected():
 
 def test_dead_allowlist_removed():
     assert "STREAM_HOST_STRICT" not in HTML and "STREAM_HOST_ALLOW" not in HTML
+
+
+def test_real_logo_drops_twemoji_placeholder():
+    src = _extract("realLogo") + """
+const L = JSON.parse(process.argv[1]);
+console.log(JSON.stringify(L.map(realLogo)));"""
+    urls = ["https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/26bd.png",
+            "https://d1c0s7hi3ugzoc.cloudfront.net/teams/arsenal-19", "", None]
+    r = subprocess.run(["node", "-e", src, json.dumps(urls)], capture_output=True, text=True, check=True)
+    assert json.loads(r.stdout) == ["", urls[1], "", ""]

@@ -175,3 +175,22 @@ def test_slim_match_keeps_flat_fields():
     assert out == {"id": 1, "home_team_name": "A", "home_team_logo": "a.png", "sport_slug": "football"}
     assert "home_team" in src
     assert slim_match(out) == out
+
+
+class TestPlaceholderLogos:
+    def test_detect(self):
+        from sportsh_lib import is_placeholder_logo
+        assert is_placeholder_logo("https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/26bd.png")
+        assert is_placeholder_logo("https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f3c0.png")
+        assert not is_placeholder_logo("https://d1c0s7hi3ugzoc.cloudfront.net/teams/arsenal-19")
+        assert not is_placeholder_logo("https://apiv3.apifootball.com/badges/141_arsenal-fc.jpg")
+        assert not is_placeholder_logo("")
+        assert not is_placeholder_logo(None)
+
+    def test_clean_logos_in_place(self):
+        from sportsh_lib import clean_logos
+        its = [{"logo": "https://x/twemoji@14.0.2/assets/72x72/26bd.png", "home_logo": "https://x/real.png"},
+               {"away_logo": "https://x/twemoji@14.0.2/assets/72x72/1f3c0.png"}, {}]
+        assert clean_logos(its) == 2
+        assert its[0]["logo"] == "" and its[0]["home_logo"] == "https://x/real.png"
+        assert its[1]["away_logo"] == ""

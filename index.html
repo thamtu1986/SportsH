@@ -1228,7 +1228,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.29";
+    const APP_VERSION = "2.3.30";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -1528,6 +1528,10 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+    // Ảnh emoji Twemoji do vài nguồn dùng làm "logo" (⚽ cho cả bóng rổ/cầu lông...) → coi như không có logo
+    function realLogo(u) {
+      return /twemoji@[^/]+\/assets\/|\/twemoji\//i.test(String(u || "")) ? "" : (u || "");
     }
     function safeUrl(u) {
       const s = String(u || "").trim();
@@ -2712,8 +2716,8 @@
         const _lab = SPORT_LABELS[_sl] || SPORT_LABELS.other;
         const sportIco = _lab.split(" ")[0];
         const sportName = _lab.replace(/^\S+\s+/, "");
-        const logoHome = absUrl(m.home_team?.logo || m.home_team_logo);
-        const logoAway = absUrl(m.away_team?.logo || m.away_team_logo);
+        const logoHome = realLogo(absUrl(m.home_team?.logo || m.home_team_logo));
+        const logoAway = realLogo(absUrl(m.away_team?.logo || m.away_team_logo));
         const thumb = absUrl(m.thumbnail);
         const initials = (name) => {
           const p = String(name || "?").trim().split(/\s+/).filter(Boolean);

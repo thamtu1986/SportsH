@@ -530,6 +530,27 @@ def fill_leagues(items: list[dict], max_hours: float = 36.0) -> dict[str, int]:
     return stats
 
 
+# Một số nguồn (Giờ Vàng...) đặt `tvg-logo` là ảnh emoji môn thể thao của Twemoji — không phải logo đội, và hay sai môn
+# (⚽ gắn cho cả bóng rổ/cầu lông/bida). Coi là "không có logo" để UI hiện chữ viết tắt thay vì quả bóng.
+_PLACEHOLDER_LOGO = re.compile(r"twemoji@[^/]+/assets/|/twemoji/", re.I)
+LOGO_FIELDS = ("logo", "home_logo", "away_logo")
+
+
+def is_placeholder_logo(url: Any) -> bool:
+    return bool(_PLACEHOLDER_LOGO.search(str(url or "")))
+
+
+def clean_logos(items: list[dict]) -> int:
+    """Xoá logo giả (emoji) tại chỗ; trả số trường đã xoá."""
+    n = 0
+    for it in items:
+        for k in LOGO_FIELDS:
+            if it.get(k) and is_placeholder_logo(it[k]):
+                it[k] = ""
+                n += 1
+    return n
+
+
 NESTED_FIELDS = {
     "home_team": ("name", "logo"),
     "away_team": ("name", "logo"),
