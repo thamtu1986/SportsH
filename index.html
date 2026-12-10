@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0b0f14" />
+  <meta name="google" content="notranslate" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>SportsH</title>
@@ -173,10 +174,13 @@
     }
     .card-bottom-info { flex-wrap: wrap !important; overflow: visible; row-gap: 6px; }
     /* Thẻ nhiều kênh: hàng nhãn (BLV/chất lượng/nguồn) chiếm trọn chiều ngang, nút xem xuống hàng riêng bên phải */
-    .card-bottom.stacked { flex-direction: column; align-items: stretch; gap: 10px; }
-    .card-bottom.stacked .card-bottom-info { flex: 0 0 auto; width: 100%; }
-    .card-bottom.stacked .card-bottom-action { justify-content: flex-end; width: 100%; }
-    .card-bottom.stacked .blv-row { margin-top: 0; }
+    .card-bottom-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-width: 0; }
+    /* Thẻ nhiều kênh: 1 hàng nhãn BLV (tối đa 2 + "+N", không xuống dòng) rồi tới hàng thông tin + nút xem */
+    .card-bottom.stacked { flex-direction: column; align-items: stretch; gap: 8px; }
+    .card-bottom.stacked > .blv-row { margin-top: 0; flex-wrap: nowrap !important; width: 100%; }
+    .card-bottom.stacked > .blv-row .blv-chip:not(.more) { flex: 1 1 0; min-width: 0; max-width: none; }
+    .card-bottom.stacked .card-bottom-info { flex-wrap: nowrap !important; overflow: hidden; }
+    .card-bottom.stacked .card-bottom-action { flex-wrap: nowrap; }
     .card .blv-row { max-width: 100%; flex-wrap: wrap !important; row-gap: 4px; }
     .card .blv-row .blv-chip { flex: 0 1 auto; min-width: 4.5em; max-width: 12em; }
     .card .blv-row .blv-chip.more { max-width: none; flex: 0 0 auto; }
@@ -658,7 +662,7 @@
       display: grid;
       grid-template-columns: 1fr;
       gap: 12px;
-      align-items: start;       /* thẻ ít kênh co theo nội dung, không bị kéo cao bằng thẻ nhiều kênh */
+      align-items: stretch;     /* thẻ cùng hàng cao bằng nhau → không so le/hố trống; đáy thẻ bám đáy */
     }
     @media (min-width: 720px) { .grid { grid-template-columns: 1fr 1fr; } }
     @media (min-width: 1100px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }
@@ -1187,7 +1191,7 @@
       <div><span class="dot" id="liveDot" style="display:none"></span><span id="statusText">Đang tải...</span></div>
       <div id="updatedAt"></div>
     </div>
-    <div class="grid" id="grid"></div>
+    <div class="grid" id="grid" translate="no"></div>
     <div class="state" id="state"></div>
   </main>
 
@@ -1254,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.34";
+    const APP_VERSION = "2.3.35";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -2788,11 +2792,11 @@
             }).join("")
           : "";
         const blvHtml = hasLink
-          ? `<div class="blv-row">${streams.slice(0, 3).map(s => {
+          ? `<div class="blv-row">${streams.slice(0, streams.length > 1 ? 2 : 3).map(s => {
               const q = detectQuality(s);
               const qTag = q ? ` <span class="q-chip ${q === "4K" || q === "FHD" ? "fhd" : q === "HD" ? "hd" : "sd"}">${q}</span>` : "";
               return `<span class="blv-chip" title="${esc(s.name)}">${esc(s.name)}${qTag}</span>`;
-            }).join("")}${streams.length > 3 ? `<span class="blv-chip more">+${streams.length - 3}</span>` : ""}</div>`
+            }).join("")}${streams.length > (streams.length > 1 ? 2 : 3) ? `<span class="blv-chip more">+${streams.length - (streams.length > 1 ? 2 : 3)}</span>` : ""}</div>`
           : "";
         let statusBadge = cat === "live" ? "LIVE" : cat === "soon" ? "SẮP TỚI" : "HẾT";
         let badgeCat = cat;
@@ -2843,16 +2847,19 @@
           </div>
           ${teamsBlock}
           <div class="card-bottom${streams.length > 1 ? " stacked" : ""}">
-            <div class="card-bottom-info">
-              ${blvHtml}
-              ${hasLink ? qualityHtml : ""}
-              ${originHtml}
-              <span class="views">${m.views_count ? (esc(m.views_count) + " xem") : ""}</span>
-            </div>
-            <div class="card-bottom-action">
-              <button type="button" class="fav-btn${matchIsFav(m) ? " on" : ""}" data-fav="1" title="Theo dõi đội">★</button>
-              <a class="fs-link" href="${esc(flashscoreUrl(m))}" target="_blank" rel="noopener" data-ext="1" title="Tìm tỷ số trên Google">Tỷ số</a>
-              <button class="watch-btn${hasLink ? "" : " no-link"}" type="button" ${hasLink ? "" : "disabled"}>${watchLabel}</button>
+            ${streams.length > 1 ? blvHtml : ""}
+            <div class="card-bottom-row">
+              <div class="card-bottom-info">
+                ${streams.length > 1 ? "" : blvHtml}
+                ${hasLink ? qualityHtml : ""}
+                ${originHtml}
+                <span class="views">${m.views_count ? (esc(m.views_count) + " xem") : ""}</span>
+              </div>
+              <div class="card-bottom-action">
+                <button type="button" class="fav-btn${matchIsFav(m) ? " on" : ""}" data-fav="1" title="Theo dõi đội">★</button>
+                <a class="fs-link" href="${esc(flashscoreUrl(m))}" target="_blank" rel="noopener" data-ext="1" title="Tìm tỷ số trên Google">Tỷ số</a>
+                <button class="watch-btn${hasLink ? "" : " no-link"}" type="button" ${hasLink ? "" : "disabled"}>${watchLabel}</button>
+              </div>
             </div>
           </div>
         `;

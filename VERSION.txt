@@ -1,3 +1,7 @@
+SportsH v2.3.35
+- Sửa tên đội bị Chrome tự dịch ("JackJumpers" → "JackNgười Nhảy"): notranslate toàn trang + translate="no" cho lưới thẻ
+- Lưới thẻ: các thẻ cùng hàng cao bằng nhau (hết bậc thang/hố trống), đáy thẻ vẫn bám đáy
+- Thẻ nhiều kênh: nhãn BLV tối đa 2 + "+N", gói trên 1 dòng (không xuống dòng); hàng thông tin + nút xem nằm riêng bên dưới → thẻ thấp hơn
 SportsH v2.3.34
 - Lưới thẻ: thẻ ít kênh co theo nội dung (không bị kéo cao bằng thẻ nhiều kênh)
 - Header mobile: wrap gọn, ẩn phụ đề, nút nhỏ lại → hết tràn ngang
