@@ -1,4 +1,6 @@
-SportsH v2.3.33
+SportsH v2.3.34
+- Lưới thẻ: thẻ ít kênh co theo nội dung (không bị kéo cao bằng thẻ nhiều kênh)
+- Header mobile: wrap gọn, ẩn phụ đề, nút nhỏ lại → hết tràn ngang
 - Sửa bố cục thẻ nhiều kênh: nhãn BLV/chất lượng/nguồn xếp ngang đủ chiều rộng, nút xem nằm hàng riêng; đáy thẻ bám đáy để các thẻ cùng hàng đều nhau
 - Tích hợp Ném Biên (nembientv.com/cms-schedule.json): lịch + môn + BLV → event_link tab Ném Biên
 - Tích hợp Bia Ôm lịch trang chủ (biaomtv.vin/live/...) → event_link (không hứa HLS)

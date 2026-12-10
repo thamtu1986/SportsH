@@ -658,6 +658,7 @@
       display: grid;
       grid-template-columns: 1fr;
       gap: 12px;
+      align-items: start;       /* thẻ ít kênh co theo nội dung, không bị kéo cao bằng thẻ nhiều kênh */
     }
     @media (min-width: 720px) { .grid { grid-template-columns: 1fr 1fr; } }
     @media (min-width: 1100px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }
@@ -1014,6 +1015,11 @@
     @media (max-width: 640px) {
       .header { padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); }
       .brand { font-size: 1.1rem; }
+      .header-inner { flex-wrap: wrap; row-gap: 8px; }
+      .brand { min-width: 0; flex: 1 1 auto; }
+      .brand-text small { display: none; }
+      .header-actions { flex: 0 0 auto; gap: 6px; }
+      .header-actions .icon-btn { width: 36px; height: 36px; }
       .tabs { padding-left: 12px; padding-right: 12px; }
       .tab { padding: 9px 12px; font-size: .82rem; }
       .tab.sport-tab { padding: 10px 14px; font-size: .88rem; }
@@ -1248,7 +1254,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.33";
+    const APP_VERSION = "2.3.34";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
