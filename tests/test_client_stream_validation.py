@@ -74,3 +74,8 @@ console.log(JSON.stringify(L.map(realLogo)));"""
             "https://d1c0s7hi3ugzoc.cloudfront.net/teams/arsenal-19", "", None]
     r = subprocess.run(["node", "-e", src, json.dumps(urls)], capture_output=True, text=True, check=True)
     assert json.loads(r.stdout) == ["", urls[1], "", ""]
+
+
+def test_no_logo_fallback_uses_sport_icon_not_initials():
+    assert "const initials" not in HTML
+    assert 'team-avatar sport' in HTML and "sportIco" in HTML

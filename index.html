@@ -748,6 +748,14 @@
       user-select: none;
       text-transform: uppercase;
     }
+    /* Đội không có logo: hiện biểu tượng môn thể thao thay vì chữ viết tắt */
+    .team .team-avatar.sport {
+      font-size: 1.35rem;
+      font-weight: 400;
+      line-height: 1;
+      text-transform: none;
+      color: inherit;
+    }
     .team-name {
       font-size: .86rem;
       font-weight: 600;
@@ -1008,6 +1016,7 @@
       }
       .team img, .team .team-avatar { width: 36px; height: 36px; }
       .team .team-avatar { font-size: .62rem; }
+      .team .team-avatar.sport { font-size: 1.15rem; }
       .score { font-size: 1.2rem; }
       .team-name { font-size: .8rem; }
       .watch-btn { padding: 10px 14px; font-size: .85rem; }
@@ -1228,7 +1237,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.30";
+    const APP_VERSION = "2.3.31";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -2719,20 +2728,16 @@
         const logoHome = realLogo(absUrl(m.home_team?.logo || m.home_team_logo));
         const logoAway = realLogo(absUrl(m.away_team?.logo || m.away_team_logo));
         const thumb = absUrl(m.thumbnail);
-        const initials = (name) => {
-          const p = String(name || "?").trim().split(/\s+/).filter(Boolean);
-          if (!p.length) return "?";
-          if (p.length === 1) return p[0].slice(0, 2);
-          return (p[0][0] + p[p.length - 1][0]);
-        };
+        // Đội không có logo (hoặc ảnh lỗi): hiện biểu tượng của môn thể thao của trận
+        const sportBadge = (name) =>
+          `<div class="team-avatar sport" role="img" aria-label="${esc(sportName)}" title="${esc(name || sportName)}">${esc(sportIco)}</div>`;
         const teamBadge = (name, logo) => {
-          const ini = esc(initials(name));
           const src = safeUrl(logo);
           if (src) {
             return `<img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'" />
-              <div class="team-avatar" style="display:none">${ini}</div>`;
+              ${sportBadge(name).replace('<div class="team-avatar sport"', '<div class="team-avatar sport" style="display:none"')}`;
           }
-          return `<div class="team-avatar">${ini}</div>`;
+          return sportBadge(name);
         };
         const streams = getStreams(m);
         const hasLink = streams.length > 0;

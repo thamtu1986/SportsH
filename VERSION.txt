@@ -1,4 +1,4 @@
-SportsH v2.3.30
+SportsH v2.3.31
 - Tích hợp Ném Biên (nembientv.com/cms-schedule.json): lịch + môn + BLV → event_link tab Ném Biên
 - Tích hợp Bia Ôm lịch trang chủ (biaomtv.vin/live/...) → event_link (không hứa HLS)
 - Allowlist host: nembientv.com, biaomtv.vin
@@ -7,3 +7,4 @@ SportsH v2.3.30
 - Phân trang xoiche: dedupe theo id + cửa sổ thời gian cho trận scheduled
 - Sắp xếp: đang diễn ra (mới bắt đầu nhất trước) → sắp tới (gần nhất trước) → đã kết thúc (cuối)
 - Sửa: logo emoji ⚽ giả của vài nguồn không còn hiện cho bóng rổ/cầu lông/bida (dùng chữ viết tắt)
+- Đội không có logo: hiện biểu tượng môn thể thao (🏀🏐🎾...) thay vì chữ viết tắt
