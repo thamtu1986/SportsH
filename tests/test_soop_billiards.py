@@ -96,3 +96,28 @@ def test_assign_sports_trusts_source_sport():
           "sport_basis": "source", "start_time": "2026-12-10T11:00:00Z"}
     assign_sports([it])
     assert it["sport_slug"] == "snooker"
+
+
+def test_tz_inferred_from_schedule_when_nothing_is_live():
+    # bây giờ 03:20Z. Trận xong muộn nhất "10:00", trận READY sớm nhất "17:00" (cùng múi giờ nguồn).
+    ms = [m(1, "2026-12-10 10:00:00", "FINISHED"), m(2, "2026-12-10 17:00:00", "READY")]
+    now = datetime(2026, 12, 10, 3, 20, tzinfo=timezone.utc)
+    h, how = sb.infer_tz_hours(ms, now)
+    assert how == "inferred_schedule"
+    # h=0 sai vì trận xong 10:00Z ở tương lai; h=9 → xong 01:00Z, READY 08:00Z: hợp lý
+    assert h in (8, 9, 7) and h != 0
+    for bad in (0, 1, 2, 3):
+        assert not (bad == h)
+
+
+def test_tz_schedule_conflict_falls_back_to_default():
+    ms = [m(1, "2026-12-10 23:00:00", "FINISHED")]  # xong ở "tương lai" với mọi ứng viên ≤ 9
+    now = datetime(2026, 12, 10, 3, 20, tzinfo=timezone.utc)
+    assert sb.infer_tz_hours(ms, now) == (sb.DEFAULT_TZ_HOURS, "default")
+
+
+def test_schedule_bounds_for_diagnostics():
+    ms = [m(1, "2026-12-10 10:00:00", "FINISHED"), m(2, "2026-12-09 09:00:00", "FINISHED"),
+          m(3, "2026-12-10 17:00:00", "READY"), m(4, "2026-12-10 19:30:00", "READY")]
+    assert sb.schedule_bounds(ms) == {"latest_finished_raw": "2026-12-10 10:00", "earliest_scheduled_raw": "2026-12-10 17:00"}
+    assert sb.schedule_bounds([]) == {"latest_finished_raw": None, "earliest_scheduled_raw": None}
