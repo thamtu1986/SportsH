@@ -1,4 +1,5 @@
 import json, urllib.request, time, re, ssl, os
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 try:
@@ -30,6 +31,8 @@ except ImportError:
         fill_leagues,
         host_allowed,
     )
+
+from soop_billiards import build_items, choose_games, infer_tz_hours, map_match_status  # noqa: E402
 
 # Xác minh TLS đầy đủ (không tắt CERT)
 CTX = ssl.create_default_context()
@@ -705,7 +708,7 @@ if gavang_counts.get("gavang", 0) == 0:
         SOURCE_ERR += 1
 
 
-# --- SOOP Billiards (lịch + điểm, không m3u8) ---
+# --- SOOP Billiards (lịch + điểm, không m3u8) — logic thuần nằm ở soop_billiards.py ---
 def fetch_soop_billiards():
     global SOURCE_ERR
     out = []
@@ -716,15 +719,10 @@ def fetch_soop_billiards():
         SOURCE_ERR += 1
         return out
     games = data.get("list") or []
-    # Ưu tiên giải đang PLAYING, tối đa 3 giải
-    playing = [g for g in games if (g.get("game_status") or "").upper() == "PLAYING"]
-    if not playing:
-        playing = games[:2]
-    for g in playing[:3]:
+    print("soop-bida game statuses", dict(Counter(str(g.get("game_status")) for g in games)))
+    now_utc = datetime.now(timezone.utc)
+    for g in choose_games(games):
         gno = g.get("game_no")
-        if not gno:
-            continue
-        title = g.get("title_en") or g.get("title_ko") or f"Billiards {gno}"
         try:
             md = get_json(f"https://billiards.sooplive.com/api/game/{gno}/matches")
         except Exception as e:
@@ -732,65 +730,12 @@ def fetch_soop_billiards():
             SOURCE_ERR += 1
             continue
         matches = md.get("match_list") or []
-        # Giới hạn: live + sắp tới + mới xong trong ngày (tránh hàng trăm trận)
-        now = datetime.now(timezone.utc).replace(tzinfo=None)  # naive UTC, so sánh với dt naive bên dưới
-        kept = 0
-        for m in matches:
-            st = (m.get("match_status") or "").upper()
-            dt_s = m.get("match_datetime") or ""
-            try:
-                dt = datetime.strptime(dt_s[:19], "%Y-%m-%d %H:%M:%S")
-            except Exception:
-                dt = None
-            # giữ: PLAYING/LIVE, hoặc ±36h quanh hiện tại
-            keep = st in ("PLAYING", "LIVE", "INPLAY", "RUNNING")
-            if dt:
-                delta = (dt - now).total_seconds() / 3600
-                if -12 <= delta <= 36:
-                    keep = True
-            if not keep:
-                continue
-            players = m.get("player_list") or []
-            if len(players) < 2:
-                continue
-            p1 = players[0]
-            p2 = players[1]
-            home = p1.get("name_en") or p1.get("nick") or p1.get("name_ko") or "?"
-            away = p2.get("name_en") or p2.get("nick") or p2.get("name_ko") or "?"
-            hs = p1.get("total_score")
-            aws = p2.get("total_score")
-            logo = p1.get("photo") or g.get("logo_url") or ""
-            if dt:
-                time_label = dt.strftime("%H:%M - %d/%m")
-            else:
-                time_label = ""
-            status_map = {
-                "FINISHED": "finished",
-                "PLAYING": "live",
-                "LIVE": "live",
-                "INPLAY": "live",
-                "SCHEDULED": "scheduled",
-                "READY": "scheduled",
-                "WAITING": "scheduled",
-            }
-            mstatus = status_map.get(st, "scheduled")
-            name = f"{time_label} | {home} VS {away} ({title})" if time_label else f"{home} VS {away} ({title})"
-            out.append({
-                "name": name,
-                "group": title,
-                "logo": logo if isinstance(logo, str) else "",
-                "source": "soop_bida",
-                "type": "event_link",
-                "url": f"https://billiards.sooplive.com/schedule/{gno}",
-                "home_score": hs,
-                "away_score": aws,
-                "match_status": mstatus,
-                "start_time": (dt.strftime("%Y-%m-%dT%H:%M:%SZ") if dt else None),
-            })
-            kept += 1
-            if kept >= 40:
-                break
-        print("soop-bida game", gno, "kept", kept, "/", len(matches))
+        tz_hours, how = infer_tz_hours(matches, now_utc, os.environ.get("SOOP_TZ_HOURS"))
+        items, st = build_items(g, matches, now_utc, tz_hours)
+        sample = next((m for m in matches if map_match_status(m.get("match_status")) == "live"), None)
+        print("soop-bida game", gno, "tz", tz_hours, how, "raw", len(matches), st,
+              "sample_live", (sample or {}).get("match_datetime"))
+        out.extend(items)
     return out
 
 try:
@@ -955,7 +900,7 @@ def fetch_biaom_events():
                 "logo": "",
                 "source": "biaom",
                 "group": "Bia Ôm",
-                "league": "Bia Ôm",
+                "league": "",  # "Bia Ôm" là tên nguồn, không phải giải (từng bị nhận nhầm thành bida)
                 "home": home,
                 "away": away,
                 "start_time": start_iso,

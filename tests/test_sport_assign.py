@@ -191,3 +191,21 @@ def test_league_word_boundaries():
     assert detect_sport("Giải Bida Carom 3 băng", "A", "B") == "snooker"
     assert detect_sport("SV.League", "A", "B") == "volleyball"
     assert detect_sport("Bidasoa Cup", "A", "B") is None
+
+
+def test_bia_om_brand_is_not_billiards():
+    """Bug: league "Bia Ôm" (tên nguồn) khớp `bi-?a` → trận bóng đá bị gán bida, rồi lan sang nguồn khác qua 'fixture'."""
+    assert detect_sport("Bia Ôm", "Kashima Antlers", "Cerezo Osaka") is None
+    assert detect_sport("BIA ÔM", "A", "B") is None
+    assert detect_sport("Giải Bi-a 3 băng", "A", "B") == "snooker"
+    assert detect_sport("Bia", "A", "B") == "snooker"
+
+
+def test_football_not_pulled_into_snooker_via_fixture():
+    items = [
+        mk("biaom", "Machida Zelvia", "Tokyo Verdy", league="Bia Ôm"),
+        mk("cola", "Machida", "Tokyo Verdy"),
+        mk("gavang", "Kashima Antlers", "Cerezo Osaka", league="Japanese Emperor's Cup"),
+    ]
+    assign_sports(items)
+    assert [i["sport_slug"] for i in items] == ["football"] * 3

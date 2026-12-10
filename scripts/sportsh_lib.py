@@ -325,7 +325,8 @@ _LEAGUE_SPORT_RULES: list[tuple[str, re.Pattern]] = [
     ("badminton", re.compile(r"badminton|cầu\s*lông|\bbwf\b", re.I)),
     ("tabletennis", re.compile(r"table\s*tennis|bóng\s*bàn|\bwtt\b", re.I)),
     ("baseball", re.compile(r"\bmlb\b|\bnpb\b|\bkbo\b|baseball|bóng\s*chày", re.I)),
-    ("snooker", re.compile(r"snooker|billiard|bi-?a\b|3[\s-]?cushion|\bbida\b|\bcarom\b|3\s*băng|\bpool\b", re.I)),
+    # "Bia Ôm" là tên nguồn (biaomtv) chứ không phải môn bida → loại bằng lookahead
+    ("snooker", re.compile(r"snooker|billiard|\bbi-?a\b(?!\s*[oô]m)|3[\s-]?cushion|\bbida\b|\bcarom\b|3\s*băng|\bpool\b", re.I)),
     ("esports", re.compile(
         r"esports?|e-sports?|dreamleague|\besl\b|\biem\b|blast|\bpgl\b|\bcs2\b|counter[\s-]?strike|"
         r"\bdota\b|valorant|\bvct\b|league of legends|\blck\b|\blpl\b|\blcs\b|\bmsi\b|mobile legends|\bmlbb\b", re.I)),
@@ -468,6 +469,13 @@ def assign_sports(items: list[dict], max_hours: float = 36.0) -> dict[str, int]:
     """
     stats = {"direct": 0, "fixture": 0, "default": 0, "none": 0}
     for it in items:
+        if it.get("sport_slug") and it.get("sport_basis") == "source":
+            # nguồn tự biết môn (vd SOOP Bida) → tin luôn, không để luật tên giải ghi đè
+            for k in ("home", "away"):
+                if it.get(k):
+                    it[k] = strip_sport_emoji(it[k])
+            stats["direct"] += 1
+            continue
         slug, basis = _detect(it.get("league", ""), it.get("home", ""), it.get("away", ""), it.get("name", ""))
         for k in ("home", "away"):
             if it.get(k):

@@ -53,3 +53,25 @@ def test_blocks_next_on_foreign_host():
 
 def test_default_cap_above_old_limit():
     assert fm.MAX_PAGES * fm.PAGE_SIZE > 800
+
+
+def test_duplicate_ids_are_dropped_and_repeat_page_stops():
+    page = {"results": [{"id": 1}, {"id": 2}], "next": "/api/matches/?page=2"}
+    res, truncated, pages = fm.fetch_all_pages(lambda u: dict(page), BASE, BASE + "/x", max_pages=20, sleep=lambda s: None)
+    # trang 2 lặp y hệt trang 1 → dừng ngay, không bị tính là "chạm trần"
+    assert ([m["id"] for m in res], truncated, pages) == ([1, 2], False, 2)
+
+
+def test_in_window_filters_only_scheduled():
+    from datetime import datetime, timedelta, timezone
+    now = datetime(2026, 12, 9, 10, 0, tzinfo=timezone.utc)
+    iso = lambda d: (now + d).isoformat()  # noqa: E731
+    sched = lambda d: {"status": "scheduled", "start_time": iso(d)}  # noqa: E731
+    assert fm.in_window(sched(timedelta(days=3)), now)
+    assert not fm.in_window(sched(timedelta(days=30)), now)            # lịch quá xa
+    assert not fm.in_window(sched(-timedelta(days=45)), now)           # lịch cũ không bao giờ cập nhật
+    assert fm.in_window(sched(-timedelta(hours=2)), now)               # vừa tới giờ, chưa chuyển live
+    assert fm.in_window({"status": "live", "start_time": iso(-timedelta(days=45))}, now)
+    assert fm.in_window({"status": "finished", "start_time": iso(-timedelta(days=45))}, now)
+    assert fm.in_window({"status": "scheduled", "start_time": None}, now)  # không parse được → giữ
+    assert fm.in_window({"status": "scheduled", "start_time": "2026-12-10T19:00:00+07:00"}, now)

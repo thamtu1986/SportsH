@@ -1228,7 +1228,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.27";
+    const APP_VERSION = "2.3.28";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -1694,6 +1694,14 @@
       }
       if (hasSuspText || s === "susp" || s === "suspended" || s === "interrupted" || s === "int") {
         m._statusDetail = "interrupted";
+        return "soon";
+      }
+
+      // SOOP Bida: workflow đã đọc status từ API của SOOP (thời lượng trận bida không theo khung giờ bóng đá,
+      // và start_time phụ thuộc múi giờ nguồn) → tin status, không suy từ giờ.
+      if (m._source === "soop_bida") {
+        if (s === "live") return "live";
+        if (s === "finished") return "done";
         return "soon";
       }
 
@@ -2186,6 +2194,7 @@
           extra = extra.filter((m) => {
             if (m._statusDetail === "postponed" || m._statusDetail === "cancelled") return false;
             const st = String(m.status || "").toLowerCase();
+            if (m._source === "soop_bida" && st === "live") return true; // luôn giữ trận bida đang đấu
             const t0 = m.start_time ? Date.parse(m.start_time) : NaN;
             if (!Number.isFinite(t0)) return st === "live";
             const diffH = (nowMs - t0) / 3600000;

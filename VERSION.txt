@@ -1,4 +1,7 @@
-SportsH v2.3.27
+SportsH v2.3.28
 - Tích hợp Ném Biên (nembientv.com/cms-schedule.json): lịch + môn + BLV → event_link tab Ném Biên
 - Tích hợp Bia Ôm lịch trang chủ (biaomtv.vin/live/...) → event_link (không hứa HLS)
 - Allowlist host: nembientv.com, biaomtv.vin
+- Sửa: trận bóng đá bị nhận nhầm bida ("Bia Ôm" là tên nguồn, không phải môn)
+- Sửa: trận SOOP Bida đang đấu không hiện (cắt 40 trận theo thứ tự, lệch múi giờ, client lọc theo giờ)
+- Phân trang xoiche: dedupe theo id + cửa sổ thời gian cho trận scheduled

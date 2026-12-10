@@ -1,4 +1,5 @@
 import json, os, urllib.request, time, ssl, sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -36,6 +37,11 @@ def get(url):
 PAGE_SIZE = 100
 MAX_PAGES = int(os.environ.get("MAX_MATCH_PAGES", "20"))
 
+# Trận `scheduled` ngoài cửa sổ này bị bỏ: API có >2000 trận (đa số lịch xa / lịch cũ không bao giờ cập nhật),
+# còn client chỉ hiện ~100 trận sắp tới gần nhất. Chỉnh bằng MAX_AHEAD_DAYS / MAX_PAST_HOURS.
+MAX_AHEAD_DAYS = float(os.environ.get("MAX_AHEAD_DAYS", "7"))
+MAX_PAST_HOURS = float(os.environ.get("MAX_PAST_HOURS", "36"))
+
 STREAM_OK_STATUS = ("live", "inplay", "1h", "2h", "ht", "half_time", "halftime")
 FINISHED_STATUS = ("finished", "ft", "after_pen", "after_et", "postponed", "cancelled")
 
@@ -67,15 +73,49 @@ def is_relevant(m):
     return True
 
 
+def _parse_start(m):
+    try:
+        dt = datetime.fromisoformat(str(m.get("start_time")).replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except Exception:
+        return None
+
+
+def in_window(m, now=None, ahead_days=None, past_hours=None):
+    """Chỉ lọc trận `scheduled`; live/finished do is_relevant quyết định. Không parse được giờ → giữ."""
+    if str(m.get("status") or "").lower() != "scheduled":
+        return True
+    t = _parse_start(m)
+    if t is None:
+        return True
+    now = now or datetime.now(timezone.utc)
+    ahead = timedelta(days=MAX_AHEAD_DAYS if ahead_days is None else ahead_days)
+    past = timedelta(hours=MAX_PAST_HOURS if past_hours is None else past_hours)
+    return now - past <= t <= now + ahead
+
+
 def fetch_all_pages(get_fn, base, first_url, max_pages=MAX_PAGES, sleep=time.sleep):
     """Đi theo `next` tới hết hoặc max_pages. Trả (results, truncated, pages)."""
     url = first_url
     results = []
+    seen = set()
     pages = 0
     while url and pages < max_pages:
         data = get_fn(url)
         pages += 1
-        results.extend(data.get("results") or [])
+        fresh = []
+        for m in data.get("results") or []:
+            mid = m.get("id") if isinstance(m, dict) else None
+            if mid is not None:
+                if mid in seen:
+                    continue
+                seen.add(mid)
+            fresh.append(m)
+        results.extend(fresh)
+        if not fresh:
+            # trang không có trận mới (API lặp trang / `next` không tiến) → dừng, không coi là bị cắt
+            print(f"WARN: trang {pages} không có trận mới — dừng phân trang")
+            return results, False, pages
         nxt = data.get("next")
         if not nxt:
             return results, False, pages
@@ -99,7 +139,9 @@ def main() -> int:
             print("::warning title=fetch_matches truncated::" + msg)
             print("WARN:", msg)
 
-        watch = [m for m in results if is_relevant(m)]
+        now = datetime.now(timezone.utc)
+        watch = [m for m in results if is_relevant(m) and in_window(m, now)]
+        print(f"raw={len(results)} pages={pages} kept={len(watch)} (scheduled trong -{MAX_PAST_HOURS:g}h..+{MAX_AHEAD_DAYS:g}d)")
         if not results:
             if Path("matches.json").is_file():
                 print("WARN: xoiche returned 0 results — keep previous matches.json")
