@@ -67,24 +67,52 @@ def choose_games(games: list[dict], max_games: int = 3) -> list[dict]:
     return sorted(valid, key=gno, reverse=True)[:2]
 
 
+def schedule_bounds(matches: list[dict]) -> dict:
+    """Giá trị thô (chưa đổi múi giờ) để chẩn đoán: trận xong muộn nhất / trận chưa đấu sớm nhất."""
+    fin = [d for m in matches if map_match_status(m.get("match_status")) == "finished"
+           for d in [parse_dt(m.get("match_datetime"))] if d]
+    sch = [d for m in matches if map_match_status(m.get("match_status")) == "scheduled"
+           for d in [parse_dt(m.get("match_datetime"))] if d]
+    fmt = lambda d: d.strftime("%Y-%m-%d %H:%M") if d else None  # noqa: E731
+    return {"latest_finished_raw": fmt(max(fin) if fin else None),
+            "earliest_scheduled_raw": fmt(min(sch) if sch else None)}
+
+
 def infer_tz_hours(matches: list[dict], now_utc: datetime, override: Optional[str] = None) -> tuple[int, str]:
-    """Múi giờ của match_datetime (số giờ so với UTC) + cách xác định."""
+    """Múi giờ của match_datetime (số giờ so với UTC) + cách xác định.
+
+    Ràng buộc với mỗi ứng viên h (giờ UTC = raw - h): trận đang đấu bắt đầu trong ≤10 giờ qua; trận đã xong
+    không được ở tương lai; trận READY không được cũ hơn 6 giờ. Có trận live → lấy h nhỏ nhất khả thi;
+    chỉ có lịch → lấy h khả thi gần DEFAULT_TZ_HOURS nhất; không có ứng viên → DEFAULT.
+    """
     if override not in (None, ""):
         try:
             return int(float(override)), "env"
         except ValueError:
             pass
-    live = [parse_dt(m.get("match_datetime")) for m in matches if map_match_status(m.get("match_status")) == "live"]
-    live = [d for d in live if d]
-    if live:
-        for h in TZ_CANDIDATES:
-            ok = all(
-                now_utc.replace(tzinfo=None) - timedelta(hours=10) <= d - timedelta(hours=h)
-                <= now_utc.replace(tzinfo=None) + timedelta(minutes=20)
-                for d in live
-            )
-            if ok:
-                return h, "inferred"
+    now = now_utc.replace(tzinfo=None)
+
+    def dts(kind):
+        return [d for m in matches if map_match_status(m.get("match_status")) == kind
+                for d in [parse_dt(m.get("match_datetime"))] if d]
+
+    live, fin, sch = dts("live"), dts("finished"), dts("scheduled")
+
+    def feasible(h: int) -> bool:
+        off = timedelta(hours=h)
+        if any(not (now - timedelta(hours=10) <= d - off <= now + timedelta(minutes=20)) for d in live):
+            return False
+        if fin and max(fin) - off > now + timedelta(minutes=30):
+            return False
+        if sch and min(sch) - off < now - timedelta(hours=6):
+            return False
+        return True
+
+    cands = [h for h in TZ_CANDIDATES if feasible(h)]
+    if cands and live:
+        return min(cands), "inferred"
+    if cands and (fin or sch):
+        return min(cands, key=lambda h: (abs(h - DEFAULT_TZ_HOURS), h)), "inferred_schedule"
     return DEFAULT_TZ_HOURS, "default"
 
 
