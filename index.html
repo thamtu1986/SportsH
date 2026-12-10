@@ -1228,7 +1228,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.28";
+    const APP_VERSION = "2.3.29";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -2618,27 +2618,36 @@
       return currentSource === "all" ? groupFixtures(res) : res;
     }
 
+    /**
+     * Thứ tự: ĐANG DIỄN RA (trận mới bắt đầu gần nhất lên đầu) → SẮP TỚI (sắp đá nhất lên đầu)
+     * → ĐÃ KẾT THÚC (cuối cùng; mới xong nhất trước). Có link / bóng đá chỉ để phân thứ khi trùng giờ.
+     */
     function sortMatches(list) {
       const sportRank = (m) => (sportSlug(m) === "football" ? 0 : 1);
       const streamRank = (m) => (hasWatchableStream(m) ? 0 : 1);
-      const catRank = (m) => {
-        const c = classify(m);
-        return c === "live" ? 0 : c === "soon" ? 1 : 2;
-      };
+      const CAT_RANK = { live: 0, soon: 1, done: 2 };
       const startMs = (m) => {
         const t = m.start_time || m.kickoff;
-        if (!t) return 0;
+        if (!t) return NaN;
         const n = new Date(t).getTime();
-        return isNaN(n) ? 0 : n;
+        return isNaN(n) ? NaN : n;
       };
-      return list.slice().sort((a, b) => {
-        return (
-          streamRank(a) - streamRank(b) ||
-          catRank(a) - catRank(b) ||
-          sportRank(a) - sportRank(b) ||
-          startMs(a) - startMs(b)
-        );
+      const decorated = list.map((m) => {
+        const cat = classify(m);
+        return { m, cat, rank: CAT_RANK[cat] ?? 1, t: startMs(m) };
       });
+      decorated.sort((a, b) => {
+        if (a.rank !== b.rank) return a.rank - b.rank;
+        // không có giờ → xuống cuối nhóm
+        const na = Number.isNaN(a.t), nb = Number.isNaN(b.t);
+        if (na !== nb) return na ? 1 : -1;
+        if (!na && a.t !== b.t) {
+          // live & done: mới nhất trước (giảm dần); soon: gần nhất trước (tăng dần)
+          return a.cat === "soon" ? a.t - b.t : b.t - a.t;
+        }
+        return streamRank(a.m) - streamRank(b.m) || sportRank(a.m) - sportRank(b.m);
+      });
+      return decorated.map((d) => d.m);
     }
 
     function render() {
