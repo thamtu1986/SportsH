@@ -1,0 +1,23 @@
+from pathlib import Path
+
+HTML = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+
+
+def test_soop_poll_wired_and_fail_safe():
+    assert "async function pollSoopScores" in HTML
+    assert "/api/game/" in HTML and "/matches" in HTML
+    assert "const SOOP_API_BASE = \"https://sportsh-soop-proxy." in HTML
+    assert "soopPollFails >= 3" in HTML or "++soopPollFails >= 3" in HTML
+    assert 'document.visibilityState === "visible"' in HTML
+    assert "applySoopOverlay(allMatches);" in HTML
+    assert "startSoopPoll();" in HTML
+
+
+def test_channel_mapper_carries_soop_ids():
+    assert "_soopGame:" in HTML and "_soopNo:" in HTML
+
+
+def test_proxy_worker_restricts_path_and_origin():
+    w = (Path(__file__).resolve().parent.parent / "worker" / "soop-proxy.js").read_text(encoding="utf-8")
+    assert "Access-Control-Allow-Origin" in w and "thamtu1986.github.io" in w
+    assert "(\\d{1,6})" in w and "matches" in w

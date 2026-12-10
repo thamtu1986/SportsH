@@ -1,3 +1,9 @@
+SportsH v2.3.39
+- Bật poll tỷ số SOOP Bida: SOOP_API_BASE trỏ tới worker sportsh-soop-proxy (đã kiểm tra trả 243 trận cho game 221)
+SportsH v2.3.38
+- SOOP không có CORS: poll chuyển sang đi qua Cloudflare Worker của bạn (mặc định tắt cho tới khi điền SOOP_API_BASE)
+SportsH v2.3.37
+- SOOP Bida: tỷ số trận LIVE poll mỗi 45 giây qua proxy (worker/soop-proxy.js, vì SOOP không bật CORS); SOOP_API_BASE để trống thì tắt (chỉ khi tab đang hiện); lỗi/CORS 3 lần liên tiếp thì tự tắt và giữ số của pipeline
 SportsH v2.3.36
 SportsH v2.3.35
 - Sửa tên đội bị dịch máy ngay từ nguồn cola ("JackJumpers" → "JackNgười Nhảy"): pipeline fix_mistranslated_names + dự phòng client; thêm notranslate để trình duyệt không dịch thêm

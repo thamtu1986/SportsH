@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.36";
+    const APP_VERSION = "2.3.39";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -2159,7 +2159,9 @@
         start_time: startIso,
         _session: !!ch.is_session,
         _sessionLabel: ch.session_label || "",
-        _statusDetail: statusDetail || undefined
+        _statusDetail: statusDetail || undefined,
+        _soopGame: src === "soop_bida" ? ((String(ch.url || "").match(/schedule\/(\d+)/) || [])[1] || "") : "",
+        _soopNo: src === "soop_bida" ? String(ch.match_id || "") : ""
       };
     }
 
@@ -2197,6 +2199,7 @@
           return live.concat(soon.slice(0, MAX_SOON_MATCHES)).concat(other);
         };
         allMatches = capSoonList(liveSoon.concat(ext).concat(done));
+        applySoopOverlay(allMatches);
 
         const snapIso = (meta && meta.snapshotAt) || lastSnapshotAt;
         const apiIso = (meta && meta.apiAt) || lastApiAt;
@@ -3384,7 +3387,81 @@
       }
     });
 
+    // ---- SOOP Bida: tỷ số trực tiếp lấy thẳng từ API của SOOP (nhanh hơn chu kỳ workflow) ----
+    // An toàn khi lỗi: bị chặn CORS / mất mạng 3 lần liên tiếp → tự tắt, giữ số liệu của pipeline.
+    // SOOP không bật CORS → trình duyệt không gọi thẳng được. Đặt URL proxy (worker/soop-proxy.js) vào đây để bật poll;
+    // để trống = tắt, trang chỉ dùng số của pipeline.
+    const SOOP_API_BASE = "https://sportsh-soop-proxy.thamtulungdanh1986.workers.dev";
+    const SOOP_POLL_MS = 45000;
+    const SOOP_OVERLAY_TTL = 6 * 60 * 1000;
+    const soopOverlay = new Map();   // match_no -> { hs, as, st, ts }
+    let soopPollTimer = null, soopPollFails = 0, soopPollOff = false;
+
+    function soopMapStatus(raw) {
+      const st = String(raw || "").toUpperCase();
+      if (/FINISH|END|DONE|COMPLETE|RESULT|PLAYED|FINAL/.test(st)) return "finished";
+      if (/PLAY|LIVE|PROGRESS|ONGOING|RUNNING|STARTED/.test(st)) return "live";
+      return "scheduled";
+    }
+
+    function applySoopOverlay(list) {
+      if (!soopOverlay.size) return false;
+      const now = Date.now();
+      let changed = false;
+      for (const m of list) {
+        if (m._source !== "soop_bida" || !m._soopNo) continue;
+        const o = soopOverlay.get(m._soopNo);
+        if (!o) continue;
+        if (now - o.ts > SOOP_OVERLAY_TTL) { soopOverlay.delete(m._soopNo); continue; }
+        if (m.home_score !== o.hs || m.away_score !== o.as) { m.home_score = o.hs; m.away_score = o.as; changed = true; }
+        if (o.st !== "scheduled" && m.status !== o.st) { m.status = o.st; changed = true; }
+      }
+      return changed;
+    }
+
+    async function pollSoopScores() {
+      if (soopPollOff || !SOOP_API_BASE) return;
+      const games = [...new Set(allMatches
+        .filter(m => m._source === "soop_bida" && m._soopGame && m._soopNo && m.status === "live")
+        .map(m => m._soopGame))].slice(0, 3);
+      if (!games.length) return;
+      for (const g of games) {
+        const ctl = new AbortController();
+        const to = setTimeout(() => ctl.abort(), 8000);
+        try {
+          const r = await fetch(SOOP_API_BASE.replace(/\/+$/, "") + "/api/game/" + g + "/matches", { signal: ctl.signal, cache: "no-store" });
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          const j = await r.json();
+          for (const x of (j.match_list || [])) {
+            const pl = x.player_list || [];
+            if (pl.length < 2 || x.match_no == null) continue;
+            const hs = Number(pl[0].total_score), as = Number(pl[1].total_score);
+            if (!Number.isFinite(hs) || !Number.isFinite(as)) continue;
+            soopOverlay.set(String(x.match_no), { hs, as, st: soopMapStatus(x.match_status), ts: Date.now() });
+          }
+          soopPollFails = 0;
+        } catch (_) {
+          if (++soopPollFails >= 3) { soopPollOff = true; }
+        } finally { clearTimeout(to); }
+      }
+      if (applySoopOverlay(allMatches)) render();
+    }
+
+    function startSoopPoll() {
+      if (!SOOP_API_BASE) return;
+      if (soopPollTimer) clearTimeout(soopPollTimer);
+      const tick = async () => {
+        if (document.visibilityState === "visible") { try { await pollSoopScores(); } catch (_) {} }
+        if (!soopPollOff) soopPollTimer = setTimeout(tick, SOOP_POLL_MS);
+      };
+      soopPollTimer = setTimeout(tick, 5000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && !soopPollOff) pollSoopScores().catch(() => {});
+      });
+    }
+
     function startAutoRefresh() {
+      startSoopPoll();
       if (refreshTimer) clearTimeout(refreshTimer);
       const tick = async () => {
         if (typeof document !== "undefined" && document.visibilityState === "hidden") {
