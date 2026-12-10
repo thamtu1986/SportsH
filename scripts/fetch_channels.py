@@ -15,6 +15,7 @@ try:
         fill_leagues,
         host_allowed,
         clean_logos,
+        normalize_sessions,
     )
 except ImportError:
     import sys
@@ -32,6 +33,7 @@ except ImportError:
         fill_leagues,
         host_allowed,
         clean_logos,
+        normalize_sessions,
     )
 
 from soop_billiards import build_items, choose_games, infer_tz_hours, map_match_status, schedule_bounds  # noqa: E402
@@ -1073,6 +1075,7 @@ def _enrich_structured(items):
 
 _enrich_structured(streams)
 _enrich_structured(event_links)
+print("session_streams:", normalize_sessions(streams + event_links))
 # Gán môn (sport_slug/sport_basis) chung cho stream + event_link để mượn môn giữa các nguồn
 _league_stats = fill_leagues(streams + event_links)
 print("league_fill:", _league_stats)

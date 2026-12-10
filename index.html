@@ -748,6 +748,9 @@
       user-select: none;
       text-transform: uppercase;
     }
+    .teams.session { grid-template-columns: 1fr auto; }
+    .teams.session .team { flex-direction: row; justify-content: flex-start; gap: 12px; }
+    .teams.session .team-name { text-align: left; font-size: 1rem; }
     /* Đội không có logo: hiện biểu tượng môn thể thao thay vì chữ viết tắt */
     .team .team-avatar.sport {
       font-size: 1.35rem;
@@ -1237,7 +1240,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.31";
+    const APP_VERSION = "2.3.32";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -1658,7 +1661,16 @@
       } catch { return ""; }
     }
 
+    // Cầu lông / bóng bàn / luồng theo phiên-sân phát liên tục nhiều giờ → không áp trần 150 phút của bóng đá
+    const LONG_EVENT_SPORTS = new Set(["badminton", "tabletennis"]);
+    const LONG_EVENT_MIN = 480;
+    function isLongEvent(m) {
+      if (m._session) return true;
+      const sp = typeof sportSlug === "function" ? sportSlug(m) : (m.sport_slug || "");
+      return LONG_EVENT_SPORTS.has(sp);
+    }
     function softLiveMaxMin(m) {
+      if (isLongEvent(m)) return LONG_EVENT_MIN;
       const sp = typeof sportSlug === "function" ? sportSlug(m) : "football";
       if (sp === "basketball") return 180;
       if (sp === "tennis") return 240;
@@ -1667,6 +1679,7 @@
     }
 
     function hardLiveMaxMin(m) {
+      if (isLongEvent(m)) return LONG_EVENT_MIN + 60;
       const sp = typeof sportSlug === "function" ? sportSlug(m) : "football";
       if (sp === "basketball") return 240;
       if (sp === "tennis") return 210;
@@ -2066,6 +2079,7 @@
         const low0 = name.toLowerCase();
         let maxLive = 150;
         if (low0.includes("basket") || low0.includes("bóng rổ") || low0.includes("nba")) maxLive = 180;
+        if (ch.is_session || ch.sport_slug === "badminton" || ch.sport_slug === "tabletennis") maxLive = 480;
         if (diffMin >= -20 && diffMin <= maxLive) status = "live";
         else if (diffMin > maxLive) status = "finished";
         else status = "scheduled";
@@ -2120,6 +2134,8 @@
         commentators: blv ? [{ name: blv, stream_url: streamUrl }] : (srcLabel ? [{ name: srcLabel, stream_url: streamUrl }] : []),
         views_count: 0,
         start_time: startIso,
+        _session: !!ch.is_session,
+        _sessionLabel: ch.session_label || "",
         _statusDetail: statusDetail || undefined
       };
     }
@@ -2212,7 +2228,7 @@
             if (!Number.isFinite(t0)) return st === "live";
             const diffH = (nowMs - t0) / 3600000;
             if (st === "finished") return diffH <= 6;
-            if (st === "live") return diffH >= -0.25 && diffH <= 5;
+            if (st === "live") return diffH >= -0.25 && diffH <= (isLongEvent(m) ? 9 : 5);
             if (st === "scheduled") return diffH >= -36 && diffH <= 0.5;
             return diffH >= -36 && diffH <= 6;
           });
@@ -2571,12 +2587,12 @@
       for (let i = 0; i < list.length; i++) {
         if (used[i]) continue;
         const a = list[i];
-        if (a._source === "soop_bida" || !(a.home_team_name || a.home_team?.name)) { out.push(a); continue; }
+        if (a._source === "soop_bida" || a._session || !(a.home_team_name || a.home_team?.name)) { out.push(a); continue; }
         let base = null;
         for (let j = i + 1; j < list.length; j++) {
           if (used[j]) continue;
           const b = list[j];
-          if (b._source === "soop_bida" || !_sameFixtureMatch(a, b)) continue;
+          if (b._source === "soop_bida" || b._session || !_sameFixtureMatch(a, b)) continue;
           if (!base) {
             base = Object.assign({}, a);
             base.commentators = (a.commentators || []).slice();
@@ -2783,12 +2799,16 @@
         if (hasLink) card.tabIndex = 0;
         const safeHomeLogo = safeUrl(logoHome || (!m._external ? thumb : ""));
         const safeAwayLogo = safeUrl(logoAway || (!m._external ? thumb : ""));
-        card.innerHTML = `
-          <div class="card-top">
-            <div class="league" title="${esc(sportName)}: ${esc(league)}"><span class="sport-ico" aria-label="${esc(sportName)}">${esc(sportIco)}</span> ${esc(league)}</div>
-            <div class="badge ${badgeCat}">${statusBadge}</div>
-          </div>
-          <div class="teams">
+        // Luồng theo phiên/sân: một tiêu đề thay vì hai "đội"
+        const teamsBlock = m._session
+          ? `<div class="teams session">
+              <div class="team">
+                ${sportBadge(league)}
+                <div class="team-name">${esc(m._sessionLabel || away)}</div>
+              </div>
+              <div class="score-box"><div class="time">${esc(clock)}</div>${startSub}</div>
+            </div>`
+          : `          <div class="teams">
             <div class="team">
               ${teamBadge(home, safeHomeLogo)}
               <div class="team-name">${esc(home)}</div>
@@ -2801,7 +2821,13 @@
               ${teamBadge(away, safeAwayLogo)}
               <div class="team-name">${esc(away)}</div>
             </div>
+          </div>`;
+        card.innerHTML = `
+          <div class="card-top">
+            <div class="league" title="${esc(sportName)}: ${esc(league)}"><span class="sport-ico" aria-label="${esc(sportName)}">${esc(sportIco)}</span> ${esc(league)}</div>
+            <div class="badge ${badgeCat}">${statusBadge}</div>
           </div>
+          ${teamsBlock}
           <div class="card-bottom">
             <div class="card-bottom-info">
               ${blvHtml}

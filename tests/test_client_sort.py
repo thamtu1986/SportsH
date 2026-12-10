@@ -75,3 +75,26 @@ def test_does_not_mutate_input():
     ms = [mk("x", "done", "2026-12-10T01:00:00Z"), mk("y", "live", "2026-12-10T02:00:00Z")]
     order(ms)
     assert [m["id"] for m in ms] == ["x", "y"]
+
+
+def _run(js_body, *fn_names, prelude=""):
+    src = prelude + "\n".join(_extract(n) for n in fn_names) + "\n" + js_body
+    r = subprocess.run(["node", "-e", src], capture_output=True, text=True, check=True)
+    return json.loads(r.stdout)
+
+
+def test_long_event_window_for_badminton_tabletennis_and_sessions():
+    body = """
+const mk = (o) => Object.assign({}, o);
+console.log(JSON.stringify([
+  softLiveMaxMin(mk({sport_slug: "badminton"})), softLiveMaxMin(mk({sport_slug: "tabletennis"})),
+  softLiveMaxMin(mk({_session: true, sport_slug: "football"})),
+  softLiveMaxMin(mk({sport_slug: "football"})), softLiveMaxMin(mk({sport_slug: "basketball"})),
+  hardLiveMaxMin(mk({sport_slug: "badminton"})) > softLiveMaxMin(mk({sport_slug: "badminton"})),
+]));"""
+    prelude = "const sportSlug = (m) => m.sport_slug || 'football';\n"
+    # LONG_EVENT_* là const nằm giữa các hàm → nạp nguyên đoạn từ index.html
+    start = HTML.index("const LONG_EVENT_SPORTS")
+    consts = HTML[start:HTML.index("function softLiveMaxMin")]
+    out = _run(body, "softLiveMaxMin", "hardLiveMaxMin", prelude=prelude + consts)
+    assert out == [480, 480, 480, 150, 180, True]

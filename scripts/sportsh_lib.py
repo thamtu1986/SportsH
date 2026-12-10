@@ -551,6 +551,55 @@ def clean_logos(items: list[dict]) -> int:
     return n
 
 
+# ---------------------------------------------------------------------------
+# Luồng theo phiên / sân (WTT "Day 2 Session 03", BWF "Court 1"): nguồn nhét chúng vào chỗ "đội"
+# ---------------------------------------------------------------------------
+_SESSION_RX = re.compile(r"\b(court|sân|session|day|ngày|phiên)\s*(\d{1,2})\b", re.I)
+_SESSION_ORDER = {"day": 0, "ngày": 0, "session": 1, "phiên": 1, "court": 2, "sân": 2}
+_SESSION_NAME = {"day": "Day", "ngày": "Ngày", "session": "Session", "phiên": "Phiên", "court": "Court", "sân": "Sân"}
+
+
+def _session_label(texts: list[str]) -> str:
+    seen: dict[str, str] = {}
+    for t in texts:
+        for m in _SESSION_RX.finditer(t):
+            kind = m.group(1).lower()
+            seen.setdefault(kind, f"{_SESSION_NAME[kind]} {m.group(2)}")
+    return " · ".join(seen[k] for k in sorted(seen, key=lambda k: _SESSION_ORDER[k]))
+
+
+def normalize_sessions(items: list[dict]) -> int:
+    """
+    Dòng có home/away thực chất là (giải, phiên/sân) → home = tên giải, away = nhãn phiên/sân
+    ("Court 1", "Day 1 · Session 02"), league = tên giải, is_session = True. Trả số dòng đã sửa.
+    Token chỉ ở tên giải (league) mà home/away không phải mảnh của nhau thì KHÔNG đổi — tránh phá trận thật
+    có giải kiểu "Cup Day 1".
+    """
+    n = 0
+    for it in items:
+        home, away, league = (str(it.get(k) or "") for k in ("home", "away", "league"))
+        if it.get("is_session") or not home.strip() or not away.strip():
+            continue
+        in_teams = [k for k, v in (("home", home), ("away", away)) if _SESSION_RX.search(v)]
+        if not in_teams:
+            if not _SESSION_RX.search(league):
+                continue
+            nh, na = norm_team_key(home), norm_team_key(away)
+            if not (nh and na and (nh in na or na in nh)):
+                continue  # league có "Day 1" nhưng hai đội là đội thật
+        others = [v for v in (league, home, away) if v.strip() and not _SESSION_RX.search(v)]
+        if not others:
+            continue
+        tournament = max(others, key=len).strip()
+        label = _session_label([home, away, league])
+        if not label:
+            continue
+        it["home"], it["away"], it["league"] = tournament, label, tournament
+        it["is_session"], it["session_label"] = True, label
+        n += 1
+    return n
+
+
 NESTED_FIELDS = {
     "home_team": ("name", "logo"),
     "away_team": ("name", "logo"),
