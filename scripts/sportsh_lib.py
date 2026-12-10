@@ -49,6 +49,36 @@ _TEAM_ALIASES = {
 }
 
 
+# Tên đội bị nguồn dịch máy làm hỏng (nguồn cola: "Tasmania JackJumpers" → "Tasmania JackNgười Nhảy").
+# Thêm cặp (regex lỗi, tên chuẩn) vào đây khi gặp trường hợp mới.
+MISTRANSLATED_NAMES: list[tuple[re.Pattern, str]] = [
+    (re.compile(r"Jack\s*Người\s*Nhảy", re.I), "JackJumpers"),
+]
+NAME_FIELDS = ("name", "home", "away", "title", "home_team_name", "away_team_name")
+
+
+def fix_team_name(text: Any) -> Any:
+    """Trả lại tên gốc cho cụm bị dịch máy; chuỗi không liên quan giữ nguyên."""
+    if not isinstance(text, str) or not text:
+        return text
+    for rx, good in MISTRANSLATED_NAMES:
+        text = rx.sub(good, text)
+    return text
+
+
+def fix_mistranslated_names(items: list[dict]) -> int:
+    """Sửa tại chỗ các trường tên trong danh sách item; trả về số trường đã sửa."""
+    n = 0
+    for it in items:
+        for f in NAME_FIELDS:
+            old = it.get(f)
+            new = fix_team_name(old)
+            if new != old:
+                it[f] = new
+                n += 1
+    return n
+
+
 def host_allowed(url: str, allowed: Optional[set] = None) -> bool:
     hosts = allowed if allowed is not None else ALLOWED_HOSTS
     try:

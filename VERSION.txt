@@ -1,5 +1,6 @@
+SportsH v2.3.36
 SportsH v2.3.35
-- Sửa tên đội bị Chrome tự dịch ("JackJumpers" → "JackNgười Nhảy"): notranslate toàn trang + translate="no" cho lưới thẻ
+- Sửa tên đội bị dịch máy ngay từ nguồn cola ("JackJumpers" → "JackNgười Nhảy"): pipeline fix_mistranslated_names + dự phòng client; thêm notranslate để trình duyệt không dịch thêm
 - Lưới thẻ: các thẻ cùng hàng cao bằng nhau (hết bậc thang/hố trống), đáy thẻ vẫn bám đáy
 - Thẻ nhiều kênh: nhãn BLV tối đa 2 + "+N", gói trên 1 dòng (không xuống dòng); hàng thông tin + nút xem nằm riêng bên dưới → thẻ thấp hơn
 SportsH v2.3.34

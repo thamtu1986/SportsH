@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.35";
+    const APP_VERSION = "2.3.36";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -1836,6 +1836,11 @@
 
     function hasWatchableStream(m) {
       return getStreams(m).length > 0;
+    }
+
+    // Dự phòng phía client cho tên đội bị dịch máy ở nguồn (dữ liệu cũ chưa được pipeline sửa)
+    function fixTeamName(t) {
+      return String(t == null ? "" : t).replace(/Jack\s*Người\s*Nhảy/gi, "JackJumpers");
     }
 
     function normTeamKey(s) {
@@ -2720,8 +2725,8 @@
       const frag = document.createDocumentFragment();
       list.forEach(m => {
         const cat = classify(m);
-        const home = m.home_team?.name || m.home_team_name || "?";
-        const away = m.away_team?.name || m.away_team_name || "?";
+        const home = fixTeamName(m.home_team?.name || m.home_team_name || "?");
+        const away = fixTeamName(m.away_team?.name || m.away_team_name || "?");
         const hsRaw = m.home_score ?? m.homeScore;
         const asRaw = m.away_score ?? m.awayScore;
         const noScore = scoreIsPlaceholder(m) || scoreIsStale(m);
