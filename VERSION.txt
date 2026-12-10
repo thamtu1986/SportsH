@@ -1,3 +1,5 @@
+SportsH v2.3.42
+- Sửa: poll SOOP khớp điểm theo TÊN cơ thủ thay vì vị trí player_list (tránh gán ngược điểm khi SOOP đổi thứ tự hai cơ thủ); không khớp đủ hai tên thì giữ số cũ
 SportsH v2.3.41
 - publish_data.sh: index tạm nằm trong thư mục mktemp -d và được dọn bằng trap EXIT (kể cả khi lỗi)
 - slim_matches.py: dọn file .tmp bằng try/finally

@@ -27,3 +27,9 @@ def test_poll_promotes_near_start_scheduled_but_ignores_future():
     assert "const nearStart = (m) =>" in HTML
     assert "diffMin <= 30 && diffMin >= -90" in HTML
     assert 'if (o.st === "scheduled") continue;' in HTML
+
+
+def test_overlay_matches_scores_by_player_name_not_position():
+    assert "function soopBuildOverlay" in HTML
+    assert "o.sc[hk]" in HTML and "o.sc[ak]" in HTML
+    assert "pl[0].total_score" not in HTML

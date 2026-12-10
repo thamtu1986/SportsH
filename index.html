@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.41";
+    const APP_VERSION = "2.3.42";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -3394,7 +3394,7 @@
     const SOOP_API_BASE = "https://sportsh-soop-proxy.thamtulungdanh1986.workers.dev";
     const SOOP_POLL_MS = 45000;
     const SOOP_OVERLAY_TTL = 6 * 60 * 1000;
-    const soopOverlay = new Map();   // match_no -> { hs, as, st, ts }
+    const soopOverlay = new Map();   // match_no -> { sc: {tênChuẩnHoá: điểm}, st, ts }
     let soopPollTimer = null, soopPollFails = 0, soopPollOff = false;
 
     function soopMapStatus(raw) {
@@ -3402,6 +3402,22 @@
       if (/FINISH|END|DONE|COMPLETE|RESULT|PLAYED|FINAL/.test(st)) return "finished";
       if (/PLAY|LIVE|PROGRESS|ONGOING|RUNNING|STARTED/.test(st)) return "live";
       return "scheduled";
+    }
+
+    // Tên cơ thủ theo đúng thứ tự ưu tiên của pipeline (soop_billiards.build_items)
+    function soopPlayerName(p) { return (p && (p.name_en || p.nick || p.name_ko)) || ""; }
+
+    // Điểm khớp theo TÊN (không theo vị trí trong player_list: SOOP có thể đổi thứ tự giữa hai lần gọi)
+    function soopBuildOverlay(x, ts) {
+      const pl = x && x.player_list || [];
+      if (pl.length < 2 || x.match_no == null) return null;
+      const sc = {};
+      for (const p of pl) {
+        const k = normTeamKey(soopPlayerName(p));
+        const v = Number(p.total_score);
+        if (k && Number.isFinite(v)) sc[k] = v;
+      }
+      return { sc, st: soopMapStatus(x.match_status), ts };
     }
 
     function applySoopOverlay(list) {
@@ -3414,7 +3430,11 @@
         if (!o) continue;
         if (now - o.ts > SOOP_OVERLAY_TTL) { soopOverlay.delete(m._soopNo); continue; }
         if (o.st === "scheduled") continue;   // SOOP chưa bắt đầu: giữ nguyên thẻ
-        if (m.home_score !== o.hs || m.away_score !== o.as) { m.home_score = o.hs; m.away_score = o.as; changed = true; }
+        const hk = normTeamKey(m.home_team_name), ak = normTeamKey(m.away_team_name);
+        const hs = o.sc[hk], as = o.sc[ak];
+        // Chỉ ghi điểm khi khớp được CẢ HAI cơ thủ; không khớp thì giữ số cũ (không đoán theo vị trí)
+        if (hk && ak && hk !== ak && Number.isFinite(hs) && Number.isFinite(as)
+            && (m.home_score !== hs || m.away_score !== as)) { m.home_score = hs; m.away_score = as; changed = true; }
         if (o.st !== "scheduled" && m.status !== o.st) { m.status = o.st; changed = true; }
       }
       return changed;
@@ -3442,11 +3462,8 @@
           if (!r.ok) throw new Error("HTTP " + r.status);
           const j = await r.json();
           for (const x of (j.match_list || [])) {
-            const pl = x.player_list || [];
-            if (pl.length < 2 || x.match_no == null) continue;
-            const hs = Number(pl[0].total_score), as = Number(pl[1].total_score);
-            if (!Number.isFinite(hs) || !Number.isFinite(as)) continue;
-            soopOverlay.set(String(x.match_no), { hs, as, st: soopMapStatus(x.match_status), ts: Date.now() });
+            const o = soopBuildOverlay(x, Date.now());
+            if (o) soopOverlay.set(String(x.match_no), o);
           }
           soopPollFails = 0;
         } catch (_) {
