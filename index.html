@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.45";
+    const APP_VERSION = "2.3.47";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -1309,6 +1309,7 @@
     function originSiteFor(m) {
       const src = (m && m._source) || "xoiche";
       if (src === "gavang") return { label: "Gà Vàng", url: "https://gavang1.xyz/" };
+      if (src === "giovang") return { label: "Giờ Vàng", url: "https://giovang.hair/" };
       if (src === "cola") return { label: "Cola", url: "https://colatv.watch/" };
       if (src === "chuoichien") return { label: "Chuối Chiên", url: "https://live11.chuoichientv.me/" };
       if (src === "saoke") return { label: "Sao Kê", url: "https://xoilacxcp.tv/" };
@@ -1331,6 +1332,17 @@
         };
       }
       return null;
+    }
+    /** Thông báo lỗi HLS nói đúng nguyên nhân theo mã HTTP (404 ≠ 403 ≠ lỗi mạng/CORS). */
+    function hlsFailMessage(code, origin) {
+      const c = Number(code) || 0;
+      const site = origin ? " Bấm «Xem trên " + origin.label + "» để xem ổn định." : "";
+      if (c === 404 || c === 410) {
+        return "Link stream không còn (HTTP " + c + "): nguồn có thể đã đổi link hoặc dữ liệu SportsH đang cũ. Thử tải lại sau ít phút." + site;
+      }
+      if (c === 401 || c === 403) return "Stream bị nguồn chặn khi phát ngoài site gốc (HTTP " + c + ")." + site;
+      if (c >= 500) return "Máy chủ stream đang lỗi (HTTP " + c + "). Thử lại sau hoặc chọn BLV khác." + site;
+      return "Không tải được stream (lỗi mạng hoặc CORS)." + (site || " Thử BLV khác hoặc app IPTV.");
     }
     /** Host CDN thường chặn phát ngoài domain gốc */
     function streamLikelyNeedsSite(url) {
@@ -2969,7 +2981,30 @@
       document.querySelectorAll("#streamSwitch button").forEach((b, k) => b.classList.toggle("on", k === idx));
     }
 
-    function playUrl(rawUrl, title, matchCtx, session) {
+    /** Cùng một luồng (cùng path) đôi khi chỉ sống trên một host CDN của nhà cung cấp (vd. tntlrahk96liv vs pzhgifbklliv .vcdn.cloud).
+        Trả về URL với host anh em khác (đã thấy trong dữ liệu, chưa thử), hoặc "" nếu hết. */
+    function nextCdnHost(url, tried) {
+      let u;
+      try { u = new URL(url); } catch (_) { return ""; }
+      const labels = u.hostname.split(".");
+      if (labels.length < 3 || tried.size >= 5) return "";
+      const suffix = labels.slice(-2).join(".");
+      const hosts = new Set();
+      for (const m of allMatches) {
+        for (const st of getStreams(m)) {
+          try {
+            const h = new URL(st.url).hostname;
+            if (h.endsWith("." + suffix)) hosts.add(h);
+          } catch (_) {}
+        }
+      }
+      for (const h of hosts) {
+        if (!tried.has(h)) { u.hostname = h; return u.toString(); }
+      }
+      return "";
+    }
+
+    function playUrl(rawUrl, title, matchCtx, session, triedHosts) {
       const sess = session != null ? session : playerSession;
       const isCurrentSession = () =>
         sess === playerSession &&
@@ -2990,6 +3025,8 @@
       if (matchCtx) currentPlayMatch = matchCtx;
       const parsed = parseStreamUrl(rawUrl);
       const url = validateStreamUrl(parsed.url);
+      const tried = triedHosts || new Set();
+      try { if (url) tried.add(new URL(url).hostname); } catch (_) {}
       document.getElementById("playerTitle").textContent = title || "Đang phát";
       document.getElementById("playerOverlay").classList.add("open");
       document.body.classList.add("player-open");
@@ -3079,12 +3116,15 @@
             if (data.fatal) {
               const code = (data.response && data.response.code) || "";
               logRuntime("hls_fatal", code || data.type);
-              showFail(
-                origin
-                  ? "Stream bị CDN chặn trên web. Bấm «Xem trên " + origin.label + "» để xem ổn định."
-                  : "Stream lỗi hoặc bị CDN chặn (403/CORS). Thử BLV khác hoặc app IPTV.",
-                true
-              );
+              // 404/410/5xx/lỗi mạng: thử host CDN anh em của cùng luồng trước khi báo lỗi
+              const retriable = !code || code === 404 || code === 410 || code >= 500;
+              const alt = retriable ? nextCdnHost(url, tried) : "";
+              if (alt) {
+                logRuntime("cdn_host_failover", new URL(alt).hostname);
+                playUrl(alt, title, matchCtx, sess, tried);
+                return;
+              }
+              showFail(hlsFailMessage(code, origin), true);
             }
           });
         } else if (isHls && video.canPlayType("application/vnd.apple.mpegurl")) {

@@ -1,0 +1,23 @@
+from pathlib import Path
+
+HTML = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+
+
+def test_hls_fail_message_covers_each_cause():
+    assert "function hlsFailMessage(code, origin)" in HTML
+    assert "c === 404 || c === 410" in HTML and "Link stream không còn" in HTML
+    assert "c === 401 || c === 403" in HTML
+    assert "c >= 500" in HTML
+    assert "showFail(hlsFailMessage(code, origin), true);" in HTML
+    assert "Stream lỗi hoặc bị CDN chặn (403/CORS)" not in HTML
+
+
+def test_giovang_has_origin_site():
+    assert 'src === "giovang"' in HTML and "giovang.hair" in HTML
+
+
+def test_cdn_sibling_host_failover_wired():
+    assert "function nextCdnHost(url, tried)" in HTML
+    assert "tried.size >= 5" in HTML
+    assert "playUrl(alt, title, matchCtx, sess, tried);" in HTML
+    assert "function playUrl(rawUrl, title, matchCtx, session, triedHosts)" in HTML

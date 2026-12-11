@@ -1,3 +1,8 @@
+SportsH v2.3.47
+- Trình phát: khi luồng HLS lỗi 404/410/5xx/mạng, tự thử các host CDN anh em của cùng nhà cung cấp đã thấy trong dữ liệu (cùng path, tối đa 5 host) trước khi báo lỗi — sửa ca giovang: link snapshot ở tntlrahk96liv.vcdn.cloud (404) trong khi luồng thật sống ở pzhgifbklliv.vcdn.cloud
+SportsH v2.3.46
+- Trình phát: thông báo lỗi HLS nói đúng nguyên nhân theo mã HTTP (404/410 = link không còn; 401/403 = bị chặn; 5xx = máy chủ lỗi; còn lại = mạng/CORS) thay vì câu gom chung "bị CDN chặn (403/CORS)"
+- Giờ Vàng có nút «Xem trên Giờ Vàng» (giovang.hair) khi stream lỗi
 SportsH v2.3.45
 - Sửa: SOOP Bida hiển thị ảnh của CẢ HAI cơ thủ (trước đây chỉ có ảnh cơ thủ 1; pipeline chỉ xuất `logo` của p1 và client luôn đặt away_team_logo = ""). Thêm home_logo/away_logo; ảnh mặc định fs.png coi như không có ảnh
 SportsH v2.3.44
