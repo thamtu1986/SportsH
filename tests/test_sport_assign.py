@@ -209,3 +209,19 @@ def test_football_not_pulled_into_snooker_via_fixture():
     ]
     assign_sports(items)
     assert [i["sport_slug"] for i in items] == ["football"] * 3
+
+
+def test_nbl_team_without_league_is_basketball_not_football():
+    # Ca thực: Cola ghi "New Zealand Breakers vs Sydney", không có tên giải → trước đây rơi về football (default)
+    assert detect_sport(home="New Zealand Breakers", away="Sydney") == "basketball"
+    assert detect_sport(home="Sydney", away="Sydney Kings") == "basketball"
+    assert detect_sport(league="NBL") == "basketball"
+    items = [{"home": "New Zealand Breakers", "away": "Sydney", "name": "13:30 | New Zealand Breakers VS Sydney | BLV TARZAAN"}]
+    assign_sports(items)
+    assert items[0]["sport_slug"] == "basketball" and items[0]["sport_basis"] == "team"
+
+
+def test_nbl_rule_does_not_hijack_football_clubs():
+    assert detect_sport(home="Sydney FC", away="Melbourne City") is None
+    assert detect_sport(home="Perth Glory", away="Brisbane Roar") is None
+    assert detect_sport(home="Breakers FC", away="Sydney") is None

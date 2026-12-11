@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.47";
+    const APP_VERSION = "2.3.48";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -2369,7 +2369,7 @@
       if (!p.trim()) return "";
       if (/\bhockey\b|nhl|khúc côn|ice\s*hockey/.test(p)) return "hockey";
       if (/volleyball|bóng\s*chuyền|\bchuyền\b/.test(p)) return "volleyball";
-      if (/basketball|bóng\s*rổ|\bnba\b|\bncaa\b|\bcba\b|euroleague|wnba/.test(p)) return "basketball";
+      if (/basketball|bóng\s*rổ|\bnba\b|\bnbl1?\b|\bncaa\b|\bcba\b|euroleague|wnba/.test(p)) return "basketball";
       if (/\b(lakers|celtics|nuggets|knicks|clippers|pelicans|pacers|pistons|raptors|timberwolves|trail\s*blazers|grizzlies|wizards|cavaliers|mavericks|76ers|sixers|bucks)\b/.test(p)) return "basketball";
       if (/\btennis\b|quần\s*vợt|\batp\b|\bwta\b|wimbledon/.test(p)) return "tennis";
       if (/badminton|cầu\s*lông/.test(p)) return "badminton";

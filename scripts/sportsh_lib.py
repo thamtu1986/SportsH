@@ -348,7 +348,7 @@ _SPORT_EMOJI_RE = re.compile("(" + "|".join(re.escape(e) for e in SPORT_EMOJI) +
 # (slug, regex) áp dụng lên TÊN GIẢI — không áp dụng lên tên đội
 _LEAGUE_SPORT_RULES: list[tuple[str, re.Pattern]] = [
     ("basketball", re.compile(
-        r"\bnba\b|\bwnba\b|\bncaa\b|\bcba\b|\bkbl\b|\bpba\b|\bfiba\b|\bb[.\s-]?league\b|basketball|baloncesto|basquet|euroleague|eurocup|bóng\s*rổ", re.I)),
+        r"\bnba\b|\bwnba\b|\bnbl1?\b|\bncaa\b|\bcba\b|\bkbl\b|\bpba\b|\bfiba\b|\bb[.\s-]?league\b|basketball|baloncesto|basquet|euroleague|eurocup|bóng\s*rổ", re.I)),
     ("volleyball", re.compile(r"volley|\bvnl\b|\bsv[.\s-]?league\b|sultanlar|bóng\s*chuyền|\bchuyền\b", re.I)),
     ("hockey", re.compile(r"\bnhl\b|\bkhl\b|hockey|khúc\s*côn", re.I)),
     ("tennis", re.compile(r"\batp\b|\bwta\b|tennis|quần\s*vợt|grand\s*slam|wimbledon", re.I)),
@@ -425,6 +425,16 @@ _VOLLEY_CLUBS = re.compile(
 )
 
 
+# CLB bóng rổ NBL (Úc/New Zealand): nguồn như Cola hay không ghi tên giải, mà tên đội ("Sydney", "Hawks"…) trùng bóng đá.
+# Chỉ dùng tên đầy đủ "thành phố + biệt danh" để không nhầm với CLB bóng đá.
+_BASKETBALL_CLUBS = re.compile(
+    r"new\s*zealand\s*breakers|\bnz\s*breakers\b|sydney\s*kings|illawarra\s*hawks|tasmania\s*jack\s*jumpers|"
+    r"melbourne\s*united|perth\s*wildcats|adelaide\s*36ers|brisbane\s*bullets|cairns\s*taipans|"
+    r"south\s*east\s*melbourne\s*phoenix|\bse\s*melbourne\s*phoenix\b",
+    re.I,
+)
+
+
 def _name_without_teams(name: str, home: str, away: str) -> str:
     """`name` dạng "giờ | A VS B (giải) | BLV": bỏ tên đội và đoạn BLV (đoạn `|` cuối nếu ≥3 đoạn)."""
     parts = [p for p in str(name or "").split("|")]
@@ -449,6 +459,8 @@ def _detect(league: str, home: str, away: str, name: str) -> tuple[Optional[str]
             if rx.search(lg):
                 return slug, "league"
     if _is_nba_team(home) or _is_nba_team(away):
+        return "basketball", "team"
+    if _BASKETBALL_CLUBS.search(home) or _BASKETBALL_CLUBS.search(away):
         return "basketball", "team"
     if _VOLLEY_CLUBS.search(home) or _VOLLEY_CLUBS.search(away):
         return "volleyball", "team"

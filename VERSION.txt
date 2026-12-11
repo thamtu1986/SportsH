@@ -1,3 +1,5 @@
+SportsH v2.3.48
+- Sửa nhận diện môn: trận NBL không ghi tên giải (vd. "New Zealand Breakers vs Sydney" từ Cola) bị gán Bóng đá. Thêm luật giải \bNBL1?\b và tên đầy đủ các CLB NBL (nhận diện theo đội, sport_basis=team)
 SportsH v2.3.47
 - Trình phát: khi luồng HLS lỗi 404/410/5xx/mạng, tự thử các host CDN anh em của cùng nhà cung cấp đã thấy trong dữ liệu (cùng path, tối đa 5 host) trước khi báo lỗi — sửa ca giovang: link snapshot ở tntlrahk96liv.vcdn.cloud (404) trong khi luồng thật sống ở pzhgifbklliv.vcdn.cloud
 SportsH v2.3.46
