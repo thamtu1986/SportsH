@@ -1,3 +1,5 @@
+SportsH v2.3.49
+- Nút «Xem trên Chuối Chiên» trỏ tới tên miền hiện dùng (live14.chuoichientv.me thay cho live11)
 SportsH v2.3.48
 - Sửa nhận diện môn: trận NBL không ghi tên giải (vd. "New Zealand Breakers vs Sydney" từ Cola) bị gán Bóng đá. Thêm luật giải \bNBL1?\b và tên đầy đủ các CLB NBL (nhận diện theo đội, sport_basis=team)
 SportsH v2.3.47

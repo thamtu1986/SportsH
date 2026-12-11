@@ -21,3 +21,7 @@ def test_cdn_sibling_host_failover_wired():
     assert "tried.size >= 5" in HTML
     assert "playUrl(alt, title, matchCtx, sess, tried);" in HTML
     assert "function playUrl(rawUrl, title, matchCtx, session, triedHosts)" in HTML
+
+
+def test_chuoichien_origin_uses_current_domain():
+    assert 'label: "Chuối Chiên", url: "https://live14.chuoichientv.me/"' in HTML
