@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.43";
+    const APP_VERSION = "2.3.45";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -2145,8 +2145,9 @@
         status,
         home_team_name: home,
         away_team_name: away || "—",
-        home_team_logo: ch.logo || "",
-        away_team_logo: "",
+        // SOOP Bida có ảnh riêng từng cơ thủ (home_logo/away_logo); nguồn khác chỉ có một logo chung
+        home_team_logo: ("home_logo" in ch ? ch.home_logo : ch.logo) || "",
+        away_team_logo: ch.away_logo || "",
         home_score: homeScore,
         away_score: awayScore,
         match_time: timeLabel,
@@ -3393,9 +3394,13 @@
     // để trống = tắt, trang chỉ dùng số của pipeline.
     const SOOP_API_BASE = "https://sportsh-soop-proxy.thamtulungdanh1986.workers.dev";
     const SOOP_POLL_MS = 45000;
-    const SOOP_OVERLAY_TTL = 6 * 60 * 1000;
+    // Điểm bida chỉ tăng và trạng thái chỉ đi tới (sắp → live → xong), nên overlay cũ không bao giờ làm số lùi lại
+    // (áp theo max / chỉ nâng trạng thái) và có thể giữ lâu: poll hỏng một lúc vẫn không bị kéo về snapshot cũ.
+    const SOOP_OVERLAY_TTL = 3 * 60 * 60 * 1000;
+    const SOOP_BACKOFF_MAX_MS = 5 * 60 * 1000;
+    const SOOP_STATUS_RANK = { scheduled: 0, live: 1, finished: 2 };
     const soopOverlay = new Map();   // match_no -> { sc: {tênChuẩnHoá: điểm}, st, ts }
-    let soopPollTimer = null, soopPollFails = 0, soopPollOff = false;
+    let soopPollTimer = null, soopPollFails = 0, soopPollBusy = false;
 
     function soopMapStatus(raw) {
       const st = String(raw || "").toUpperCase();
@@ -3433,15 +3438,26 @@
         const hk = normTeamKey(m.home_team_name), ak = normTeamKey(m.away_team_name);
         const hs = o.sc[hk], as = o.sc[ak];
         // Chỉ ghi điểm khi khớp được CẢ HAI cơ thủ; không khớp thì giữ số cũ (không đoán theo vị trí)
-        if (hk && ak && hk !== ak && Number.isFinite(hs) && Number.isFinite(as)
-            && (m.home_score !== hs || m.away_score !== as)) { m.home_score = hs; m.away_score = as; changed = true; }
-        if (o.st !== "scheduled" && m.status !== o.st) { m.status = o.st; changed = true; }
+        if (hk && ak && hk !== ak && Number.isFinite(hs) && Number.isFinite(as)) {
+          // max(): snapshot mới hơn overlay thì giữ snapshot, overlay mới hơn snapshot thì lấy overlay — số không lùi
+          const nh = Math.max(Number(m.home_score) || 0, hs), na = Math.max(Number(m.away_score) || 0, as);
+          if (m.home_score !== nh || m.away_score !== na) { m.home_score = nh; m.away_score = na; changed = true; }
+        }
+        // Chỉ nâng trạng thái (không kéo trận đã xong về live); trận hoãn/tạm dừng/huỷ do pipeline đánh dấu thì giữ nguyên
+        const cur = SOOP_STATUS_RANK[m.status], nxt = SOOP_STATUS_RANK[o.st];
+        if (!m._statusDetail && nxt > (cur == null ? 0 : cur)) { m.status = o.st; changed = true; }
       }
       return changed;
     }
 
+    // Trả về true nếu lượt này hỏng hoàn toàn (mọi request lỗi) để vòng lặp lùi nhịp; false nếu ổn hoặc không có gì để poll
     async function pollSoopScores() {
-      if (soopPollOff || !SOOP_API_BASE) return;
+      if (!SOOP_API_BASE || soopPollBusy) return false;
+      soopPollBusy = true;
+      try { return await pollSoopScoresInner(); } finally { soopPollBusy = false; }
+    }
+
+    async function pollSoopScoresInner() {
       const nowMs = Date.now();
       const nearStart = (m) => {
         if (m.status !== "scheduled") return false;
@@ -3453,10 +3469,11 @@
       const games = [...new Set(allMatches
         .filter(m => m._source === "soop_bida" && m._soopGame && m._soopNo && (m.status === "live" || nearStart(m)))
         .map(m => m._soopGame))].slice(0, 3);
-      if (!games.length) return;
+      if (!games.length) return false;
+      let okCount = 0, failCount = 0;
       for (const g of games) {
         const ctl = new AbortController();
-        const to = setTimeout(() => ctl.abort(), 8000);
+        const to = setTimeout(() => ctl.abort(), 12000);   // mạng di động chậm: 12s
         try {
           const r = await fetch(SOOP_API_BASE.replace(/\/+$/, "") + "/api/game/" + g + "/matches", { signal: ctl.signal, cache: "no-store" });
           if (!r.ok) throw new Error("HTTP " + r.status);
@@ -3465,25 +3482,38 @@
             const o = soopBuildOverlay(x, Date.now());
             if (o) soopOverlay.set(String(x.match_no), o);
           }
-          soopPollFails = 0;
+          okCount++;
         } catch (_) {
-          if (++soopPollFails >= 3) { soopPollOff = true; }
+          failCount++;
         } finally { clearTimeout(to); }
       }
+      soopPollFails = okCount ? 0 : soopPollFails + (failCount ? 1 : 0);
       if (applySoopOverlay(allMatches)) render();
+      return okCount === 0 && failCount > 0;
     }
 
+    // Không tắt hẳn khi lỗi: lùi nhịp 45s → 90s → … tối đa 5 phút, thành công thì về 45s.
+    // Chạy lại ngay khi tab hiện lại, trang được khôi phục từ bộ nhớ đệm (pageshow) hoặc mạng quay lại (online).
     function startSoopPoll() {
       if (!SOOP_API_BASE) return;
       if (soopPollTimer) clearTimeout(soopPollTimer);
+      const schedule = () => {
+        const delay = Math.min(SOOP_POLL_MS * Math.pow(2, Math.min(soopPollFails, 4)), SOOP_BACKOFF_MAX_MS);
+        soopPollTimer = setTimeout(tick, soopPollFails ? delay : SOOP_POLL_MS);
+      };
       const tick = async () => {
         if (document.visibilityState === "visible") { try { await pollSoopScores(); } catch (_) {} }
-        if (!soopPollOff) soopPollTimer = setTimeout(tick, SOOP_POLL_MS);
+        schedule();
+      };
+      const kick = () => {
+        if (document.visibilityState !== "visible") return;
+        if (soopPollTimer) clearTimeout(soopPollTimer);
+        tick();
       };
       soopPollTimer = setTimeout(tick, 5000);
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible" && !soopPollOff) pollSoopScores().catch(() => {});
-      });
+      document.addEventListener("visibilitychange", kick);
+      window.addEventListener("pageshow", kick);
+      window.addEventListener("online", kick);
     }
 
     function startAutoRefresh() {

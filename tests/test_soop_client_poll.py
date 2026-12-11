@@ -7,7 +7,8 @@ def test_soop_poll_wired_and_fail_safe():
     assert "async function pollSoopScores" in HTML
     assert "/api/game/" in HTML and "/matches" in HTML
     assert "const SOOP_API_BASE = \"https://sportsh-soop-proxy." in HTML
-    assert "soopPollFails >= 3" in HTML or "++soopPollFails >= 3" in HTML
+    assert "soopPollOff" not in HTML          # không tắt vĩnh viễn nữa
+    assert "SOOP_BACKOFF_MAX_MS" in HTML and 'window.addEventListener("online", kick)' in HTML
     assert 'document.visibilityState === "visible"' in HTML
     assert "applySoopOverlay(allMatches);" in HTML
     assert "startSoopPoll();" in HTML
@@ -33,3 +34,13 @@ def test_overlay_matches_scores_by_player_name_not_position():
     assert "function soopBuildOverlay" in HTML
     assert "o.sc[hk]" in HTML and "o.sc[ak]" in HTML
     assert "pl[0].total_score" not in HTML
+
+
+def test_overlay_never_moves_scores_or_status_backwards():
+    assert "Math.max(Number(m.home_score) || 0, hs)" in HTML
+    assert "nxt > (cur == null ? 0 : cur)" in HTML
+
+
+def test_client_maps_both_soop_player_photos():
+    assert '"home_logo" in ch ? ch.home_logo : ch.logo' in HTML
+    assert 'away_team_logo: ch.away_logo || ""' in HTML

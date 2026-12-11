@@ -1,3 +1,8 @@
+SportsH v2.3.45
+- Sửa: SOOP Bida hiển thị ảnh của CẢ HAI cơ thủ (trước đây chỉ có ảnh cơ thủ 1; pipeline chỉ xuất `logo` của p1 và client luôn đặt away_team_logo = ""). Thêm home_logo/away_logo; ảnh mặc định fs.png coi như không có ảnh
+SportsH v2.3.44
+- Poll SOOP không còn tự tắt vĩnh viễn sau 3 lần lỗi: lùi nhịp 45s → tối đa 5 phút, chạy lại ngay khi tab hiện/online/pageshow; timeout 12s cho mạng di động
+- Điểm bida không lùi: overlay áp theo max() và chỉ nâng trạng thái, giữ 3 giờ (trước đây hết hạn sau 6 phút rồi bị kéo về snapshot cũ)
 SportsH v2.3.43
 - Sửa lệch giờ 1 tiếng của SOOP Bida (thẻ ghi "từ 18:00" thay vì 17:00): infer_tz_hours không còn chọn "múi giờ nhỏ nhất khả thi" (nhảy 9 → 8 khi trận live vừa qua giờ bắt đầu); giữ KST (9) khi còn hợp lý
 SportsH v2.3.42

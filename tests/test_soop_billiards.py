@@ -133,3 +133,17 @@ def test_tz_does_not_flip_to_8_when_live_match_just_passed_its_start():
     items, _ = sb.build_items({"game_no": 1, "title_en": "T"}, ms, now, 9)
     sched = [i for i in items if i["match_status"] == "scheduled"][0]
     assert sched["time_label"].startswith("17:00")   # raw 19:00 KST = 10:00Z = 17:00 VN
+
+
+def test_both_players_photos_exported_and_default_photo_blanked():
+    base = m(1, "2026-12-10 20:00:00", "PLAYING", "Peter CEULEMANS", "Gokhan SALMAN")
+    base["player_list"][0]["photo"] = "https://cdn.example/players/1/a.png"
+    base["player_list"][1]["photo"] = "https://cdn.example/players/fs.png"
+    two = m(2, "2026-12-10 20:00:00", "PLAYING", "X", "Y")
+    two["player_list"][0]["photo"] = "https://cdn.example/players/2/x.png"
+    two["player_list"][1]["photo"] = "https://cdn.example/players/3/y.jpg"
+    items, _ = sb.build_items({"game_no": 221, "title_en": "H"}, [base, two], NOW, 9)
+    by = {i["home"]: i for i in items}
+    assert by["Peter CEULEMANS"]["home_logo"].endswith("/players/1/a.png")
+    assert by["Peter CEULEMANS"]["away_logo"] == ""            # fs.png = chưa có ảnh
+    assert by["X"]["home_logo"].endswith("x.png") and by["X"]["away_logo"].endswith("y.jpg")

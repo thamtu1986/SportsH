@@ -7,6 +7,7 @@ Lỗi cũ: (1) cắt cứng 40 trận theo thứ tự thời gian tăng dần n�
 """
 from __future__ import annotations
 
+import re
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
@@ -121,6 +122,15 @@ def infer_tz_hours(matches: list[dict], now_utc: datetime, override: Optional[st
     return DEFAULT_TZ_HOURS, "default"
 
 
+# SOOP gắn ảnh mặc định ".../players/fs.png" cho cơ thủ chưa có ảnh: coi như không có ảnh (UI dùng icon bi-a chung).
+_DEFAULT_PHOTO_RX = re.compile(r"/players/fs\.png(?:\?.*)?$", re.I)
+
+
+def player_photo(p: dict) -> str:
+    u = str(p.get("photo") or "").strip()
+    return "" if not u or _DEFAULT_PHOTO_RX.search(u) else u
+
+
 def build_items(game: dict, matches: list[dict], now_utc: datetime, tz_hours: int) -> tuple[list[dict], dict]:
     title = game.get("title_en") or game.get("title_ko") or f"Billiards {game.get('game_no')}"
     gno = game.get("game_no")
@@ -159,7 +169,9 @@ def build_items(game: dict, matches: list[dict], now_utc: datetime, tz_hours: in
             "league": title,
             "home": home,
             "away": away,
-            "logo": p1.get("photo") or game.get("logo_url") or "",
+            "logo": player_photo(p1) or game.get("logo_url") or "",   # giữ cho tương thích
+            "home_logo": player_photo(p1),
+            "away_logo": player_photo(p2),
             "source": "soop_bida",
             "type": "event_link",
             "url": f"https://billiards.sooplive.com/schedule/{gno}",
