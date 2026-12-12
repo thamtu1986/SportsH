@@ -25,3 +25,8 @@ def test_cdn_sibling_host_failover_wired():
 
 def test_chuoichien_origin_uses_current_domain():
     assert 'label: "Chuối Chiên", url: "https://live14.chuoichientv.me/"' in HTML
+
+
+def test_client_billiards_fallback_has_word_boundaries():
+    assert r"\bbi[\s-]?a\b(?!\s*[oô]m)|\bbida\b" in HTML
+    assert "bi-a|bi a" not in HTML

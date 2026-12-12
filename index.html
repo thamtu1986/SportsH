@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.49";
+    const APP_VERSION = "2.3.50";
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -2125,7 +2125,7 @@
       if (!sport_slug) {
         const maybeGame = /cs2|cs:?go|dota|valorant|esport|iem\b|game|console|joystick/i.test(low);
         if (maybeGame) sport_slug = "esports";
-        else if (src === "soop_bida" || /billiard|bida|3[\s-]?cushion/.test(low)) sport_slug = "snooker";
+        else if (src === "soop_bida" || /billiard|\bbida\b|3[\s-]?cushion/.test(low)) sport_slug = "snooker";
         else if (["gavang", "cola", "giovang"].includes(src)) sport_slug = "football";
         else sport_slug = "other";
       }
@@ -2381,7 +2381,7 @@
       if (/\bmma\b|ufc|one championship/.test(p)) return "mma";
       if (/boxing|quyền anh|quyen anh/.test(p)) return "boxing";
       if (/\bgolf\b/.test(p)) return "golf";
-      if (/snooker|billiard|bi-a|bi a/.test(p)) return "snooker";
+      if (/snooker|billiard|\bbi[\s-]?a\b(?!\s*[oô]m)|\bbida\b|3[\s-]?cushion|\bcarom\b/.test(p)) return "snooker";   // có ranh giới từ: "Arabi Al…" không còn khớp "bi a"; "Bia Ôm" là tên nguồn, không phải môn
       if (/american\s*football|\bnfl\b/.test(p)) return "other";
       if (
         /esport|e[\s-]?sport/.test(p) ||
