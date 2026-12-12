@@ -54,3 +54,8 @@ def test_media_error_escalation_ladder_and_safe_mode():
     assert "startHls(true);" in HTML and "startHls(false);" in HTML
     assert "enableWorker: !safe" in HTML and "lowLatencyMode: !safe" in HTML
     assert 'x.media ? "lỗi media" : "lỗi mạng/CORS"' in HTML
+
+
+def test_token_bound_403_explained():
+    assert "wsSession=|wsBindIP=|wsIPSercert=|wsSecret=" in HTML
+    assert "token gắn với phiên và IP người xem" in HTML

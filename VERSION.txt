@@ -1,3 +1,5 @@
+SportsH v2.3.62
+- Trình phát: lỗi 403 của link có token gắn phiên/IP (wsSession/wsBindIP/wsIPSercert — Chuối Chiên…) được giải thích đúng: chỉ phát được trên site nguồn, không phải lỗi SportsH
 SportsH v2.3.61
 - Trình phát: lỗi media (bufferAppendError…) phục hồi theo thang 3 bậc — recoverMediaError → swapAudioCodec + recover → dựng lại hls.js ở "chế độ an toàn" (enableWorker/lowLatencyMode tắt); nhãn lỗi media không còn ghi nhầm "lỗi mạng/CORS"; thông báo kèm nội dung lỗi gốc và ghi console.warn để chẩn đoán
 - Nhận diện môn: tiêu đề bị lặp đôi ("A vs B VS A vs B") được tách đúng ở mọi dạng tên (có/không dấu "|", BLV trong ngoặc, "tiêu đề | BLV" không có giờ); BKFC 97: Henry vs Collard → Henry vs Collard, giải BKFC 97

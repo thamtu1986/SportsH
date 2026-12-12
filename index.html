@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.61";
+    const APP_VERSION = "2.3.62";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1354,7 +1354,13 @@
       if (c === 404 || c === 410) {
         return "Link stream không còn (HTTP " + c + ")" + hosts + ": nguồn có thể đã đổi link hoặc dữ liệu SportsH đang cũ. Thử tải lại sau ít phút." + detail + site;
       }
-      if (c === 401 || c === 403) return "Stream bị nguồn chặn khi phát ngoài site gốc (HTTP " + c + ")." + site;
+      if (c === 401 || c === 403) {
+        // Link có token gắn phiên/IP người xem (Wangsu: wsSession / wsBindIP / wsIPSercert): chỉ site nguồn tự cấp được
+        if (log && log.some((x) => x.tokenBound)) {
+          return "Link stream này có token gắn với phiên và IP người xem (wsSession/wsBindIP) nên chỉ phát được trên chính site nguồn — đây là cơ chế của nguồn, không phải lỗi SportsH (HTTP " + c + ")." + site;
+        }
+        return "Stream bị nguồn chặn khi phát ngoài site gốc (HTTP " + c + ")." + site;
+      }
       if (c >= 500) return "Máy chủ stream đang lỗi (HTTP " + c + "). Thử lại sau hoặc chọn BLV khác." + site;
       return "Không tải được stream (lỗi mạng hoặc CORS)." + detail + (site || " Thử BLV khác hoặc app IPTV.");
     }
@@ -3228,7 +3234,8 @@
                 (tried.log = tried.log || []).push({
                   host: new URL(url).hostname, code: Number(code) || 0,
                   what: String(data.details || data.type || ""),
-                  media: data.type === "mediaError", note: String(em).slice(0, 90)
+                  media: data.type === "mediaError", note: String(em).slice(0, 90),
+                  tokenBound: /wsSession=|wsBindIP=|wsIPSercert=|wsSecret=/i.test(url)
                 });
               } catch (_) {}
               // 404/410/5xx/lỗi mạng: thử host CDN anh em của cùng luồng trước khi báo lỗi
