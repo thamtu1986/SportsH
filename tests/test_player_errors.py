@@ -4,11 +4,11 @@ HTML = (Path(__file__).resolve().parent.parent / "index.html").read_text(encodin
 
 
 def test_hls_fail_message_covers_each_cause():
-    assert "function hlsFailMessage(code, origin)" in HTML
+    assert "function hlsFailMessage(code, origin, hostsTried)" in HTML
     assert "c === 404 || c === 410" in HTML and "Link stream không còn" in HTML
     assert "c === 401 || c === 403" in HTML
     assert "c >= 500" in HTML
-    assert "showFail(hlsFailMessage(code, origin), true);" in HTML
+    assert "showFail(hlsFailMessage(code, origin, tried.size), true);" in HTML
     assert "Stream lỗi hoặc bị CDN chặn (403/CORS)" not in HTML
 
 
@@ -30,3 +30,7 @@ def test_chuoichien_origin_uses_current_domain():
 def test_client_billiards_fallback_has_word_boundaries():
     assert r"\bbi[\s-]?a\b(?!\s*[oô]m)|\bbida\b" in HTML
     assert "bi-a|bi a" not in HTML
+
+
+def test_footer_shows_running_version():
+    assert 'f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION)' in HTML

@@ -1258,7 +1258,11 @@
       }
     }
 
-    const APP_VERSION = "2.3.50";
+    const APP_VERSION = "2.3.52";
+    try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
+      const f = document.querySelector(".footer");
+      if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
+    } catch (_) {}
     const MAX_SOON_MATCHES = 100; // giới hạn tab Sắp diễn ra
     /** Cloudflare Worker stream resolver — điền URL sau khi deploy (để trống = tắt) */
     const RESOLVER_BASE = ""; // ví dụ: "https://sportsh-stream-resolver.xxx.workers.dev"
@@ -1334,11 +1338,12 @@
       return null;
     }
     /** Thông báo lỗi HLS nói đúng nguyên nhân theo mã HTTP (404 ≠ 403 ≠ lỗi mạng/CORS). */
-    function hlsFailMessage(code, origin) {
+    function hlsFailMessage(code, origin, hostsTried) {
       const c = Number(code) || 0;
       const site = origin ? " Bấm «Xem trên " + origin.label + "» để xem ổn định." : "";
+      const hosts = hostsTried > 1 ? " (đã thử " + hostsTried + " host CDN)" : "";
       if (c === 404 || c === 410) {
-        return "Link stream không còn (HTTP " + c + "): nguồn có thể đã đổi link hoặc dữ liệu SportsH đang cũ. Thử tải lại sau ít phút." + site;
+        return "Link stream không còn (HTTP " + c + ")" + hosts + ": nguồn có thể đã đổi link hoặc dữ liệu SportsH đang cũ. Thử tải lại sau ít phút." + site;
       }
       if (c === 401 || c === 403) return "Stream bị nguồn chặn khi phát ngoài site gốc (HTTP " + c + ")." + site;
       if (c >= 500) return "Máy chủ stream đang lỗi (HTTP " + c + "). Thử lại sau hoặc chọn BLV khác." + site;
@@ -3124,7 +3129,7 @@
                 playUrl(alt, title, matchCtx, sess, tried);
                 return;
               }
-              showFail(hlsFailMessage(code, origin), true);
+              showFail(hlsFailMessage(code, origin, tried.size), true);
             }
           });
         } else if (isHls && video.canPlayType("application/vnd.apple.mpegurl")) {

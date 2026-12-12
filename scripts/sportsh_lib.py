@@ -264,6 +264,20 @@ def looks_like_league(token: str) -> bool:
     return bool(_LEAGUE_HINT.search(str(token or "")))
 
 
+_VS_SPLIT = re.compile(r"\s+VS\s+|\s+vs\s+")
+# Tiền tố sự kiện kiểu "BKFC 97: Henry" → giải "BKFC 97", đội "Henry"
+_EVENT_PREFIX = re.compile(r"^([^:]{2,40}?\d[^:]{0,20}?):\s*(\S.*)$")
+
+
+def _undouble_title(mid: str) -> Optional[tuple[str, str]]:
+    """Nguồn ghép tiêu đề thành "A vs B VS A vs B": nửa đầu == nửa sau → trả (A, B), ngược lại None."""
+    core = re.sub(r"\([^)]*\)\s*$", "", mid).strip()
+    p = [x.strip() for x in _VS_SPLIT.split(core)]
+    if len(p) == 4 and [x.lower() for x in p[:2]] == [x.lower() for x in p[2:]] and p[0] and p[1]:
+        return p[0], p[1]
+    return None
+
+
 def parse_m3u_entry_name(name: str) -> dict[str, str]:
     home = away = league = blv = time_label = ""
     raw = str(name or "")
@@ -271,8 +285,17 @@ def parse_m3u_entry_name(name: str) -> dict[str, str]:
     if len(parts) >= 2:
         time_label = parts[0]
         mid = parts[1]
+        doubled = _undouble_title(mid)
         vs = re.split(r"\s+VS\s+|\s+vs\s+", mid, maxsplit=1)
-        if len(vs) >= 2:
+        if doubled:
+            home, away = doubled
+            em = _EVENT_PREFIX.match(home)
+            if em:
+                league, home = em.group(1).strip(), em.group(2).strip()
+            lgd = re.search(r"\(([^)]+)\)\s*$", mid)
+            if lgd and not league:
+                league = lgd.group(1)
+        elif len(vs) >= 2:
             home = re.sub(r"\([^)]*\)\s*$", "", vs[0]).strip()
             rest = vs[1]
             lg = re.search(r"\(([^)]+)\)\s*$", rest)
@@ -360,8 +383,10 @@ _LEAGUE_SPORT_RULES: list[tuple[str, re.Pattern]] = [
     ("esports", re.compile(
         r"esports?|e-sports?|dreamleague|\besl\b|\biem\b|blast|\bpgl\b|\bcs2\b|counter[\s-]?strike|"
         r"\bdota\b|valorant|\bvct\b|league of legends|\blck\b|\blpl\b|\blcs\b|\bmsi\b|mobile legends|\bmlbb\b", re.I)),
-    ("mma", re.compile(r"\bufc\b|\bmma\b|one championship", re.I)),
-    ("boxing", re.compile(r"boxing|quyền\s*anh", re.I)),
+    ("mma", re.compile(
+        r"\bufc\b|\bmma\b|one\s*championship|one\s*(?:fight\s*night|friday\s*fights)|\bpfl\b|bellator|\bksw\b|"
+        r"cage\s*warriors|\bglory\b|kick\s*box|muay\s*thai|\bfight\s*night\b", re.I)),
+    ("boxing", re.compile(r"boxing|quyền\s*anh|\bbkfc\b|bare\s*knuckle|\bwbc\b|\bwba\b|\bibf\b|\bwbo\b", re.I)),
     ("other", re.compile(r"\bnfl\b|american\s*football", re.I)),
     ("football", re.compile(
         r"football|soccer|bóng\s*đá|v[\s.-]?league|premier\s*league|la\s*liga|serie\s*a|bundesliga|ligue\s*1|"
@@ -464,6 +489,9 @@ def _detect(league: str, home: str, away: str, name: str) -> tuple[Optional[str]
         return "basketball", "team"
     if _VOLLEY_CLUBS.search(home) or _VOLLEY_CLUBS.search(away):
         return "volleyball", "team"
+    # Nguồn m3u ghi thẻ đấu võ/quyền dạng "Tyson Fury vs. Anthony Joshua": tên "giải" chính là tiêu đề trận (vs. có dấu chấm).
+    if re.search(r"\bvs\.\s", lg):
+        return "other", "event"
     # Dự phòng cuối: quét `name` nhưng đã bỏ tên đội + đoạn BLV — luật môn chỉ dành cho TÊN GIẢI,
     # nếu không "Tennis Borussia", "Bidasoa", "Real Pool" sẽ bị gán nhầm môn.
     nm = _name_without_teams(name, home, away)

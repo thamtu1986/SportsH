@@ -225,3 +225,30 @@ def test_nbl_rule_does_not_hijack_football_clubs():
     assert detect_sport(home="Sydney FC", away="Melbourne City") is None
     assert detect_sport(home="Perth Glory", away="Brisbane Roar") is None
     assert detect_sport(home="Breakers FC", away="Sydney") is None
+
+
+def test_bkfc_doubled_title_split_and_boxing():
+    from sportsh_lib import parse_m3u_entry_name
+    p = parse_m3u_entry_name("08:00 - 12/12 | BKFC 97: Henry vs Collard VS BKFC 97: Henry vs Collard | Cú")
+    assert (p["home"], p["away"], p["league"], p["blv"]) == ("Henry", "Collard", "BKFC 97", "Cú")
+    item = {"home": p["home"], "away": p["away"], "league": p["league"],
+            "name": "08:00 - 12/12 | BKFC 97: Henry vs Collard VS BKFC 97: Henry vs Collard | Cú"}
+    assign_sports([item])
+    assert item["sport_slug"] == "boxing"
+
+
+def test_normal_vs_names_untouched_by_doubled_title_rule():
+    from sportsh_lib import parse_m3u_entry_name
+    p = parse_m3u_entry_name("19:00 - 12/12 | Hà Nội VS Quân Đội (V-League) | Mason")
+    assert (p["home"], p["away"], p["league"]) == ("Hà Nội", "Quân Đội", "V-League")
+    p2 = parse_m3u_entry_name("19:00 - 12/12 | ONE Fight Night 50 VS ONE Fight Night 50 (ONE Fight Night 50) | Điếc")
+    assert p2["home"] == p2["away"] == "ONE Fight Night 50"
+
+
+def test_combat_leagues_and_fight_card_titles_not_football():
+    for lg in ("PFL Lyon: Lapilus vs. McKee", "ONE Friday Fights 182", "BKFC 97", "Bellator 300", "WBC Heavyweight"):
+        slug = detect_sport(league=lg)
+        assert slug in ("mma", "boxing", "other"), (lg, slug)
+    assert detect_sport(league="Tyson Fury vs. Anthony Joshua") == "other"   # tiêu đề trận 1-1, không phải bóng đá
+    assert detect_sport(league="Premier League") == "football"
+    assert detect_sport(league="V-League") in ("football", None)
