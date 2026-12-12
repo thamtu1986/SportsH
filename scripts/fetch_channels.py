@@ -17,6 +17,7 @@ try:
         clean_logos,
         fix_mistranslated_names,
         normalize_sessions,
+        apply_live_flags,
     )
 except ImportError:
     import sys
@@ -36,6 +37,7 @@ except ImportError:
         clean_logos,
         fix_mistranslated_names,
         normalize_sessions,
+        apply_live_flags,
     )
 
 from soop_billiards import build_items, choose_games, infer_tz_hours, map_match_status, schedule_bounds  # noqa: E402
@@ -1077,6 +1079,14 @@ def _enrich_structured(items):
 
 _enrich_structured(streams)
 _enrich_structured(event_links)
+# Giờ Vàng live.json: trạng thái + tỷ số thật (playlist m3u không có). Lỗi → bỏ qua, vẫn còn cờ " LIVE" ở tên BLV.
+try:
+    from giovang_live import GV_LIVE_URL, apply_live as _gv_apply, parse_live as _gv_parse
+    _gv_fx = _gv_parse(get_json(GV_LIVE_URL))
+    print("giovang_live:", len(_gv_fx), _gv_apply(streams, _gv_fx))
+except Exception as e:
+    print("WARN giovang_live", e)
+print("live_flags:", apply_live_flags(streams + event_links))
 print("session_streams:", normalize_sessions(streams + event_links))
 print("names fixed:", fix_mistranslated_names(streams + event_links))
 # Gán môn (sport_slug/sport_basis) chung cho stream + event_link để mượn môn giữa các nguồn

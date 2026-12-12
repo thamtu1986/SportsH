@@ -691,3 +691,51 @@ def slim_match(match):
                 out[flat] = nested[field]
         del out[obj]
     return out
+
+
+# --- Cờ LIVE do nguồn gắn (Giờ Vàng thêm hậu tố " LIVE" vào tên BLV khi trận đang phát) ---
+LIVE_FLAG_SOURCES = ("giovang",)
+LIVE_FLAG_GRACE_MIN = 30
+_LIVE_SUFFIX = re.compile(r"\s*\bLIVE\s*$")
+
+
+def apply_live_flags(items, now=None, grace_min: int = LIVE_FLAG_GRACE_MIN, sources=LIVE_FLAG_SOURCES) -> dict:
+    """Biến hậu tố " LIVE" ở tên BLV thành trạng thái thật.
+
+    - Có " LIVE": live_flag=True, match_status/status="live", bỏ hậu tố khỏi tên BLV.
+    - Không có, đã qua giờ bắt đầu > grace_min và nguồn chưa báo live/finished: live_flag=False
+      (client không suy "đang live" từ giờ nữa, tránh trận chưa phát / link chết bị hiện LIVE).
+    - Không có và chưa tới giờ: giữ nguyên (client tự xử lý).
+    """
+    now = now or datetime.now(timezone.utc)
+    stats = {"live": 0, "not_live": 0}
+    for it in items:
+        if (it.get("source") or "") not in sources:
+            continue
+        blv = it.get("blv") or ""
+        if _LIVE_SUFFIX.search(blv) and blv != "LIVE":
+            it["blv"] = _LIVE_SUFFIX.sub("", blv).strip()
+            it["live_flag"] = True
+            it["match_status"] = "live"
+            it["status"] = "live"
+            stats["live"] += 1
+            continue
+        if blv == "LIVE":
+            it["blv"] = ""
+            it["live_flag"] = True
+            it["match_status"] = "live"
+            it["status"] = "live"
+            stats["live"] += 1
+            continue
+        st = str(it.get("match_status") or "").lower()
+        if st in ("live", "finished", "ft"):
+            continue
+        t = it.get("start_time")
+        try:
+            t0 = datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) if t else None
+        except ValueError:
+            t0 = None
+        if t0 and (now - t0).total_seconds() / 60 > grace_min:
+            it["live_flag"] = False
+            stats["not_live"] += 1
+    return stats

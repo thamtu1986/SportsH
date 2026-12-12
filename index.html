@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.53";
+    const APP_VERSION = "2.3.55";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1704,6 +1704,9 @@
       const sp = typeof sportSlug === "function" ? sportSlug(m) : (m.sport_slug || "");
       return LONG_EVENT_SPORTS.has(sp);
     }
+    // Nguồn (Giờ Vàng) tự báo trận đang phát → tin cờ này, không suy từ giờ bắt đầu (boxing/MMA/hockey kéo dài hơn khung mềm)
+    const LIVE_FLAG_MAX_MIN = 720;
+    const LIVE_FLAG_STALE_MIN = 360;
     function softLiveMaxMin(m) {
       if (isLongEvent(m)) return LONG_EVENT_MIN;
       const sp = typeof sportSlug === "function" ? sportSlug(m) : "football";
@@ -1795,6 +1798,9 @@
           }
         } catch (_) {}
       }
+
+      if (m._liveFlag === true) return (diffMin != null && diffMin > LIVE_FLAG_MAX_MIN) ? "done" : "live";
+      if (m._liveFlag === false) return (diffMin != null && diffMin > LIVE_FLAG_STALE_MIN) ? "done" : "soon";
 
       // Trận còn cách > 15 phút mới bắt đầu thì không xếp vào LIVE kể cả khi nguồn gắn cờ sớm
       if (hasApiLive && diffMin != null && diffMin < -15) {
@@ -2152,6 +2158,9 @@
           statusDetail = "cancelled";
         }
       }
+      const liveFlag = ch.live_flag === true ? true : (ch.live_flag === false ? false : null);
+      if (liveFlag === true) status = "live";
+      else if (liveFlag === false && status === "live") status = "scheduled";
       if (ch.start_time && !startIso) startIso = ch.start_time;
 
       const streamUrl = validateStreamUrl(ch.url) ? ch.url : "";
@@ -2175,6 +2184,7 @@
         commentators: blv ? [{ name: blv, stream_url: streamUrl }] : (srcLabel ? [{ name: srcLabel, stream_url: streamUrl }] : []),
         views_count: 0,
         start_time: startIso,
+        _liveFlag: liveFlag,
         _session: !!ch.is_session,
         _sessionLabel: ch.session_label || "",
         _statusDetail: statusDetail || undefined,
@@ -2218,6 +2228,7 @@
         };
         allMatches = capSoonList(liveSoon.concat(ext).concat(done));
         applySoopOverlay(allMatches);
+        applyGvOverlay(allMatches, gvOverlay, Date.now());
 
         const snapIso = (meta && meta.snapshotAt) || lastSnapshotAt;
         const apiIso = (meta && meta.apiAt) || lastApiAt;
@@ -2271,6 +2282,8 @@
             const t0 = m.start_time ? Date.parse(m.start_time) : NaN;
             if (!Number.isFinite(t0)) return st === "live";
             const diffH = (nowMs - t0) / 3600000;
+            if (m._liveFlag === true && st === "live") return diffH >= -3 && diffH <= 12;
+            if (m._liveFlag === false && st === "scheduled") return diffH >= -36 && diffH <= 6;
             if (st === "finished") return diffH <= 6;
             if (st === "live") return diffH >= -0.25 && diffH <= (isLongEvent(m) ? 9 : 5);
             if (st === "scheduled") return diffH >= -36 && diffH <= 0.5;
@@ -3564,8 +3577,106 @@
       window.addEventListener("online", kick);
     }
 
+    // ---- Giờ Vàng: live.json (CORS mở) → trạng thái LIVE + tỷ số thật, chạy giữa hai lần workflow ----
+    const GV_LIVE_URL = "https://live-api.keonhacaitp.one/storage/livestream/live.json";
+    const GV_POLL_MS = 30000;
+    const GV_MATCH_TOL_MS = 15 * 60000;
+    const GV_OVERLAY_TTL = 10 * 60 * 1000;
+    let gvOverlay = { ts: 0, items: [] };
+    let gvPollTimer = null, gvPollFails = 0, gvPollBusy = false;
+
+    function gvBuildOverlay(j, ts) {
+      const rows = j && Array.isArray(j.response) ? j.response : [];
+      const items = [];
+      for (const r of rows) {
+        const t = r && r.teams || {};
+        const homeN = normTeamKey(t.home && t.home.name), awayN = normTeamKey(t.away && t.away.name);
+        const t0 = Number(r && r.time_start) * 1000;
+        if (!homeN || !awayN || !Number.isFinite(t0)) continue;
+        const live = r.is_live === true || String(r.status_code || "").toUpperCase() === "LIVE";
+        if (!live) continue;
+        const ft = r.score && r.score.fulltime || {};
+        const hs = Number(ft.home), as = Number(ft.away);
+        items.push({ homeN, awayN, t0, hs: Number.isFinite(hs) ? hs : null, as: Number.isFinite(as) ? as : null });
+      }
+      return { ts, items };
+    }
+
+    function gvNameMatch(a, b) {
+      if (!a || !b) return false;
+      return a === b || (a.length >= 3 && b.includes(a)) || (b.length >= 3 && a.includes(b));
+    }
+
+    // Trả về true nếu có thẻ thay đổi. Tỷ số chỉ tăng (max), trạng thái chỉ được nâng lên LIVE.
+    function applyGvOverlay(list, ov, nowMs) {
+      ov = ov || gvOverlay;
+      if (!ov.items.length || nowMs - ov.ts > GV_OVERLAY_TTL) return false;
+      let changed = false;
+      for (const m of list) {
+        if (m._source === "soop_bida") continue;
+        const t0 = Date.parse(m.start_time || "");
+        if (!Number.isFinite(t0)) continue;
+        const hk = normTeamKey(m.home_team_name), ak = normTeamKey(m.away_team_name);
+        for (const f of ov.items) {
+          if (Math.abs(f.t0 - t0) > GV_MATCH_TOL_MS) continue;
+          const same = gvNameMatch(hk, f.homeN) && gvNameMatch(ak, f.awayN);
+          const swap = gvNameMatch(hk, f.awayN) && gvNameMatch(ak, f.homeN);
+          if (!same && !swap) continue;
+          if (m._liveFlag !== true) { m._liveFlag = true; changed = true; }
+          if (!m._statusDetail && m.status !== "live") { m.status = "live"; changed = true; }
+          const hs = same ? f.hs : f.as, as = same ? f.as : f.hs;
+          if (hs != null && as != null) {
+            const nh = Math.max(Number(m.home_score) || 0, hs), na = Math.max(Number(m.away_score) || 0, as);
+            if (m.home_score !== nh || m.away_score !== na) { m.home_score = nh; m.away_score = na; changed = true; }
+          }
+          break;
+        }
+      }
+      return changed;
+    }
+
+    async function pollGvLive() {
+      if (gvPollBusy) return false;
+      // Chỉ hỏi khi có thẻ Giờ Vàng đang/ sắp live trong danh sách
+      if (!allMatches.some((m) => m._source === "giovang" || (m.commentators || []).some((c) => /giờ vàng/i.test(c.name || "")))) return false;
+      gvPollBusy = true;
+      const ctl = new AbortController();
+      const to = setTimeout(() => ctl.abort(), 12000);
+      try {
+        const r = await fetch(GV_LIVE_URL + "?t=" + Math.floor(Date.now() / 1000), { signal: ctl.signal, cache: "no-store" });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        gvOverlay = gvBuildOverlay(await r.json(), Date.now());
+        gvPollFails = 0;
+        if (applyGvOverlay(allMatches, gvOverlay, Date.now())) { updateCounts(); render(); }
+        return false;
+      } catch (_) {
+        gvPollFails++;
+        return true;
+      } finally { clearTimeout(to); gvPollBusy = false; }
+    }
+
+    function startGvPoll() {
+      if (gvPollTimer) clearTimeout(gvPollTimer);
+      const schedule = () => {
+        gvPollTimer = setTimeout(tick, Math.min(GV_POLL_MS * Math.pow(2, Math.min(gvPollFails, 4)), 5 * 60000));
+      };
+      const tick = async () => {
+        if (document.visibilityState === "visible") { try { await pollGvLive(); } catch (_) {} }
+        schedule();
+      };
+      const kick = () => {
+        if (document.visibilityState !== "visible") return;
+        if (gvPollTimer) clearTimeout(gvPollTimer);
+        tick();
+      };
+      gvPollTimer = setTimeout(tick, 4000);
+      document.addEventListener("visibilitychange", kick);
+      window.addEventListener("online", kick);
+    }
+
     function startAutoRefresh() {
       startSoopPoll();
+      startGvPoll();
       if (refreshTimer) clearTimeout(refreshTimer);
       const tick = async () => {
         if (typeof document !== "undefined" && document.visibilityState === "hidden") {

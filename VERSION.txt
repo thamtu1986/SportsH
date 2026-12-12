@@ -1,3 +1,7 @@
+SportsH v2.3.55
+- Giờ Vàng: đọc live.json chính thức (live-api.keonhacaitp.one/storage/livestream/live.json) → trạng thái LIVE + tỷ số thật cho luồng Giờ Vàng (pipeline: scripts/giovang_live.py; trình duyệt: poll 30s, tỷ số chỉ tăng). Hết kẹt tỷ số cũ lấy từ Cola (28-21 khi thật là 62-50)
+SportsH v2.3.54
+- Giờ Vàng: dùng hậu tố " LIVE" ở tên BLV làm cờ trận đang phát (live_flag). Trận boxing/MMA/hockey dài hơn khung 150 phút hay được báo sớm >15 phút không còn bị đẩy sang "đã kết thúc"/"sắp diễn ra"; trận quá giờ >30 phút mà nguồn không báo LIVE (vd. BKFC 97 link 404) không còn bị hiện LIVE theo giờ; bỏ chữ "LIVE" thừa khỏi tên BLV
 SportsH v2.3.53
 - Trình phát: sửa lỗi báo "Link stream không còn (HTTP 404) (đã thử 2 host CDN)" đè lên luồng đang phát bình thường sau khi chuyển host CDN — sự kiện lỗi muộn của instance HLS cũ giờ bị bỏ qua (kiểm tra hls === instance của chính nó)
 SportsH v2.3.52
