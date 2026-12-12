@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.52";
+    const APP_VERSION = "2.3.53";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -3099,24 +3099,27 @@
       const tryPlay = () => {
         if (!isCurrentSession()) return;
         if (isHls && window.Hls && Hls.isSupported()) {
-          hls = new Hls({
+          // Mỗi lần phát có instance riêng: sự kiện muộn của instance đã bị thay (vd. sau khi chuyển host CDN)
+          // không được đè lỗi lên luồng đang phát bình thường.
+          const inst = new Hls({
             enableWorker: true,
             lowLatencyMode: true,
             fragLoadingMaxRetry: 2,
             manifestLoadingMaxRetry: 2,
             levelLoadingMaxRetry: 2
           });
-          hls.loadSource(url);
-          hls.attachMedia(video);
-          hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            if (!isCurrentSession()) return;
+          hls = inst;
+          inst.loadSource(url);
+          inst.attachMedia(video);
+          inst.on(Hls.Events.MANIFEST_PARSED, () => {
+            if (hls !== inst || !isCurrentSession()) return;
             if (playLoadTimer) { clearTimeout(playLoadTimer); playLoadTimer = null; }
             video.play().catch(() => {});
             recordHealth(url, true);
             logRuntime("play_ok", title);
           });
-          hls.on(Hls.Events.ERROR, (_, data) => {
-            if (!isCurrentSession()) return;
+          inst.on(Hls.Events.ERROR, (_, data) => {
+            if (hls !== inst || !isCurrentSession()) return;
             if (!data) return;
             if (data.fatal) {
               const code = (data.response && data.response.code) || "";

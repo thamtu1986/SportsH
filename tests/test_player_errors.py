@@ -34,3 +34,9 @@ def test_client_billiards_fallback_has_word_boundaries():
 
 def test_footer_shows_running_version():
     assert 'f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION)' in HTML
+
+
+def test_stale_hls_events_are_ignored_after_host_failover():
+    assert "const inst = new Hls({" in HTML
+    assert "inst.on(Hls.Events.ERROR, (_, data) => {" in HTML
+    assert HTML.count("if (hls !== inst || !isCurrentSession()) return;") == 2

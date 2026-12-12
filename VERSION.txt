@@ -1,3 +1,5 @@
+SportsH v2.3.53
+- Trình phát: sửa lỗi báo "Link stream không còn (HTTP 404) (đã thử 2 host CDN)" đè lên luồng đang phát bình thường sau khi chuyển host CDN — sự kiện lỗi muộn của instance HLS cũ giờ bị bỏ qua (kiểm tra hls === instance của chính nó)
 SportsH v2.3.52
 - Chân trang hiện số phiên bản đang chạy (SportsH v2.3.52) để phát hiện máy/trình duyệt dùng bản cũ
 - Thông báo lỗi 404 ghi rõ đã thử bao nhiêu host CDN ("đã thử 2 host CDN") để biết cơ chế thử host khác có chạy không
