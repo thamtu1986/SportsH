@@ -372,7 +372,7 @@ _SPORT_EMOJI_RE = re.compile("(" + "|".join(re.escape(e) for e in SPORT_EMOJI) +
 _LEAGUE_SPORT_RULES: list[tuple[str, re.Pattern]] = [
     ("basketball", re.compile(
         r"\bnba\b|\bwnba\b|\bnbl1?\b|\bncaa\b|\bcba\b|\bkbl\b|\bpba\b|\bfiba\b|\bb[.\s-]?league\b|basketball|baloncesto|basquet|euroleague|eurocup|bóng\s*rổ", re.I)),
-    ("volleyball", re.compile(r"volley|\bvnl\b|\bsv[.\s-]?league\b|sultanlar|bóng\s*chuyền|\bchuyền\b", re.I)),
+    ("volleyball", re.compile(r"volley|\bvnl\b|\bsv[.\s-]?league\b|sultanlar|superlega|plusliga|\blega\s*volley|bóng\s*chuyền|\bchuyền\b", re.I)),
     ("hockey", re.compile(r"\bnhl\b|\bkhl\b|hockey|khúc\s*côn", re.I)),
     ("tennis", re.compile(r"\batp\b|\bwta\b|tennis|quần\s*vợt|grand\s*slam|wimbledon", re.I)),
     ("badminton", re.compile(r"badminton|cầu\s*lông|\bbwf\b", re.I)),
@@ -386,7 +386,11 @@ _LEAGUE_SPORT_RULES: list[tuple[str, re.Pattern]] = [
     ("mma", re.compile(
         r"\bufc\b|\bmma\b|one\s*championship|one\s*(?:fight\s*night|friday\s*fights)|\bpfl\b|bellator|\bksw\b|"
         r"cage\s*warriors|\bglory\b|kick\s*box|muay\s*thai|\bfight\s*night\b", re.I)),
-    ("boxing", re.compile(r"boxing|quyền\s*anh|\bbkfc\b|bare\s*knuckle|\bwbc\b|\bwba\b|\bibf\b|\bwbo\b", re.I)),
+    ("boxing", re.compile(
+        r"boxing|quyền\s*anh|\bbkfc\b|bare\s*knuckle|\bwbc\b|\bwba\b|\bibf\b|\bwbo\b|"
+        r"\b(?:heavy|cruiser|light[\s-]?heavy|super[\s-]?middle|middle|welter|light|feather|bantam|fly)[\s-]?weight\b", re.I)),
+    # đua xe: chưa có môn riêng ở client → "Khác" (trước đây rơi xuống mặc định bóng đá)
+    ("other", re.compile(r"\bf1\b|formula\s*(?:1|one|e)\b|motogp|nascar|indycar|\bfia\b|rally", re.I)),
     ("other", re.compile(r"\bnfl\b|american\s*football", re.I)),
     ("football", re.compile(
         r"football|soccer|bóng\s*đá|v[\s.-]?league|premier\s*league|la\s*liga|serie\s*a|bundesliga|ligue\s*1|"
@@ -458,6 +462,15 @@ _BASKETBALL_CLUBS = re.compile(
     r"south\s*east\s*melbourne\s*phoenix|\bse\s*melbourne\s*phoenix\b",
     re.I,
 )
+
+
+# `type` trong live.json của Giờ Vàng → slug (chỉ những loại chắc chắn; "rugby" ở đó thực ra chứa NHL nên bỏ qua)
+GV_TYPE_SPORT: dict[str, str] = {
+    "vothuat": "boxing",
+    "bongban": "tabletennis",
+    "caulong": "badminton",
+    "basketball": "basketball",
+}
 
 
 def _name_without_teams(name: str, home: str, away: str) -> str:
@@ -547,6 +560,9 @@ def assign_sports(items: list[dict], max_hours: float = 36.0) -> dict[str, int]:
             stats["direct"] += 1
             continue
         slug, basis = _detect(it.get("league", ""), it.get("home", ""), it.get("away", ""), it.get("name", ""))
+        if not slug and it.get("gv_type") in GV_TYPE_SPORT:
+            # Giờ Vàng live.json tự khai loại môn (vd. "vothuat" cho thẻ đấu Fury–Joshua không có từ khoá nào trong tên giải)
+            slug, basis = GV_TYPE_SPORT[it["gv_type"]], "source_type"
         for k in ("home", "away"):
             if it.get(k):
                 it[k] = strip_sport_emoji(it[k])

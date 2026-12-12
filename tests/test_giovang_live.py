@@ -107,3 +107,26 @@ def test_client_overlay_updates_score_status_and_never_goes_backwards():
 def test_client_poll_wired():
     assert "startGvPoll();" in HTML and "applyGvOverlay(allMatches, gvOverlay, Date.now());" in HTML
     assert 'document.visibilityState === "visible"' in HTML
+
+
+def test_gv_type_assigns_sport_when_league_has_no_keyword():
+    from sportsh_lib import assign_sports
+    it = stream("Tyson Fury", "Anthony Joshua", "2026-12-11T21:00:00Z", league="Battle of Britain", name="04:00 - 12/12 | Tyson Fury VS Anthony Joshua (Battle of Britain) | Riko + Cầy LIVE")
+    apply_live([it], parse_live(SAMPLE))
+    assert it["gv_type"] == "vothuat"
+    assign_sports([it])
+    assert it["sport_slug"] == "boxing" and it["sport_basis"] == "source_type"
+
+
+def test_league_rules_for_weight_class_superlega_and_motorsport():
+    from sportsh_lib import detect_sport
+    assert detect_sport(league="Unified World Light Heavyweight Championship") == "boxing"
+    assert detect_sport(league="Italy SuperLega") == "volleyball"
+    assert detect_sport(league="Fia Awards 2026") == "other"
+    assert detect_sport(league="Hạng Nhất Việt Nam") is None
+    assert detect_sport(league="Ngoại hạng Anh", home="Lightweight FC") is None  # tên đội không kích hoạt luật giải
+
+
+def test_player_failure_message_lists_each_cdn_host():
+    assert "tried.log" in HTML and "hlsFailMessage(code, origin, tried.size, tried.log)" in HTML
+    assert "lỗi mạng/CORS" in HTML

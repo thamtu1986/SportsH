@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.55";
+    const APP_VERSION = "2.3.56";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1338,16 +1338,20 @@
       return null;
     }
     /** Thông báo lỗi HLS nói đúng nguyên nhân theo mã HTTP (404 ≠ 403 ≠ lỗi mạng/CORS). */
-    function hlsFailMessage(code, origin, hostsTried) {
+    function hlsFailMessage(code, origin, hostsTried, log) {
       const c = Number(code) || 0;
       const site = origin ? " Bấm «Xem trên " + origin.label + "» để xem ổn định." : "";
       const hosts = hostsTried > 1 ? " (đã thử " + hostsTried + " host CDN)" : "";
+      // Nêu lý do từng host (host đầu thường là host thật; host anh em hay chỉ trả 404 vì luồng không nằm ở đó)
+      const detail = (log && log.length > 1)
+        ? " [" + log.map((x) => x.host.split(".")[0] + ": " + (x.code ? "HTTP " + x.code : "lỗi mạng/CORS") + (x.what ? " " + x.what : "")).join(" → ") + "]"
+        : "";
       if (c === 404 || c === 410) {
-        return "Link stream không còn (HTTP " + c + ")" + hosts + ": nguồn có thể đã đổi link hoặc dữ liệu SportsH đang cũ. Thử tải lại sau ít phút." + site;
+        return "Link stream không còn (HTTP " + c + ")" + hosts + ": nguồn có thể đã đổi link hoặc dữ liệu SportsH đang cũ. Thử tải lại sau ít phút." + detail + site;
       }
       if (c === 401 || c === 403) return "Stream bị nguồn chặn khi phát ngoài site gốc (HTTP " + c + ")." + site;
       if (c >= 500) return "Máy chủ stream đang lỗi (HTTP " + c + "). Thử lại sau hoặc chọn BLV khác." + site;
-      return "Không tải được stream (lỗi mạng hoặc CORS)." + (site || " Thử BLV khác hoặc app IPTV.");
+      return "Không tải được stream (lỗi mạng hoặc CORS)." + detail + (site || " Thử BLV khác hoặc app IPTV.");
     }
     /** Host CDN thường chặn phát ngoài domain gốc */
     function streamLikelyNeedsSite(url) {
@@ -3137,6 +3141,9 @@
             if (data.fatal) {
               const code = (data.response && data.response.code) || "";
               logRuntime("hls_fatal", code || data.type);
+              try {
+                (tried.log = tried.log || []).push({ host: new URL(url).hostname, code: Number(code) || 0, what: String(data.details || data.type || "") });
+              } catch (_) {}
               // 404/410/5xx/lỗi mạng: thử host CDN anh em của cùng luồng trước khi báo lỗi
               const retriable = !code || code === 404 || code === 410 || code >= 500;
               const alt = retriable ? nextCdnHost(url, tried) : "";
@@ -3145,7 +3152,7 @@
                 playUrl(alt, title, matchCtx, sess, tried);
                 return;
               }
-              showFail(hlsFailMessage(code, origin, tried.size), true);
+              showFail(hlsFailMessage(code, origin, tried.size, tried.log), true);
             }
           });
         } else if (isHls && video.canPlayType("application/vnd.apple.mpegurl")) {

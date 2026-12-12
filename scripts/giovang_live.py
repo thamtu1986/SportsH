@@ -45,6 +45,7 @@ def parse_live(data) -> list[dict]:
         ft = (r.get("score") or {}).get("fulltime") or {}
         out.append({
             "id": str(r.get("id") or r.get("fi") or ""),
+            "type": str(r.get("type") or ""),
             "home": home,
             "away": away,
             "start": ts,
@@ -83,6 +84,8 @@ def apply_live(items, fixtures, source: str = "giovang", tol_min: int = MATCH_TO
                 continue
             it["live_flag"] = True
             it["match_status"] = it["status"] = "live"
+            if f["type"]:
+                it["gv_type"] = f["type"]
             hs, aws = (f["hs"], f["as"]) if same else (f["as"], f["hs"])
             if hs is not None and aws is not None:
                 it["home_score"], it["away_score"] = hs, aws

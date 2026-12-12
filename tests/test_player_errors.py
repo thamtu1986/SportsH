@@ -4,11 +4,11 @@ HTML = (Path(__file__).resolve().parent.parent / "index.html").read_text(encodin
 
 
 def test_hls_fail_message_covers_each_cause():
-    assert "function hlsFailMessage(code, origin, hostsTried)" in HTML
+    assert "function hlsFailMessage(code, origin, hostsTried, log)" in HTML
     assert "c === 404 || c === 410" in HTML and "Link stream không còn" in HTML
     assert "c === 401 || c === 403" in HTML
     assert "c >= 500" in HTML
-    assert "showFail(hlsFailMessage(code, origin, tried.size), true);" in HTML
+    assert "showFail(hlsFailMessage(code, origin, tried.size, tried.log), true);" in HTML
     assert "Stream lỗi hoặc bị CDN chặn (403/CORS)" not in HTML
 
 

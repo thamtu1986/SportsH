@@ -1,3 +1,6 @@
+SportsH v2.3.56
+- Nhận diện môn: Giờ Vàng live.json khai `type` (vothuat/bongban/caulong/basketball) → dùng khi tên giải không có từ khoá (Tyson Fury vs Joshua = Quyền Anh, không còn mặc định bóng đá); thêm luật hạng cân (Heavyweight…) → Quyền Anh, SuperLega/PlusLiga → Bóng chuyền, F1/MotoGP/NASCAR → Khác
+- Trình phát: thông báo lỗi liệt kê lý do từng host CDN ("pzhgifbkllliv: HTTP 403 → tntlrahk96liv: HTTP 404") để biết host thật lỗi gì
 SportsH v2.3.55
 - Giờ Vàng: đọc live.json chính thức (live-api.keonhacaitp.one/storage/livestream/live.json) → trạng thái LIVE + tỷ số thật cho luồng Giờ Vàng (pipeline: scripts/giovang_live.py; trình duyệt: poll 30s, tỷ số chỉ tăng). Hết kẹt tỷ số cũ lấy từ Cola (28-21 khi thật là 62-50)
 SportsH v2.3.54
