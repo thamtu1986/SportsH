@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.58";
+    const APP_VERSION = "2.3.60";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1346,10 +1346,10 @@
       const detail = (log && log.length >= 1)
         ? " [" + log.map((x) => x.host.split(".")[0] + ": " + (x.code ? "HTTP " + x.code : "lỗi mạng/CORS") + (x.what ? " " + x.what : "")).join(" → ") + "]"
         : "";
-      // Lỗi ghép dữ liệu video (không phải mạng/CORS): thường do tiện ích chặn quảng cáo thay đoạn video bằng file giả
+      // Lỗi ghép dữ liệu video (không phải mạng/CORS): hay là lỗi tạm thời khi vào giữa luồng live
       const last = log && log.length ? log[log.length - 1] : null;
       if (!c && last && /^(bufferAppendError|bufferAddCodecError|fragParsingError|bufferStalledError)$/.test(last.what)) {
-        return "Trình duyệt không ghép được dữ liệu video (" + last.what + "). Thường do tiện ích chặn quảng cáo (uBlock/AdBlock…) chặn hoặc thay thế đoạn video — thử tắt tiện ích cho trang này." + detail + site;
+        return "Trình duyệt không ghép được dữ liệu video (" + last.what + "). Thường là lỗi tạm thời khi vào giữa luồng trực tiếp — bấm «Quay lại» rồi mở lại trận; nếu lặp lại, thử tắt tiện ích chặn quảng cáo cho trang này." + detail + site;
       }
       if (c === 404 || c === 410) {
         return "Link stream không còn (HTTP " + c + ")" + hosts + ": nguồn có thể đã đổi link hoặc dữ liệu SportsH đang cũ. Thử tải lại sau ít phút." + detail + site;
@@ -1375,21 +1375,59 @@
 
     /** scores.json từ workflow (API-Football) — merge tỷ số thật */
     let scoreOverlay = [];
+    // Chuẩn hoá tên đội có nhớ đệm: trước đây findScoreOverlay chuẩn hoá lại tên của MỌI mục scores.json cho MỌI trận
+    // (O(trận × mục) lần NFD + regex) → treo luồng chính hàng trăm ms (vài giây trên điện thoại).
+    const _normMemo = new Map();
     function normScoreKey(s) {
-      return String(s || "")
-        .toLowerCase()
-        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, " ")
-        .trim();
+      const k = String(s || "");
+      let v = _normMemo.get(k);
+      if (v === undefined) {
+        v = k.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+        if (_normMemo.size > 20000) _normMemo.clear();
+        _normMemo.set(k, v);
+      }
+      return v;
     }
     /** Khóa nới lỏng: mở viết tắt, bỏ FC/SC và chữ lót 1 ký tự. Giữ W, B, U19, II, Res (đội khác nhau) */
     const TEAM_ABBR = { dep: "deportivo", atl: "atletico", utd: "united" };
     const TEAM_NOISE = new Set(["fc", "sc", "cf", "afc"]);
+    const _looseMemo = new Map();
     function looseTeamKey(s) {
-      return normScoreKey(s).split(" ")
-        .map((w) => TEAM_ABBR[w] || w)
-        .filter((w) => !TEAM_NOISE.has(w) && (w.length > 1 || w === "w" || w === "b" || /\d/.test(w)))
-        .join(" ");
+      const k = String(s || "");
+      let v = _looseMemo.get(k);
+      if (v === undefined) {
+        v = normScoreKey(k).split(" ")
+          .map((w) => TEAM_ABBR[w] || w)
+          .filter((w) => !TEAM_NOISE.has(w) && (w.length > 1 || w === "w" || w === "b" || /\d/.test(w)))
+          .join(" ");
+        if (_looseMemo.size > 20000) _looseMemo.clear();
+        _looseMemo.set(k, v);
+      }
+      return v;
+    }
+    // Chỉ mục scores.json theo cặp đội (chính xác / nới lỏng) — dựng một lần cho mỗi lần tải scores.json
+    let scoreIndex = null, scoreIndexSrc = null;
+    function getScoreIndex() {
+      if (scoreIndex && scoreIndexSrc === scoreOverlay) return scoreIndex;
+      const byPair = new Map(), byLoose = new Map();
+      const add = (map, key, e) => { const a = map.get(key); if (a) a.push(e); else map.set(key, [e]); };
+      for (const it of scoreOverlay) {
+        const ih = normScoreKey(it.home), ia = normScoreKey(it.away);
+        if (!ih || !ia) continue;
+        const e = {
+          it, ih, ia,
+          kh: looseTeamKey(ih), ka: looseTeamKey(ia),
+          hasDate: !!it.date,
+          d1: it.date ? Date.parse(String(it.date).slice(0, 10) + "T12:00:00Z") : NaN,
+          leagueS: normScoreKey(it.league || "")
+        };
+        e.tokens = new Set(e.leagueS.split(" ").filter((w) => w.length > 2));
+        add(byPair, ih + "|" + ia, e);
+        if (e.kh && e.ka) add(byLoose, e.kh + "|" + e.ka, e);
+      }
+      scoreIndex = { byPair, byLoose };
+      scoreIndexSrc = scoreOverlay;
+      return scoreIndex;
     }
     function findScoreOverlay(m) {
       if (!scoreOverlay.length) return null;
@@ -1404,40 +1442,37 @@
         if (iso) matchTs = Date.parse(iso);
       } catch (_) {}
       const leagueM = normScoreKey(m.tournament_name || m.league || "");
+      const lh = looseTeamKey(h), la = looseTeamKey(a);
+      const idx = getScoreIndex();
+      const tm = leagueM ? new Set(leagueM.split(" ").filter((w) => w.length > 2)) : null;
+      const passes = (e) => {
+        if (Number.isFinite(matchTs) && e.hasDate) {
+          if (!Number.isFinite(e.d1) || Math.abs(matchTs - e.d1) > 36 * 3600e3) return false;
+        } else if (Number.isFinite(matchTs) && !e.hasDate) {
+          return false;
+        }
+        if ((leagueM && !e.leagueS) || (!leagueM && e.leagueS)) return false;
+        if (leagueM && e.leagueS) {
+          let overlap = false;
+          for (const w of tm) if (e.tokens.has(w)) { overlap = true; break; }
+          if (!overlap) return false;
+        }
+        return true;
+      };
       const candidates = [];
       const loose = [];
-      const lh = looseTeamKey(h), la = looseTeamKey(a);
-      for (const it of scoreOverlay) {
-        const ih = normScoreKey(it.home);
-        const ia = normScoreKey(it.away);
-        if (!ih || !ia) continue;
-        const direct = ih === h && ia === a;
-        const swapped = ih === a && ia === h;
-        let looseSwapped = false;
-        if (!direct && !swapped) {
-          const kh = looseTeamKey(ih), ka = looseTeamKey(ia);
-          const d = !!lh && !!la && kh === lh && ka === la;
-          looseSwapped = !!lh && !!la && kh === la && ka === lh;
-          if (!d && !looseSwapped) continue;
-          if (!Number.isFinite(matchTs) || !leagueM) continue;
+      const seen = new Set();
+      for (const e of (idx.byPair.get(h + "|" + a) || []).concat(idx.byPair.get(a + "|" + h) || [])) {
+        if (seen.has(e)) continue;
+        seen.add(e);
+        if (passes(e)) candidates.push({ item: e.it, swapped: e.ih === a && e.ia === h });
+      }
+      if (lh && la && Number.isFinite(matchTs) && leagueM) {
+        for (const e of (idx.byLoose.get(lh + "|" + la) || []).concat(idx.byLoose.get(la + "|" + lh) || [])) {
+          if (seen.has(e)) continue;
+          seen.add(e);
+          if (passes(e)) loose.push({ item: e.it, swapped: e.kh === la && e.ka === lh });
         }
-        if (Number.isFinite(matchTs) && it.date) {
-          const d1 = Date.parse(String(it.date).slice(0, 10) + "T12:00:00Z");
-          if (!Number.isFinite(d1) || Math.abs(matchTs - d1) > 36 * 3600e3) continue;
-        } else if (Number.isFinite(matchTs) && !it.date) {
-          continue;
-        }
-        const leagueS = normScoreKey(it.league || "");
-        if ((leagueM && !leagueS) || (!leagueM && leagueS)) continue;
-        if (leagueM && leagueS) {
-          const tm = new Set(leagueM.split(" ").filter((w) => w.length > 2));
-          const ts = new Set(leagueS.split(" ").filter((w) => w.length > 2));
-          let overlap = false;
-          for (const w of tm) if (ts.has(w)) { overlap = true; break; }
-          if (!overlap) continue;
-        }
-        if (direct || swapped) candidates.push({ item: it, swapped: !!swapped });
-        else loose.push({ item: it, swapped: looseSwapped });
       }
       const pool = candidates.length ? candidates : loose;
       if (pool.length !== 1) return null;
@@ -2315,6 +2350,12 @@
           try {
             let url = API;
             let safetyLoop = 0;
+            const okNext = (nxt) => {
+              try {
+                const parsed = new URL(nxt);
+                return parsed.protocol === "https:" && ["xoiche.live", "www.xoiche.live"].includes(parsed.hostname);
+              } catch (_) { return false; }
+            };
             while (url && safetyLoop < 8) {
               const data = await fetchJson(url);
               let more = [];
@@ -2323,21 +2364,35 @@
               if (more.length) {
                 results = results.concat(more.map((m) => ({ ...m, _source: "xoiche" })));
                 usedApi = true;
-                if (safetyLoop === 0) {
+                // Đã có snapshot hiển thị → không vẽ lại bằng riêng trang 1 (ít trận hơn, chớp danh sách + tính lại tỷ số vô ích)
+                if (safetyLoop === 0 && !allMatches.length) {
                   state.style.display = "none";
                   applyList(results, extra, "api", { apiAt: new Date().toISOString() });
                 }
               }
               if (data && data.next) {
                 const nxt = data.next.startsWith("http") ? data.next : (BASE + data.next);
-                try {
-                  const parsed = new URL(nxt);
-                  if (
-                    parsed.protocol !== "https:" ||
-                    !["xoiche.live", "www.xoiche.live"].includes(parsed.hostname)
-                  ) break;
-                  url = nxt;
-                } catch (_) { break; }
+                if (!okNext(nxt)) break;
+                // Biết tổng số trang (DRF: count + page_size) → tải các trang còn lại SONG SONG thay vì nối đuôi 7 lần
+                if (safetyLoop === 0 && typeof data.count === "number" && more.length > 0) {
+                  const total = Math.min(8, Math.ceil(data.count / more.length));
+                  if (total > 2) {
+                    const pages = [];
+                    for (let n = 2; n <= total; n++) {
+                      const u = new URL(nxt);
+                      u.searchParams.set("page", String(n));
+                      pages.push(u.toString());
+                    }
+                    const got = await Promise.allSettled(pages.map((u) => fetchJson(u)));
+                    for (const g of got) {
+                      if (g.status !== "fulfilled") continue;
+                      const rows = g.value && g.value.results ? g.value.results : (Array.isArray(g.value) ? g.value : []);
+                      results = results.concat(rows.map((m) => ({ ...m, _source: "xoiche" })));
+                    }
+                    break;
+                  }
+                }
+                url = nxt;
               } else break;
               safetyLoop++;
             }

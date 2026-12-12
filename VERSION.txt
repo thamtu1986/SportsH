@@ -1,3 +1,8 @@
+SportsH v2.3.60
+- Hiệu năng: khớp tỷ số scores.json không còn O(trận × mục) — nhớ đệm chuẩn hoá tên đội + chỉ mục theo cặp đội (813 ms → 14 ms trên 1185 trận, kết quả giống hệt bản cũ)
+- Hiệu năng: tải các trang xoiche (tối đa 8) song song khi biết tổng số trang thay vì nối đuôi từng trang; không vẽ lại danh sách bằng riêng trang 1 khi đã có snapshot
+SportsH v2.3.59
+- Trình phát: sửa lời nhắc lỗi bufferAppendError (hay là lỗi tạm thời, không đổ cho uBlock nữa)
 SportsH v2.3.58
 - Trình phát: lỗi media (bufferAppendError…) được hls.js phục hồi tối đa 2 lần; nếu vẫn hỏng thì báo đúng nguyên nhân (tiện ích chặn quảng cáo thay đoạn video / codec) thay vì "lỗi mạng hoặc CORS"
 SportsH v2.3.57
