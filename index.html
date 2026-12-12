@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.56";
+    const APP_VERSION = "2.3.57";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1343,7 +1343,7 @@
       const site = origin ? " Bấm «Xem trên " + origin.label + "» để xem ổn định." : "";
       const hosts = hostsTried > 1 ? " (đã thử " + hostsTried + " host CDN)" : "";
       // Nêu lý do từng host (host đầu thường là host thật; host anh em hay chỉ trả 404 vì luồng không nằm ở đó)
-      const detail = (log && log.length > 1)
+      const detail = (log && log.length >= 1)
         ? " [" + log.map((x) => x.host.split(".")[0] + ": " + (x.code ? "HTTP " + x.code : "lỗi mạng/CORS") + (x.what ? " " + x.what : "")).join(" → ") + "]"
         : "";
       if (c === 404 || c === 410) {
