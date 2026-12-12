@@ -279,6 +279,28 @@ def _undouble_title(mid: str) -> Optional[tuple[str, str]]:
 
 
 def parse_m3u_entry_name(name: str) -> dict[str, str]:
+    raw0 = str(name or "")
+    segs = [x.strip() for x in raw0.split("|") if x.strip()]
+    # Dạng "A VS B | BLV" (không có nhãn giờ): đoạn đầu là tiêu đề, đoạn sau là BLV
+    title_blv = ""
+    if len(segs) == 2 and _VS_SPLIT.search(segs[0]) and not re.search(r"\d{1,2}:\d{2}", segs[0]):
+        raw0, title_blv = segs[0], segs[1]
+    r = _parse_m3u_entry_name(raw0)
+    if title_blv and not r["blv"]:
+        r["blv"] = title_blv
+    # Nguồn ghép tiêu đề thành "A vs B VS A vs B" ở dạng bất kỳ (có/không "|", BLV trong ngoặc…)
+    if r["home"] and r["away"] and _VS_SPLIT.search(r["away"]):
+        d = _undouble_title(r["home"] + " vs " + r["away"])
+        if d:
+            r["home"], r["away"] = d
+            em = _EVENT_PREFIX.match(r["home"])
+            if em:
+                r["league"] = r["league"] or em.group(1).strip()
+                r["home"] = em.group(2).strip()
+    return r
+
+
+def _parse_m3u_entry_name(name: str) -> dict[str, str]:
     home = away = league = blv = time_label = ""
     raw = str(name or "")
     parts = [p.strip() for p in raw.split("|") if p.strip()]

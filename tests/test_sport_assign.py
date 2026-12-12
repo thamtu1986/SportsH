@@ -252,3 +252,24 @@ def test_combat_leagues_and_fight_card_titles_not_football():
     assert detect_sport(league="Tyson Fury vs. Anthony Joshua") == "other"   # tiêu đề trận 1-1, không phải bóng đá
     assert detect_sport(league="Premier League") == "football"
     assert detect_sport(league="V-League") in ("football", None)
+
+
+def test_doubled_title_split_for_every_name_format():
+    from sportsh_lib import parse_m3u_entry_name
+    for n in (
+        "08:00 - 12/12 | BKFC 97: Henry vs Collard VS BKFC 97: Henry vs Collard | Cú",
+        "🟢 08:00 - 12/12 BKFC 97: Henry vs Collard VS BKFC 97: Henry vs Collard (Cú)",
+        "BKFC 97: Henry vs Collard VS BKFC 97: Henry vs Collard (Cú)",
+        "BKFC 97: Henry vs Collard VS BKFC 97: Henry vs Collard | Cú",
+    ):
+        p = parse_m3u_entry_name(n)
+        assert (p["home"], p["away"], p["league"]) == ("Henry", "Collard", "BKFC 97"), (n, p)
+        item = {"name": n, "home": p["home"], "away": p["away"], "league": p["league"]}
+        assign_sports([item])
+        assert item["sport_slug"] in ("boxing", "mma"), (n, item)
+
+
+def test_title_blv_without_time_label():
+    from sportsh_lib import parse_m3u_entry_name
+    p = parse_m3u_entry_name("BKFC 97: Henry vs Collard VS BKFC 97: Henry vs Collard | Cú")
+    assert p["blv"] == "Cú"

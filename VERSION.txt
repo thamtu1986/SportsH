@@ -1,3 +1,6 @@
+SportsH v2.3.61
+- Trình phát: lỗi media (bufferAppendError…) phục hồi theo thang 3 bậc — recoverMediaError → swapAudioCodec + recover → dựng lại hls.js ở "chế độ an toàn" (enableWorker/lowLatencyMode tắt); nhãn lỗi media không còn ghi nhầm "lỗi mạng/CORS"; thông báo kèm nội dung lỗi gốc và ghi console.warn để chẩn đoán
+- Nhận diện môn: tiêu đề bị lặp đôi ("A vs B VS A vs B") được tách đúng ở mọi dạng tên (có/không dấu "|", BLV trong ngoặc, "tiêu đề | BLV" không có giờ); BKFC 97: Henry vs Collard → Henry vs Collard, giải BKFC 97
 SportsH v2.3.60
 - Hiệu năng: khớp tỷ số scores.json không còn O(trận × mục) — nhớ đệm chuẩn hoá tên đội + chỉ mục theo cặp đội (813 ms → 14 ms trên 1185 trận, kết quả giống hệt bản cũ)
 - Hiệu năng: tải các trang xoiche (tối đa 8) song song khi biết tổng số trang thay vì nối đuôi từng trang; không vẽ lại danh sách bằng riêng trang 1 khi đã có snapshot

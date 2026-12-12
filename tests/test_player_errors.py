@@ -46,3 +46,11 @@ def test_media_errors_recover_and_report_real_cause():
     assert 'data.type === "mediaError"' in HTML and "inst.recoverMediaError()" in HTML
     assert "bufferAppendError" in HTML and "lỗi tạm thời" in HTML
     assert HTML.index("recoverMediaError") < HTML.index('logRuntime("hls_fatal"')
+
+
+def test_media_error_escalation_ladder_and_safe_mode():
+    assert "const mediaState = { recoveries: 0, safe: false };" in HTML
+    assert "inst.swapAudioCodec(); inst.recoverMediaError(); return;" in HTML
+    assert "startHls(true);" in HTML and "startHls(false);" in HTML
+    assert "enableWorker: !safe" in HTML and "lowLatencyMode: !safe" in HTML
+    assert 'x.media ? "lỗi media" : "lỗi mạng/CORS"' in HTML

@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.60";
+    const APP_VERSION = "2.3.61";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1344,7 +1344,7 @@
       const hosts = hostsTried > 1 ? " (đã thử " + hostsTried + " host CDN)" : "";
       // Nêu lý do từng host (host đầu thường là host thật; host anh em hay chỉ trả 404 vì luồng không nằm ở đó)
       const detail = (log && log.length >= 1)
-        ? " [" + log.map((x) => x.host.split(".")[0] + ": " + (x.code ? "HTTP " + x.code : "lỗi mạng/CORS") + (x.what ? " " + x.what : "")).join(" → ") + "]"
+        ? " [" + log.map((x) => x.host.split(".")[0] + ": " + (x.code ? "HTTP " + x.code : (x.media ? "lỗi media" : "lỗi mạng/CORS")) + (x.what ? " " + x.what : "") + (x.note ? " «" + x.note + "»" : "")).join(" → ") + "]"
         : "";
       // Lỗi ghép dữ liệu video (không phải mạng/CORS): hay là lỗi tạm thời khi vào giữa luồng live
       const last = log && log.length ? log[log.length - 1] : null;
@@ -3178,9 +3178,14 @@
         if (isHls && window.Hls && Hls.isSupported()) {
           // Mỗi lần phát có instance riêng: sự kiện muộn của instance đã bị thay (vd. sau khi chuyển host CDN)
           // không được đè lỗi lên luồng đang phát bình thường.
+          // Lỗi ghép dữ liệu video (bufferAppendError…) lặp lại với cùng đoạn: thang phục hồi tăng dần
+          //   1) recoverMediaError  2) đổi codec audio + recover  3) dựng lại bộ phát ở "chế độ an toàn"
+          //   (không worker, không low-latency — trang gốc thường chạy cấu hình mặc định này).
+          const mediaState = { recoveries: 0, safe: false };
+          const startHls = (safe) => {
           const inst = new Hls({
-            enableWorker: true,
-            lowLatencyMode: true,
+            enableWorker: !safe,
+            lowLatencyMode: !safe,
             fragLoadingMaxRetry: 2,
             manifestLoadingMaxRetry: 2,
             levelLoadingMaxRetry: 2
@@ -3199,15 +3204,32 @@
             if (hls !== inst || !isCurrentSession()) return;
             if (!data) return;
             if (data.fatal) {
-              // Lỗi media (vd. bufferAppendError): hls.js tự phục hồi được vài lần trước khi báo hỏng
-              if (data.type === "mediaError" && (inst._mediaRecoveries = (inst._mediaRecoveries || 0) + 1) <= 2) {
-                logRuntime("hls_media_recover", data.details || "");
-                try { inst.recoverMediaError(); return; } catch (_) {}
+              // Lỗi media (vd. bufferAppendError): leo thang phục hồi trước khi báo hỏng
+              if (data.type === "mediaError") {
+                const step = ++mediaState.recoveries;
+                logRuntime("hls_media_recover", (data.details || "") + "#" + step);
+                try {
+                  if (step === 1) { inst.recoverMediaError(); return; }
+                  if (step === 2) { inst.swapAudioCodec(); inst.recoverMediaError(); return; }
+                  if (step === 3 && !mediaState.safe) {
+                    mediaState.safe = true;
+                    try { inst.destroy(); } catch (_) {}
+                    if (hls === inst) hls = null;
+                    startHls(true);
+                    return;
+                  }
+                } catch (_) {}
               }
               const code = (data.response && data.response.code) || "";
               logRuntime("hls_fatal", code || data.type);
+              try { console.warn("[SportsH] HLS fatal", data.type, data.details, data.error && data.error.message, data); } catch (_) {}
               try {
-                (tried.log = tried.log || []).push({ host: new URL(url).hostname, code: Number(code) || 0, what: String(data.details || data.type || "") });
+                const em = (data.error && data.error.message) || data.reason || "";
+                (tried.log = tried.log || []).push({
+                  host: new URL(url).hostname, code: Number(code) || 0,
+                  what: String(data.details || data.type || ""),
+                  media: data.type === "mediaError", note: String(em).slice(0, 90)
+                });
               } catch (_) {}
               // 404/410/5xx/lỗi mạng: thử host CDN anh em của cùng luồng trước khi báo lỗi
               const retriable = !code || code === 404 || code === 410 || code >= 500;
@@ -3220,6 +3242,8 @@
               showFail(hlsFailMessage(code, origin, tried.size, tried.log), true);
             }
           });
+          };
+          startHls(false);
         } else if (isHls && video.canPlayType("application/vnd.apple.mpegurl")) {
           video.src = url;
           video.addEventListener("loadedmetadata", () => {
