@@ -40,3 +40,9 @@ def test_stale_hls_events_are_ignored_after_host_failover():
     assert "const inst = new Hls({" in HTML
     assert "inst.on(Hls.Events.ERROR, (_, data) => {" in HTML
     assert HTML.count("if (hls !== inst || !isCurrentSession()) return;") == 2
+
+
+def test_media_errors_recover_and_report_real_cause():
+    assert 'data.type === "mediaError"' in HTML and "inst.recoverMediaError()" in HTML
+    assert "bufferAppendError" in HTML and "tiện ích chặn quảng cáo" in HTML
+    assert HTML.index("recoverMediaError") < HTML.index('logRuntime("hls_fatal"')

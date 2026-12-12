@@ -1,3 +1,5 @@
+SportsH v2.3.58
+- Trình phát: lỗi media (bufferAppendError…) được hls.js phục hồi tối đa 2 lần; nếu vẫn hỏng thì báo đúng nguyên nhân (tiện ích chặn quảng cáo thay đoạn video / codec) thay vì "lỗi mạng hoặc CORS"
 SportsH v2.3.57
 - Trình phát: thông báo lỗi luôn kèm host + loại lỗi hls.js (manifestLoadError / fragLoadError…) kể cả khi chỉ thử 1 host, để phân biệt CORS với chặn Referer / playlist hỏng
 SportsH v2.3.56

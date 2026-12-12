@@ -1258,7 +1258,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.57";
+    const APP_VERSION = "2.3.58";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1346,6 +1346,11 @@
       const detail = (log && log.length >= 1)
         ? " [" + log.map((x) => x.host.split(".")[0] + ": " + (x.code ? "HTTP " + x.code : "lỗi mạng/CORS") + (x.what ? " " + x.what : "")).join(" → ") + "]"
         : "";
+      // Lỗi ghép dữ liệu video (không phải mạng/CORS): thường do tiện ích chặn quảng cáo thay đoạn video bằng file giả
+      const last = log && log.length ? log[log.length - 1] : null;
+      if (!c && last && /^(bufferAppendError|bufferAddCodecError|fragParsingError|bufferStalledError)$/.test(last.what)) {
+        return "Trình duyệt không ghép được dữ liệu video (" + last.what + "). Thường do tiện ích chặn quảng cáo (uBlock/AdBlock…) chặn hoặc thay thế đoạn video — thử tắt tiện ích cho trang này." + detail + site;
+      }
       if (c === 404 || c === 410) {
         return "Link stream không còn (HTTP " + c + ")" + hosts + ": nguồn có thể đã đổi link hoặc dữ liệu SportsH đang cũ. Thử tải lại sau ít phút." + detail + site;
       }
@@ -3139,6 +3144,11 @@
             if (hls !== inst || !isCurrentSession()) return;
             if (!data) return;
             if (data.fatal) {
+              // Lỗi media (vd. bufferAppendError): hls.js tự phục hồi được vài lần trước khi báo hỏng
+              if (data.type === "mediaError" && (inst._mediaRecoveries = (inst._mediaRecoveries || 0) + 1) <= 2) {
+                logRuntime("hls_media_recover", data.details || "");
+                try { inst.recoverMediaError(); return; } catch (_) {}
+              }
               const code = (data.response && data.response.code) || "";
               logRuntime("hls_fatal", code || data.type);
               try {
