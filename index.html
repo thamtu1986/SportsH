@@ -1315,7 +1315,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.65";
+    const APP_VERSION = "2.3.66";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1737,11 +1737,23 @@
     // Chuẩn hoá tên đội có nhớ đệm: trước đây findScoreOverlay chuẩn hoá lại tên của MỌI mục scores.json cho MỌI trận
     // (O(trận × mục) lần NFD + regex) → treo luồng chính hàng trăm ms (vài giây trên điện thoại).
     const _normMemo = new Map();
+    // Tên đội tuyển quốc gia khác ngôn ngữ ("Pháp U17" = "France U17"): quy về tên Anh để các nguồn gom chung một thẻ.
+    // Chỉ đổi khi CẢ tên (trừ hậu tố U17/W/…) là tên nước, nên không đụng tên CLB.
+    const COUNTRY_ALIAS = {"phap": "france", "anh": "england", "duc": "germany", "y": "italy", "tay ban nha": "spain", "bo dao nha": "portugal", "ha lan": "netherlands", "holland": "netherlands", "bi": "belgium", "thuy si": "switzerland", "thuy dien": "sweden", "na uy": "norway", "dan mach": "denmark", "phan lan": "finland", "ba lan": "poland", "ao": "austria", "hung ga ri": "hungary", "cong hoa sec": "czechia", "czech republic": "czechia", "sec": "czechia", "hy lap": "greece", "tho nhi ky": "turkey", "turkiye": "turkey", "nga": "russia", "ukraina": "ukraine", "ai len": "ireland", "xcot len": "scotland", "nhat ban": "japan", "han quoc": "south korea", "korea republic": "south korea", "trieu tien": "north korea", "trung quoc": "china", "dai loan": "chinese taipei", "thai lan": "thailand", "viet nam": "vietnam", "uc": "australia", "an do": "india", "a rap xe ut": "saudi arabia", "ai cap": "egypt", "ma roc": "morocco", "nam phi": "south africa", "bo bien nga": "cote d ivoire", "ivory coast": "cote d ivoire", "hoa ky": "usa", "united states": "usa", "united states of america": "usa", "uzbekistan": "uzbekistan"};
+    const TEAM_SUFFIX_RX = /^(u\d{2}|w|nu|women|olympic)$/;
+    function aliasCountry(v) {
+      const t = v.split(" ");
+      const tail = [];
+      while (t.length && TEAM_SUFFIX_RX.test(t[t.length - 1])) tail.unshift(t.pop());
+      if (!t.length) return v;
+      const en = COUNTRY_ALIAS[t.join(" ")];
+      return en ? [en].concat(tail).join(" ") : v;
+    }
     function normScoreKey(s) {
       const k = String(s || "");
       let v = _normMemo.get(k);
       if (v === undefined) {
-        v = k.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+        v = aliasCountry(k.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim());
         if (_normMemo.size > 20000) _normMemo.clear();
         _normMemo.set(k, v);
       }
@@ -2281,13 +2293,7 @@
       return String(t == null ? "" : t).replace(/Jack\s*Người\s*Nhảy/gi, "JackJumpers");
     }
 
-    function normTeamKey(s) {
-      return String(s || "")
-        .toLowerCase()
-        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, " ")
-        .trim();
-    }
+    function normTeamKey(s) { return normScoreKey(s); }
 
     /** Điền tỷ số cho card nguồn phụ từ trận Xoiche cùng đội — không đụng stream */
     function fillScoresFromBase(extList, baseList) {
@@ -3155,10 +3161,12 @@
       };
       const decorated = list.map((m) => {
         const cat = classify(m);
-        return { m, cat, rank: CAT_RANK[cat] ?? 1, t: startMs(m) };
+        return { m, cat, rank: CAT_RANK[cat] ?? 1, t: startMs(m), link: streamRank(m) };
       });
       decorated.sort((a, b) => {
         if (a.rank !== b.rank) return a.rank - b.rank;
+        // trong cùng nhóm trạng thái: trận đã có link xem lên trước, rồi mới tới giờ bắt đầu
+        if (a.link !== b.link) return a.link - b.link;
         // không có giờ → xuống cuối nhóm
         const na = Number.isNaN(a.t), nb = Number.isNaN(b.t);
         if (na !== nb) return na ? 1 : -1;
@@ -3166,7 +3174,7 @@
           // live & done: mới nhất trước (giảm dần); soon: gần nhất trước (tăng dần)
           return a.cat === "soon" ? a.t - b.t : b.t - a.t;
         }
-        return streamRank(a.m) - streamRank(b.m) || sportRank(a.m) - sportRank(b.m);
+        return sportRank(a.m) - sportRank(b.m);
       });
       return decorated.map((d) => d.m);
     }

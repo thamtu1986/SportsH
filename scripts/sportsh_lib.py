@@ -120,10 +120,74 @@ def validate_stream_url(u: str) -> bool:
         return False
 
 
+# Tên đội tuyển quốc gia khác ngôn ngữ ("Pháp U17" = "France U17") → quy về tên Anh; giữ bảng này đồng bộ với COUNTRY_ALIAS trong index.html.
+COUNTRY_ALIAS: dict[str, str] = {
+ "phap": "france",
+ "anh": "england",
+ "duc": "germany",
+ "y": "italy",
+ "tay ban nha": "spain",
+ "bo dao nha": "portugal",
+ "ha lan": "netherlands",
+ "holland": "netherlands",
+ "bi": "belgium",
+ "thuy si": "switzerland",
+ "thuy dien": "sweden",
+ "na uy": "norway",
+ "dan mach": "denmark",
+ "phan lan": "finland",
+ "ba lan": "poland",
+ "ao": "austria",
+ "hung ga ri": "hungary",
+ "cong hoa sec": "czechia",
+ "czech republic": "czechia",
+ "sec": "czechia",
+ "hy lap": "greece",
+ "tho nhi ky": "turkey",
+ "turkiye": "turkey",
+ "nga": "russia",
+ "ukraina": "ukraine",
+ "ai len": "ireland",
+ "xcot len": "scotland",
+ "nhat ban": "japan",
+ "han quoc": "south korea",
+ "korea republic": "south korea",
+ "trieu tien": "north korea",
+ "trung quoc": "china",
+ "dai loan": "chinese taipei",
+ "thai lan": "thailand",
+ "viet nam": "vietnam",
+ "uc": "australia",
+ "an do": "india",
+ "a rap xe ut": "saudi arabia",
+ "ai cap": "egypt",
+ "ma roc": "morocco",
+ "nam phi": "south africa",
+ "bo bien nga": "cote d ivoire",
+ "ivory coast": "cote d ivoire",
+ "hoa ky": "usa",
+ "united states": "usa",
+ "united states of america": "usa",
+ "uzbekistan": "uzbekistan"
+}
+_TEAM_SUFFIX_RX = re.compile(r"^(u\d{2}|w|nu|women|olympic)$")
+
+
+def _alias_country(v: str) -> str:
+    t = v.split(" ")
+    tail: list[str] = []
+    while t and _TEAM_SUFFIX_RX.match(t[-1]):
+        tail.insert(0, t.pop())
+    if not t:
+        return v
+    en = COUNTRY_ALIAS.get(" ".join(t))
+    return " ".join([en] + tail) if en else v
+
+
 def norm_team_key(s: str) -> str:
     s = unicodedata.normalize("NFD", str(s or "").lower())
     s = "".join(c for c in s if unicodedata.category(c) != "Mn")
-    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+    return _alias_country(re.sub(r"[^a-z0-9]+", " ", s).strip())
 
 
 def _team_tokens(s: str) -> list[str]:

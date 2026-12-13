@@ -1,3 +1,6 @@
+SportsH v2.3.66
+- Gom thẻ: tên đội tuyển khác ngôn ngữ nay là một ("Pháp U17" = "France U17", "Hàn Quốc W" = "South Korea W"…) nhờ bảng COUNTRY_ALIAS đồng bộ giữa client (index.html) và pipeline (sportsh_lib.py); chỉ đổi khi cả tên (trừ hậu tố U17/W…) là tên nước nên không đụng tên CLB
+- Sắp xếp: trong mỗi nhóm trạng thái (đang diễn ra / sắp diễn ra / đã kết thúc), trận đã có link xem lên trước rồi mới tới giờ bắt đầu
 SportsH v2.3.65
 - MultiView: chọn được bất kỳ trận nào đã có link (nhóm Đang diễn ra / Sắp diễn ra / Đã kết thúc), kể cả chọn cùng một trận ở hai ô với BLV khác nhau; trận chưa có link không có trong danh sách
 SportsH v2.3.64

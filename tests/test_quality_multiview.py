@@ -27,5 +27,6 @@ def test_multiview_never_uses_innerhtml_for_data():
 
 
 def test_multiview_any_match_with_a_link_grouped_by_state():
+    seg = HTML[HTML.index("const MV_GROUPS"):HTML.index("function mvStatus")] if "function mvStatus" in HTML[HTML.index("const MV_GROUPS"):] else HTML
     assert 'const MV_GROUPS = [["live", "Đang diễn ra"], ["soon", "Sắp diễn ra (đã có link)"], ["done", "Đã kết thúc"]];' in HTML
     assert 'document.createElement("optgroup")' in HTML

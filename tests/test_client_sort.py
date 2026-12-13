@@ -64,6 +64,18 @@ def test_missing_start_time_goes_to_end_of_its_group():
     assert order(ms) == ["live_t", "live_none", "done"]
 
 
+def test_link_first_within_each_state_group_but_state_order_kept():
+    """Trong cùng nhóm trạng thái, trận đã có link lên trước dù bắt đầu sớm/muộn hơn; nhóm trạng thái vẫn live → sắp tới → xong."""
+    ms = [
+        mk("live_nolink_new", "live", "2026-12-10T09:30:00Z"),
+        mk("live_link_old", "live", "2026-12-10T07:00:00Z", link=True),
+        mk("soon_nolink_near", "soon", "2026-12-10T12:00:00Z"),
+        mk("soon_link_far", "soon", "2026-12-10T20:00:00Z", link=True),
+        mk("done_link", "done", "2026-12-10T01:00:00Z", link=True),
+    ]
+    assert order(ms) == ["live_link_old", "live_nolink_new", "soon_link_far", "soon_nolink_near", "done_link"]
+
+
 def test_ties_prefer_link_then_football():
     t = "2026-12-10T08:00:00Z"
     ms = [mk("b_nolink", "live", t), mk("a_link_tennis", "live", t, link=True, sport="tennis"),
