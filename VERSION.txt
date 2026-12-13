@@ -1,3 +1,6 @@
+SportsH v2.3.63
+- Xem gần đây: nút 🕘 trên header, lưu 20 trận bạn đã mở (localStorage; chỉ tên đội + giờ, không lưu link/token), bấm để mở lại; trận không còn trong danh sách thì mờ đi
+- Dòng "API · giờ" kèm tuổi dữ liệu ("· 7 phút trước"), tự cập nhật mỗi 30 giây: >15 phút màu vàng, >45 phút màu đỏ
 SportsH v2.3.62
 - Trình phát: lỗi 403 của link có token gắn phiên/IP (wsSession/wsBindIP/wsIPSercert — Chuối Chiên…) được giải thích đúng: chỉ phát được trên site nguồn, không phải lỗi SportsH
 SportsH v2.3.61
