@@ -190,6 +190,27 @@
     .stream-switch button { flex: 0 0 auto; border: 1px solid rgba(255,255,255,.18); background: transparent; color: inherit;
       border-radius: 999px; padding: 5px 12px; font-size: .8rem; cursor: pointer; white-space: nowrap; }
     .stream-switch button.on { background: var(--accent, #4ade80); color: #04210f; border-color: transparent; font-weight: 700; }
+    .quality-bar { display: none; gap: 6px; padding: 4px 12px; overflow-x: auto; background: var(--card, #11161d); border-bottom: 1px solid rgba(255,255,255,.06); align-items: center; }
+    .quality-bar.open { display: flex; }
+    .quality-bar::before { content: "Chất lượng"; color: var(--muted); font-size: .72rem; margin-right: 2px; flex: 0 0 auto; }
+    .quality-bar button { flex: 0 0 auto; border: 1px solid rgba(255,255,255,.18); background: transparent; color: inherit; border-radius: 999px; padding: 3px 10px; font-size: .75rem; cursor: pointer; white-space: nowrap; }
+    .quality-bar button.on { background: var(--accent, #4ade80); color: #04210f; border-color: transparent; font-weight: 700; }
+    .mv-overlay { position: fixed; inset: 0; z-index: 90; background: #000; display: flex; flex-direction: column; }
+    .mv-overlay[hidden] { display: none; }
+    .mv-top { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--card); border-bottom: 1px solid var(--border); }
+    .mv-top strong { flex: 1; }
+    .mv-note { color: var(--muted); font-size: .78rem; }
+    .mv-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; }
+    .mv-cell { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #05080c; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .mv-bar { display: flex; gap: 6px; padding: 6px; background: var(--bg2); }
+    .mv-bar select { flex: 1 1 0; min-width: 0; background: var(--bg3); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px; font: inherit; font-size: .82rem; }
+    .mv-bar button { flex: 0 0 auto; background: var(--bg3); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; cursor: pointer; }
+    .mv-bar button.on { background: var(--accent2); color: #04210f; }
+    .mv-cell video { flex: 1; min-height: 0; width: 100%; background: #000; }
+    .mv-status { padding: 6px 10px; color: var(--muted); font-size: .8rem; min-height: 1.2em; }
+    .mv-status a { color: var(--accent); }
+    .mv-empty { margin: auto; padding: 24px; color: var(--muted); text-align: center; }
+    @media (max-width: 900px) { .mv-grid { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } }
     .time-sub { font-size: 0.68rem; color: var(--muted); margin-top: 2px; white-space: nowrap; }
     /* Chế độ TV */
     body.tv { font-size: 18px; }
@@ -1149,6 +1170,7 @@
       <div class="header-actions">
         <button class="icon-btn" id="btnRefresh" title="Làm mới">⟳</button>
         <button class="icon-btn" id="btnHistory" title="Xem gần đây" aria-haspopup="true" aria-expanded="false">🕘</button>
+        <button class="icon-btn" id="btnMulti" title="Xem 2 trận cùng lúc (MultiView)" style="width:auto;padding:0 10px;font-size:0.75rem">⊞ 2</button>
         <button class="icon-btn" id="btnTv" title="Chế độ TV (phím T)" style="width:auto;padding:0 10px;font-size:0.75rem">TV</button>
         <a class="icon-btn" id="btnWorkflow" href="https://github.com/thamtu1986/SportsH/actions/workflows/update-matches.yml" target="_blank" rel="noopener" title="Mở GitHub Actions — Run workflow để cập nhật trận/stream" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;font-size:0.75rem;padding:0 10px;width:auto;min-width:40px">Actions</a>
       </div>
@@ -1218,6 +1240,7 @@
       <div class="player-title" id="playerTitle">Đang phát</div>
     </div>
     <div class="stream-switch" id="streamSwitch"></div>
+    <div class="quality-bar" id="qualityBar"></div>
     <div class="player-wrap">
       <button class="fab-back" id="btnFabBack" type="button">← Quay lại</button>
       <video id="video" controls playsinline autoplay></video>
@@ -1229,6 +1252,25 @@
         <div>Không phát được trên trình duyệt này.</div>
         <button class="player-back" id="btnBackFromFallback" type="button" style="margin-top:8px">← Quay lại trang chủ</button>
         <a id="openExternal" href="#" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;margin-top:8px">Mở link stream (tab mới)</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="mv-overlay" id="mvOverlay" hidden role="dialog" aria-label="MultiView 2 trận">
+    <div class="mv-top">
+      <strong>MultiView · 2 trận</strong>
+      <span class="mv-note">Chọn bất kỳ trận nào đã có link; chỉ ô có 🔊 phát tiếng</span>
+      <button class="icon-btn" id="mvClose" type="button" aria-label="Đóng MultiView" title="Đóng (Esc)">✕</button>
+    </div>
+    <div class="mv-empty" id="mvEmpty" hidden>Cần ít nhất 2 trận đã có link xem để dùng MultiView.</div>
+    <div class="mv-grid" id="mvGrid">
+      <div class="mv-cell">
+        <div class="mv-bar"><select id="mvMatch0" aria-label="Trận ô 1"></select><select id="mvStream0" aria-label="BLV ô 1"></select><button type="button" id="mvAudio0" class="on" title="Bật tiếng ô này">🔊</button></div>
+        <video id="mvVideo0" controls playsinline muted></video><div class="mv-status" id="mvStatus0"></div>
+      </div>
+      <div class="mv-cell">
+        <div class="mv-bar"><select id="mvMatch1" aria-label="Trận ô 2"></select><select id="mvStream1" aria-label="BLV ô 2"></select><button type="button" id="mvAudio1" title="Bật tiếng ô này">🔇</button></div>
+        <video id="mvVideo1" controls playsinline muted></video><div class="mv-status" id="mvStatus1"></div>
       </div>
     </div>
   </div>
@@ -1273,7 +1315,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.63";
+    const APP_VERSION = "2.3.65";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1308,6 +1350,212 @@
       const a = normScoreKey((m.away_team && m.away_team.name) || m.away_team_name || "");
       return favTeams.has(h) || favTeams.has(a);
     }
+    // ---- Chip chất lượng (đọc từ master playlist: hls.levels) ----
+    function qualityTag(h) { h = Number(h) || 0; return !h ? "" : h >= 1080 ? "FHD" : h >= 720 ? "HD" : "SD"; }
+    function qualityLabel(l) {
+      const h = Number(l && l.height) || 0;
+      if (h) return h + "p " + qualityTag(h);
+      const br = Number(l && l.bitrate) || 0;
+      return br ? Math.round(br / 1000) + " kbps" : "";
+    }
+    function markQuality(inst) {
+      const bar = document.getElementById("qualityBar");
+      const auto = inst.autoLevelEnabled !== false && bar.querySelector('[data-level="-1"]');
+      const cur = auto ? -1 : inst.currentLevel;
+      bar.querySelectorAll("button").forEach((b) => b.classList.toggle("on", Number(b.dataset.level) === cur));
+      const a = bar.querySelector('[data-level="-1"]');
+      if (a) {
+        const l = inst.levels && inst.levels[inst.currentLevel];
+        a.textContent = auto && l && l.height ? "Auto · " + l.height + "p" : "Auto";
+      }
+    }
+    function renderQualityBar(inst) {
+      const bar = document.getElementById("qualityBar");
+      bar.textContent = "";
+      bar.classList.remove("open");
+      const levels = (inst && inst.levels) || [];
+      const items = levels.map((l, i) => ({ i, label: qualityLabel(l), h: Number(l.height) || 0, br: Number(l.bitrate) || 0 }))
+        .filter((x) => x.label)
+        .sort((a, b) => (b.h - a.h) || (b.br - a.br));
+      if (!items.length) return;
+      const mk = (text, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = text;
+        b.dataset.level = String(idx);
+        b.addEventListener("click", () => {
+          if (hls !== inst) return;
+          inst.currentLevel = idx;      // -1 = tự động
+          markQuality(inst);
+        });
+        return b;
+      };
+      if (items.length > 1) bar.appendChild(mk("Auto", -1));
+      for (const it of items) bar.appendChild(mk(it.label, it.i));
+      bar.classList.add("open");
+      markQuality(inst);
+    }
+
+    // ---- MultiView 2 ô (chỉ trận LIVE có link; mỗi ô một bộ phát nhẹ riêng, tắt worker/low-latency) ----
+    const mvState = [{ token: 0, hls: null, match: null, rec: 0 }, { token: 0, hls: null, match: null, rec: 0 }];
+    let mvAudio = 0, mvCands = [];
+    function mvAllowed() {
+      if (window.innerWidth < 700) return false;
+      if (navigator.deviceMemory && navigator.deviceMemory <= 2) return false;
+      if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) return false;
+      return true;
+    }
+    function mvMatchLabel(m, state) {
+      const [h, a] = histTeams(m);
+      let t = "";
+      if (state === "soon") {
+        const d = new Date(m.start_time || "");
+        if (!isNaN(d)) t = " · " + d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+      }
+      return (h || "?") + " vs " + (a || "?") + t;
+    }
+    const MV_GROUPS = [["live", "Đang diễn ra"], ["soon", "Sắp diễn ra (đã có link)"], ["done", "Đã kết thúc"]];
+    // Mọi trận đã có link đều chọn được (xếp: đang diễn ra → sắp diễn ra → đã kết thúc); trận chưa có link thì không có gì để phát
+    function mvBuildCandidates() {
+      const rank = { live: 0, soon: 1, done: 2 };
+      return allMatches
+        .filter(hasWatchableStream)
+        .map((m) => ({ m, c: classify(m) }))
+        .sort((x, y) => (rank[x.c] ?? 1) - (rank[y.c] ?? 1))
+        .map((x) => x.m);
+    }
+    function mvFillMatchSelect(sel) {
+      sel.textContent = "";
+      for (const [state, title] of MV_GROUPS) {
+        const grp = document.createElement("optgroup");
+        grp.label = title;
+        mvCands.forEach((m, k) => {
+          if ((classify(m) || "soon") !== state) return;
+          const o = document.createElement("option");
+          o.value = String(k);
+          o.textContent = mvMatchLabel(m, state);
+          grp.appendChild(o);
+        });
+        if (grp.children.length) sel.appendChild(grp);
+      }
+    }
+    function mvStatus(i, text, origin) {
+      const el = document.getElementById("mvStatus" + i);
+      el.textContent = text || "";
+      if (text && origin) {
+        const a = document.createElement("a");
+        a.href = origin.url; a.target = "_blank"; a.rel = "noopener";
+        a.textContent = " Xem trên " + origin.label;
+        el.appendChild(a);
+      }
+    }
+    function mvDestroy(i) {
+      const st = mvState[i];
+      try { if (st.hls) st.hls.destroy(); } catch (_) {}
+      st.hls = null;
+      const v = document.getElementById("mvVideo" + i);
+      try { v.pause(); v.removeAttribute("src"); v.load(); } catch (_) {}
+    }
+    function mvApplyAudio() {
+      for (let i = 0; i < 2; i++) {
+        document.getElementById("mvVideo" + i).muted = i !== mvAudio;
+        const b = document.getElementById("mvAudio" + i);
+        b.classList.toggle("on", i === mvAudio);
+        b.textContent = i === mvAudio ? "🔊" : "🔇";
+      }
+    }
+    async function mvStreamsFor(m) {
+      let streams = getStreams(m);
+      if (!m._external && m.id && /^\d+$/.test(String(m.id)) && RESOLVER_BASE) {
+        try { const r = await resolveStreamsFromWorker("xoiche", m.id); if (r.length) streams = r; } catch (_) {}
+      }
+      return streams;
+    }
+    function mvAttach(i, rawUrl, tried, my) {
+      const st = mvState[i], video = document.getElementById("mvVideo" + i);
+      if (my !== st.token) return;
+      const url = validateStreamUrl(parseStreamUrl(rawUrl).url);
+      if (!url) { mvStatus(i, "Link stream không hợp lệ."); return; }
+      let host = "";
+      try { host = new URL(url).hostname; tried.add(host); } catch (_) {}
+      const isHls = /\.m3u8(\?|$)/i.test(url) || url.includes("m3u8");
+      if (isHls && window.Hls && Hls.isSupported()) {
+        const inst = new Hls({ enableWorker: false, lowLatencyMode: false, capLevelToPlayerSize: true, maxBufferLength: 20,
+          fragLoadingMaxRetry: 2, manifestLoadingMaxRetry: 2, levelLoadingMaxRetry: 2 });
+        st.hls = inst;
+        inst.loadSource(url);
+        inst.attachMedia(video);
+        inst.on(Hls.Events.MANIFEST_PARSED, () => {
+          if (st.hls !== inst || my !== st.token) return;
+          mvStatus(i, "");
+          video.play().catch(() => {});
+        });
+        inst.on(Hls.Events.ERROR, (_, d) => {
+          if (st.hls !== inst || my !== st.token || !d || !d.fatal) return;
+          const code = (d.response && d.response.code) || 0;
+          if (d.type === "mediaError" && ++st.rec <= 2) {
+            try { if (st.rec === 2) inst.swapAudioCodec(); inst.recoverMediaError(); return; } catch (_) {}
+          }
+          const retriable = d.type !== "mediaError" && (!code || code === 404 || code === 410 || code >= 500);
+          const alt = retriable ? nextCdnHost(url, tried) : "";
+          if (alt) { try { inst.destroy(); } catch (_) {} st.hls = null; mvAttach(i, alt, tried, my); return; }
+          const origin = originSiteFor(st.match);
+          const log = [{ host, code, what: String(d.details || d.type || ""), media: d.type === "mediaError",
+                         tokenBound: /wsSession=|wsBindIP=|wsIPSercert=|wsSecret=/i.test(url) }];
+          mvStatus(i, hlsFailMessage(code, null, tried.size, log), origin);
+        });
+      } else if (isHls && video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = url;
+        video.play().catch(() => {});
+      } else {
+        video.src = url;
+        video.play().catch(() => {});
+      }
+    }
+    async function mvPlay(i, m, streamIdx) {
+      const st = mvState[i];
+      const my = ++st.token;
+      mvDestroy(i);
+      st.match = m; st.rec = 0;
+      mvStatus(i, "Đang lấy link…");
+      try { await ensureHls(); } catch (_) { mvStatus(i, "Không tải được trình phát (hls.js)."); return; }
+      const streams = await mvStreamsFor(m);
+      if (my !== st.token) return;
+      const sel = document.getElementById("mvStream" + i);
+      sel.textContent = "";
+      streams.forEach((x, k) => { const o = document.createElement("option"); o.value = String(k); o.textContent = x.name || ("Kênh " + (k + 1)); sel.appendChild(o); });
+      if (!streams.length) { mvStatus(i, "Trận này chưa có link xem trên SportsH.", originSiteFor(m)); return; }
+      const k = Math.min(streamIdx || 0, streams.length - 1);
+      sel.value = String(k);
+      st.streams = streams;
+      mvApplyAudio();
+      mvAttach(i, streams[k].url, new Set(), my);
+    }
+    function closeMultiView() {
+      document.getElementById("mvOverlay").hidden = true;
+      document.body.classList.remove("player-open");
+      for (let i = 0; i < 2; i++) { mvState[i].token++; mvDestroy(i); mvStatus(i, ""); }
+    }
+    function openMultiView() {
+      mvCands = mvBuildCandidates();
+      const ov = document.getElementById("mvOverlay");
+      const ok = mvCands.length >= 2;
+      document.getElementById("mvEmpty").hidden = ok;
+      document.getElementById("mvGrid").style.display = ok ? "" : "none";
+      ov.hidden = false;
+      document.body.classList.add("player-open");
+      if (!ok) return;
+      for (let i = 0; i < 2; i++) {
+        const sel = document.getElementById("mvMatch" + i);
+        mvFillMatchSelect(sel);
+        sel.value = String(i);
+      }
+      mvAudio = 0;
+      mvApplyAudio();
+      mvPlay(0, mvCands[0], 0);
+      mvPlay(1, mvCands[1], 0);
+    }
+
     // ---- Xem gần đây (localStorage, tối đa 20 trận, chỉ lưu tên đội + giờ mở; không lưu link/token) ----
     const HIST_KEY = "sportsh.history", HIST_MAX = 20;
     function histTeams(m) {
@@ -3316,8 +3564,10 @@
           hls = inst;
           inst.loadSource(url);
           inst.attachMedia(video);
+          inst.on(Hls.Events.LEVEL_SWITCHED, () => { if (hls === inst) markQuality(inst); });
           inst.on(Hls.Events.MANIFEST_PARSED, () => {
             if (hls !== inst || !isCurrentSession()) return;
+            renderQualityBar(inst);
             if (playLoadTimer) { clearTimeout(playLoadTimer); playLoadTimer = null; }
             video.play().catch(() => {});
             recordHealth(url, true);
@@ -3506,6 +3756,7 @@
       document.body.classList.remove("player-open");
       document.getElementById("blvPicker").classList.remove("open");
       document.getElementById("streamSwitch").classList.remove("open");
+      renderQualityBar(null);
       const video = document.getElementById("video");
       if (hls) { hls.destroy(); hls = null; }
       video.pause();
@@ -3644,6 +3895,25 @@
     }).observe(document.getElementById("grid"), { childList: true });
     document.getElementById("btnTv").addEventListener("click", () => setTv(!document.body.classList.contains("tv")));
     document.getElementById("btnHistory").addEventListener("click", (e) => { e.stopPropagation(); toggleHistoryPanel(); });
+    (function initMultiView() {
+      const btn = document.getElementById("btnMulti");
+      const refresh = () => { btn.style.display = mvAllowed() ? "" : "none"; };   // máy yếu / màn hình nhỏ: ẩn nút
+      refresh();
+      window.addEventListener("resize", refresh);
+      btn.addEventListener("click", () => { if (mvAllowed()) openMultiView(); });
+      document.getElementById("mvClose").addEventListener("click", closeMultiView);
+      for (let i = 0; i < 2; i++) {
+        document.getElementById("mvMatch" + i).addEventListener("change", (e) => mvPlay(i, mvCands[Number(e.target.value)], 0));
+        document.getElementById("mvStream" + i).addEventListener("change", (e) => {
+          const st = mvState[i], k = Number(e.target.value);
+          if (!st.streams || !st.streams[k]) return;
+          const my = ++st.token; mvDestroy(i); st.rec = 0; mvStatus(i, "");
+          mvAttach(i, st.streams[k].url, new Set(), my);
+        });
+        document.getElementById("mvAudio" + i).addEventListener("click", () => { mvAudio = i; mvApplyAudio(); });
+      }
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.getElementById("mvOverlay").hidden) closeMultiView(); });
+    })();
     document.addEventListener("click", (e) => {
       const p = document.getElementById("histPanel");
       if (!p.hidden && !p.contains(e.target)) closeHistoryPanel();

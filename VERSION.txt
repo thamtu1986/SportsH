@@ -1,3 +1,8 @@
+SportsH v2.3.65
+- MultiView: chọn được bất kỳ trận nào đã có link (nhóm Đang diễn ra / Sắp diễn ra / Đã kết thúc), kể cả chọn cùng một trận ở hai ô với BLV khác nhau; trận chưa có link không có trong danh sách
+SportsH v2.3.64
+- Player: thanh "Chất lượng" đọc từ master playlist (hls.levels): Auto + từng mức (vd. "720p HD", "1080p FHD"); chọn mức là đổi ngay, Auto hiện mức đang phát
+- MultiView 2 ô (nút ⊞ 2): chọn 2 trận LIVE có link, mỗi ô chọn được trận/BLV, chỉ một ô có tiếng; bộ phát nhẹ (không worker/low-latency, giới hạn buffer), có phục hồi lỗi media và thử host CDN khác; nút tự ẩn trên màn hình <700px hoặc máy ≤2 nhân/≤2GB RAM
 SportsH v2.3.63
 - Xem gần đây: nút 🕘 trên header, lưu 20 trận bạn đã mở (localStorage; chỉ tên đội + giờ, không lưu link/token), bấm để mở lại; trận không còn trong danh sách thì mờ đi
 - Dòng "API · giờ" kèm tuổi dữ liệu ("· 7 phút trước"), tự cập nhật mỗi 30 giây: >15 phút màu vàng, >45 phút màu đỏ
