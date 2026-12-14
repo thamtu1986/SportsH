@@ -11,7 +11,7 @@ SCRIPTS = ("data_changed.py", "publish_data.sh", "pull_data.sh")
 
 
 def sh(cwd, *a, check=True, env=None):
-    return subprocess.run(a, cwd=cwd, check=check, capture_output=True, text=True, env=env)
+    return subprocess.run(a, cwd=cwd, check=check, capture_output=True, encoding="utf-8", errors="replace", env=env)
 
 
 def j(**kw):

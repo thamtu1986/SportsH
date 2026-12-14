@@ -1,3 +1,9 @@
+SportsH v2.3.68
+- MultiView trên điện thoại/máy tính bảng: nút ⊞ luôn hiện; màn hình dưới 700px hoặc máy ít nhân/ít RAM sẽ có cảnh báo kèm nút "Vẫn mở 2 ô" (chỉ 2 ô, xếp dọc, ô đủ cao); 4/6 ô vẫn chỉ dành cho máy đủ mạnh và màn hình rộng
+SportsH v2.3.67
+- MultiView: chọn layout 2 / 4 / 6 ô. 4 ô chỉ mở khi màn hình ≥1100px và máy ≥4 nhân (RAM ≥4GB nếu trình duyệt báo); 6 ô cần ≥1500px, ≥8 nhân (RAM ≥8GB nếu báo). Nút bị khoá kèm lời giải thích khi máy/số trận có link không đủ; layout đã lưu tự lùi về mức máy chịu được
+- MultiView: ẩn tab/thu nhỏ thì dừng tải + tạm dừng, hiện lại thì tiếp tục; mỗi ô có nút ⟳ tải lại riêng; nút "Tắt hết" để tắt tiếng mọi ô; từ 4 ô trở lên giảm buffer
+- Test: sửa cảnh báo UnicodeDecodeError (cp1252) của test_data_branch trên Windows (subprocess đọc UTF-8)
 SportsH v2.3.66
 - Gom thẻ: tên đội tuyển khác ngôn ngữ nay là một ("Pháp U17" = "France U17", "Hàn Quốc W" = "South Korea W"…) nhờ bảng COUNTRY_ALIAS đồng bộ giữa client (index.html) và pipeline (sportsh_lib.py); chỉ đổi khi cả tên (trừ hậu tố U17/W…) là tên nước nên không đụng tên CLB
 - Sắp xếp: trong mỗi nhóm trạng thái (đang diễn ra / sắp diễn ra / đã kết thúc), trận đã có link xem lên trước rồi mới tới giờ bắt đầu
