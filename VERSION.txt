@@ -1,3 +1,11 @@
+SportsH v2.3.70
+- Gom thẻ: hai NGUỒN KHÁC NHAU liệt kê cùng một đội (tên đặc trưng) cùng giờ khai cuộc (±15 phút) thì là một trận, dù tên đối thủ khác ("Mil-Mugan FK" = "İmişli FK", "Masr" = "ZED FC"); bỏ qua khi tên chung chung hoặc một nguồn có đội đó hai lần cùng giờ
+- Tỷ số: cùng một trận do nhiều nguồn khai thì mọi thẻ nhận tỷ số lớn nhất (đúng hướng đội nhà/khách), kể cả khi đang lọc theo một nguồn — vd. nguồn FT 0-0 còn nguồn khác 1-0
+- MultiView: các dòng cùng một trận nằm sát nhau trong hộp chọn
+- Player: luồng digitalcdn (403 khi mở thẳng) xếp cuối; khi lỗi 403 mà không có trang gốc đã biết, thông báo ghi rõ luồng thuộc nguồn nào
+SportsH v2.3.69
+- Phân loại: trận nguồn ghi "FT/AET/PEN/Kết thúc" ở trường thời gian nay chuyển sang "Đã kết thúc" dù cờ live của nguồn còn kẹt (trước đây thẻ hiện "FT" nhưng vẫn LIVE tới 12 giờ, vd. Senegal U17 vs France U17)
+- MultiView: một hộp chọn duy nhất, mỗi dòng là một luồng "Trận · BLV · Trang nguồn" (nhóm Đang diễn ra / Sắp diễn ra / Đã kết thúc) thay cho hai hộp Trận + BLV (hộp BLV hầu như chỉ có 1 người)
 SportsH v2.3.68
 - MultiView trên điện thoại/máy tính bảng: nút ⊞ luôn hiện; màn hình dưới 700px hoặc máy ít nhân/ít RAM sẽ có cảnh báo kèm nút "Vẫn mở 2 ô" (chỉ 2 ô, xếp dọc, ô đủ cao); 4/6 ô vẫn chỉ dành cho máy đủ mạnh và màn hình rộng
 SportsH v2.3.67

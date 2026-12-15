@@ -8,7 +8,7 @@ def test_hls_fail_message_covers_each_cause():
     assert "c === 404 || c === 410" in HTML and "Link stream không còn" in HTML
     assert "c === 401 || c === 403" in HTML
     assert "c >= 500" in HTML
-    assert "showFail(hlsFailMessage(code, origin, tried.size, tried.log), true);" in HTML
+    assert "showFail(hlsFailMessage(code, origin, tried.size, tried.log) + srcHint, true);" in HTML
     assert "Stream lỗi hoặc bị CDN chặn (403/CORS)" not in HTML
 
 

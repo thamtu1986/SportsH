@@ -45,3 +45,11 @@ def test_multiview_available_on_small_devices_via_explicit_opt_in():
     assert 'id="mvForce"' in HTML and "mvForced = true; openMultiView();" in HTML
     assert 'btn.style.display = mvAllowed() ? "" : "none"' not in HTML      # nút không còn bị ẩn
     assert ".mv-cell { min-height: 42vh; }" in HTML
+
+
+def test_multiview_single_select_lists_match_blv_and_source():
+    assert "function mvOptLabel(m, s, state)" in HTML and "function mvBuildOptions()" in HTML
+    assert "parts.push(blv);" in HTML and "SRC_LABELS[m._source || \"\"]" in HTML
+    seg = HTML[HTML.index("function mvMakeCell"):HTML.index("function mvLayout")]
+    assert '"mvStream"' not in seg and "bar.append(selM, bA, bR);" in seg   # không còn hộp BLV riêng
+    assert "selM.addEventListener(\"change\", () => mvPlay(i, Number(selM.value)));" in seg
