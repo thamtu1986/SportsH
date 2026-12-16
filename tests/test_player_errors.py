@@ -13,7 +13,7 @@ def test_hls_fail_message_covers_each_cause():
 
 
 def test_giovang_has_origin_site():
-    assert 'src === "giovang"' in HTML and "giovang.hair" in HTML
+    assert 'giovang:    ["Giờ Vàng",     ["https://giovang.hair/"]]' in HTML
 
 
 def test_cdn_sibling_host_failover_wired():
@@ -24,7 +24,7 @@ def test_cdn_sibling_host_failover_wired():
 
 
 def test_chuoichien_origin_uses_current_domain():
-    assert 'label: "Chuối Chiên", url: "https://live14.chuoichientv.me/"' in HTML
+    assert 'chuoichien: ["Chuối Chiên",  ["https://live14.chuoichientv.me/"' in HTML
 
 
 def test_client_billiards_fallback_has_word_boundaries():

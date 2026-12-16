@@ -1,3 +1,5 @@
+SportsH v2.3.72
+- Nút «Xem trên [Nguồn]»: thêm trang gốc cho PhaLang, Vua Sân Cỏ, Xôi Lạc, Sút Bóng, S8 TV; cập nhật Gà Vàng (gavango.com), Cola (colatv555.live), Sao Kê (saoketv1.one) theo danh sách mới. Bảng ORIGIN_SITES giữ thêm các mirror để thay khi domain chết; không dùng các tên miền nhà cái/casino đi kèm danh sách nguồn
 SportsH v2.3.71
 - Gom thẻ: chuẩn hoá viết tắt "Utd" = "United" (client + pipeline) và thêm tên Việt hoá "Sơn Vương" = "Shan United" — sửa ca Yangon Utd vs Sơn Vương (Cola) không gom với Yangon United vs Shan United
 SportsH v2.3.70
