@@ -1,3 +1,5 @@
+SportsH v2.3.71
+- Gom thẻ: chuẩn hoá viết tắt "Utd" = "United" (client + pipeline) và thêm tên Việt hoá "Sơn Vương" = "Shan United" — sửa ca Yangon Utd vs Sơn Vương (Cola) không gom với Yangon United vs Shan United
 SportsH v2.3.70
 - Gom thẻ: hai NGUỒN KHÁC NHAU liệt kê cùng một đội (tên đặc trưng) cùng giờ khai cuộc (±15 phút) thì là một trận, dù tên đối thủ khác ("Mil-Mugan FK" = "İmişli FK", "Masr" = "ZED FC"); bỏ qua khi tên chung chung hoặc một nguồn có đội đó hai lần cùng giờ
 - Tỷ số: cùng một trận do nhiều nguồn khai thì mọi thẻ nhận tỷ số lớn nhất (đúng hướng đội nhà/khách), kể cả khi đang lọc theo một nguồn — vd. nguồn FT 0-0 còn nguồn khác 1-0

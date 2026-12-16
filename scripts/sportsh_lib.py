@@ -168,7 +168,8 @@ COUNTRY_ALIAS: dict[str, str] = {
  "hoa ky": "usa",
  "united states": "usa",
  "united states of america": "usa",
- "uzbekistan": "uzbekistan"
+ "uzbekistan": "uzbekistan",
+ "son vuong": "shan united"
 }
 _TEAM_SUFFIX_RX = re.compile(r"^(u\d{2}|w|nu|women|olympic)$")
 
@@ -187,7 +188,8 @@ def _alias_country(v: str) -> str:
 def norm_team_key(s: str) -> str:
     s = unicodedata.normalize("NFD", str(s or "").lower())
     s = "".join(c for c in s if unicodedata.category(c) != "Mn")
-    return _alias_country(re.sub(r"[^a-z0-9]+", " ", s).strip())
+    s = re.sub(r"[^a-z0-9]+", " ", s).strip()
+    return _alias_country(re.sub(r"\butd\b", "united", s))   # viết tắt phổ biến: "Yangon Utd" = "Yangon United"
 
 
 def _team_tokens(s: str) -> list[str]:

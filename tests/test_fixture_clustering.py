@@ -91,3 +91,10 @@ def test_multiview_candidates_keep_same_fixture_adjacent_and_cdn_hint_present():
     assert "digitalcdn" in HTML
     assert "Luồng này lấy từ «" in HTML
     assert "teamSlots = buildTeamSlots(allMatches);\n        reconcileScores(allMatches);" in HTML
+
+
+def test_abbreviation_utd_and_vietnamized_name_merge_cards():
+    # ca thực: "Yangon Utd vs Sơn Vương" (Cola) và "Yangon United vs Shan United" (Gà Vàng)
+    assert run([T("Yangon Utd", "Sơn Vương", "cola"), T("Yangon United", "Shan United", "gavang")]) == [[0, 1]]
+    # chỉ riêng tên Việt hoá cũng đủ nhận ra đối thủ
+    assert run([T("Yangon United", "Sơn Vương", "cola"), T("Yangon United", "Shan United", "gavang")]) == [[0, 1]]

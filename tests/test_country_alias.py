@@ -29,3 +29,9 @@ def test_js_and_python_alias_tables_are_identical():
     m = re.search(r"const COUNTRY_ALIAS = (\{.*?\});", HTML, re.S)
     assert m
     assert json.loads(m.group(1)) == COUNTRY_ALIAS
+
+
+def test_utd_abbreviation_and_vietnamized_club():
+    assert norm_team_key("Yangon Utd") == norm_team_key("Yangon United") == "yangon united"
+    assert norm_team_key("Sơn Vương") == norm_team_key("Shan United") == "shan united"
+    assert norm_team_key("Utd Hanoi") == "united hanoi"
