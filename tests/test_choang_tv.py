@@ -159,3 +159,12 @@ def test_long_running_live_match_is_kept_live_and_client_classifies_it_live():
              "\nconsole.log(JSON.stringify([240,420].map(m=>classify({_external:true,_source:'choang',_liveFlag:true,status:'live',start_time:at(m),match_time:''}))));")
     out = subprocess.run(["node", "-e", src], capture_output=True, text=True, check=True).stdout
     assert json.loads(out) == ["live", "live"]
+
+
+def test_status_flags_tolerate_alternate_field_names():
+    start = ch.parse_time("2026-12-16 11:30:00+07")
+    base = row(live=False, ongoing=False)
+    assert ch.map_status({**base, "isLive": 1}, start, NOW) == "live"
+    assert ch.map_status({**base, "status": "live"}, start, NOW) == "live"
+    assert ch.map_status({**base, "status": "ended"}, start, NOW) == "finished"
+    assert ch.map_status({**base, "isEnd": True}, start, NOW) == "finished"

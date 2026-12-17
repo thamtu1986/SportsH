@@ -30,7 +30,27 @@ ALLOWED_HOSTS = {
     "www.nembientv.com",
     "biaomtv.vin",
     "www.biaomtv.vin",
+    "biaomtv.design",
+    "www.biaomtv.design",
+    "biaomtv.live",
+    "www.biaomtv.live",
+    "biaomtv.fit",
+    "www.biaomtv.fit",
+    "biaomtv.tech",
+    "www.biaomtv.tech",
 }
+
+# Bia Ôm: thử lần lượt (tên miền chính hiện tại trước). .vin/.tech đang chuyển hướng sang .design —
+# redirect chỉ đi được khi host đích nằm trong ALLOWED_HOSTS (ở trên).
+BIAOM_DOMAINS = ("biaomtv.design", "biaomtv.live", "biaomtv.fit", "biaomtv.vin", "biaomtv.tech")
+_BIAOM_RX = re.compile(r"^(?:www\.)?biaomtv\.(?:design|live|fit|vin|tech)$", re.I)
+
+
+def is_biaom_url(u: str) -> bool:
+    try:
+        return bool(_BIAOM_RX.match(urlparse(u or "").hostname or ""))
+    except ValueError:
+        return False
 
 XOICHE_HOSTS = ("xoiche.live", "www.xoiche.live")
 

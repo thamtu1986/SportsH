@@ -1,3 +1,6 @@
+SportsH v2.3.74
+- Bia Ôm: thử lần lượt biaomtv.design → .live → .fit → .vin → .tech, lấy tên miền đầu tiên có trận (log từng tên miền); .vin/.tech đang chuyển hướng sang .design nên allowlist thêm cả 4 tên miền mới (trước đây redirect bị chặn); link trận dùng đúng tên miền đang sống; nút «Xem trên Bia Ôm» trỏ .design/.live/.fit
+- Choáng TV: đọc cờ LIVE/kết thúc chịu lỗi hơn (isLive, is_live, playing, status/state dạng chữ, isEnd…); log thêm bộ trường mẫu của getList và số trận bị loại ngoài khung giờ để chẩn đoán khi bida không hiện
 SportsH v2.3.73 (lintfix)
 - Choáng TV: live_flag (live=True / scheduled=False) để client không suy LIVE/hết giờ từ giờ bắt đầu — trận bida live > 150 phút không còn bị xếp "đã kết thúc"; rạng sáng (< 08:00 VN) hỏi thêm getList của hôm qua; sửa import thừa làm CI (ruff) đỏ
 SportsH v2.3.73

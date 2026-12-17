@@ -53,9 +53,11 @@ class TestHostAllowed:
     def test_nembien_biaom_hosts_allowed(self):
         # từng thiếu ở sportsh_lib dù fetch_channels dùng → test xanh nhưng không bảo vệ code thật
         for u in ("https://nembientv.com/cms-schedule.json", "https://www.nembientv.com/x",
-                  "https://biaomtv.vin/", "https://www.biaomtv.vin/live/a"):
+                  "https://biaomtv.vin/", "https://www.biaomtv.vin/live/a",
+                  "https://biaomtv.design/", "https://biaomtv.live/live/a", "https://biaomtv.fit/", "https://biaomtv.tech/"):
             assert host_allowed(u), u
         assert not host_allowed("https://nembientv.com.evil.com/")
+        assert not host_allowed("https://biaomtv.design.evil.com/")
         assert not host_allowed("http://nembientv.com/")
 
     def test_xoiche_helper(self):
@@ -194,3 +196,10 @@ class TestPlaceholderLogos:
         assert clean_logos(its) == 2
         assert its[0]["logo"] == "" and its[0]["home_logo"] == "https://x/real.png"
         assert its[1]["away_logo"] == ""
+
+
+def test_biaom_url_detection_covers_all_mirrors():
+    from sportsh_lib import is_biaom_url, BIAOM_DOMAINS
+    for d in BIAOM_DOMAINS:
+        assert is_biaom_url(f"https://{d}/live/a-vs-b")
+    assert not is_biaom_url("https://biaomtv.design.evil.com/") and not is_biaom_url("")

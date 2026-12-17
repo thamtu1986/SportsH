@@ -18,6 +18,8 @@ try:
         fix_mistranslated_names,
         normalize_sessions,
         apply_live_flags,
+        BIAOM_DOMAINS,
+        is_biaom_url,
     )
 except ImportError:
     import sys
@@ -38,6 +40,8 @@ except ImportError:
         fix_mistranslated_names,
         normalize_sessions,
         apply_live_flags,
+        BIAOM_DOMAINS,
+        is_biaom_url,
     )
 
 from soop_billiards import build_items, choose_games, infer_tz_hours, map_match_status, schedule_bounds  # noqa: E402
@@ -784,6 +788,11 @@ def fetch_choang():
             except Exception as e:
                 print("WARN choang getDetail", rid, e)
         items, st = choang_tv.build_items(rows, details, now)
+        if not rows:
+            print("WARN choang: getList không có trận nào (đổi cấu trúc API?)")
+        elif rows:
+            r0 = rows[0]
+            print("choang mẫu trường:", sorted(r0.keys())[:30], "| time=", r0.get("time"), "| live=", r0.get("live"), "| end=", r0.get("end"))
         add_items(items, "choang")
         print("OK choang", st)
         SOURCE_OK += 1
@@ -906,13 +915,28 @@ fetch_nembien()
 def fetch_biaom_events():
     global SOURCE_OK, SOURCE_ERR
     try:
-        html = get_text("https://biaomtv.vin/")
-        links = list(dict.fromkeys(re.findall(
-            r"https://biaomtv\.vin/live/([a-z0-9\-]+)", html, flags=re.I
-        )))
+        # Thử lần lượt từng tên miền; lấy tên miền đầu tiên có trận. Log từng tên miền để biết cái nào sống.
+        base, links = "", []
+        for dom in BIAOM_DOMAINS:
+            try:
+                html = get_text(f"https://{dom}/")
+            except Exception as e:
+                print("WARN biaom", dom, e)
+                continue
+            found = list(dict.fromkeys(
+                m.lower() for m in re.findall(
+                    r"(?:https?://(?:www\.)?biaomtv\.[a-z]+)?/live/([a-z0-9\-]+)", html, flags=re.I
+                )
+            ))
+            print("biaom", dom, "->", len(found), "trận")
+            if found:
+                base, links = f"https://{dom}", found
+                break
+        if not base:
+            raise RuntimeError("không tên miền Bia Ôm nào trả về trận")
         items = []
         for slug in links[:80]:
-            url = "https://biaomtv.vin/live/" + slug
+            url = base + "/live/" + slug
             # slug: team-vs-team-HH-MM-ngay-DD-MM-YYYY-id
             home, away, time_label, start_iso = "?", "?", "", None
             if "-vs-" in slug:
@@ -984,9 +1008,7 @@ for ch in all_ch:
         item["type"] = "event_link"
         event_links.append(item)
     elif item.get("source") in ("nembien", "biaom") or (
-        u.startswith("https://") and (
-            "nembientv.com" in u or "biaomtv.vin" in u
-        )
+        u.startswith("https://") and ("nembientv.com" in u or is_biaom_url(u))
     ):
         item["type"] = "event_link"
         event_links.append(item)

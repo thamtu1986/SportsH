@@ -124,11 +124,42 @@ def extract_live_url(payload: Any, _depth: int = 0) -> str:
     return ""
 
 
+_LIVE_WORDS = {"live", "living", "ongoing", "playing", "inplay", "in_play", "started", "đang diễn ra", "dang dien ra", "1"}
+_END_WORDS = {"end", "ended", "finish", "finished", "ft", "closed", "đã kết thúc", "da ket thuc"}
+
+
+def _truthy(v: Any) -> bool:
+    if isinstance(v, str):
+        return v.strip().lower() in ("1", "true", "yes", "y")
+    return bool(v)
+
+
+def _flag_live(row: dict) -> bool:
+    """Cờ LIVE của nguồn: chấp nhận live/ongoing như cũ, thêm isLive/is_live/playing và status/state dạng chữ."""
+    if any(_truthy(row.get(k)) for k in ("live", "ongoing", "isLive", "is_live", "playing", "inplay")):
+        return True
+    for k in ("status", "state", "matchStatus", "liveStatus"):
+        v = row.get(k)
+        if isinstance(v, str) and v.strip().lower() in _LIVE_WORDS:
+            return True
+    return False
+
+
+def _flag_end(row: dict) -> bool:
+    if any(_truthy(row.get(k)) for k in ("end", "ended", "isEnd", "is_end", "finished")):
+        return True
+    for k in ("status", "state", "matchStatus", "liveStatus"):
+        v = row.get(k)
+        if isinstance(v, str) and v.strip().lower() in _END_WORDS:
+            return True
+    return False
+
+
 def map_status(row: dict, start: Optional[datetime], now_utc: datetime) -> str:
     """live / scheduled / finished từ cờ của nguồn, có kiểm chứng bằng giờ bắt đầu."""
-    if row.get("end"):
+    if _flag_end(row):
         return "finished"
-    flagged_live = bool(row.get("live") or row.get("ongoing"))
+    flagged_live = _flag_live(row)
     if start is None:
         return "live" if flagged_live else "scheduled"
     delta_min = (start - now_utc).total_seconds() / 60
@@ -173,6 +204,7 @@ def build_items(rows: list[dict], details: dict[str, str], now_utc: datetime) ->
     sched: list[dict] = []
     fin: list[dict] = []
     seen_ids: set[str] = set()
+    dropped = {"scheduled_out_of_window": 0, "finished_out_of_window": 0}
     for r in rows:
         rid = str(r.get("id") or "").strip()
         if not rid or rid in seen_ids:
@@ -185,10 +217,12 @@ def build_items(rows: list[dict], details: dict[str, str], now_utc: datetime) ->
         delta_h = (start - now_utc).total_seconds() / 3600 if start else None
         if status == "scheduled":
             if delta_h is None or not (-1 <= delta_h <= SCHEDULED_AHEAD_H):
+                dropped["scheduled_out_of_window"] += 1
                 continue
             bucket = sched
         elif status == "finished":
             if delta_h is None or not (-FINISHED_WITHIN_H <= delta_h <= 1):
+                dropped["finished_out_of_window"] += 1
                 continue
             bucket = fin
         else:
@@ -227,5 +261,5 @@ def build_items(rows: list[dict], details: dict[str, str], now_utc: datetime) ->
     fin.sort(key=key, reverse=True)
     items = live[:MAX_LIVE] + sched[:MAX_SCHEDULED] + fin[:MAX_FINISHED]
     stats = {"rows": len(rows), "live": len(live), "scheduled": len(sched), "finished": len(fin),
-             "kept": len(items), "with_hls": sum(1 for it in items if it["url"].endswith(".m3u8"))}
+             "kept": len(items), "dropped": dropped, "with_hls": sum(1 for it in items if it["url"].endswith(".m3u8"))}
     return items, stats
