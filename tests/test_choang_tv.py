@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,7 +42,8 @@ def test_parse_time_variants():
 
 def test_day_keys_are_real_dates_in_vn_time():
     assert ch.day_keys(datetime(2026, 12, 16, 5, 0, tzinfo=timezone.utc)) == ["2026-12-16", "2026-12-17"]
-    assert ch.day_keys(datetime(2026, 12, 16, 18, 30, tzinfo=timezone.utc)) == ["2026-12-17", "2026-12-18"]   # 01:30 VN ngày 17
+    # 01:30 VN ngày 17: thêm hôm qua vì trận khai cuộc tối 16 có thể còn đang đấu
+    assert ch.day_keys(datetime(2026, 12, 16, 18, 30, tzinfo=timezone.utc)) == ["2026-12-16", "2026-12-17", "2026-12-18"]
 
 
 def test_extract_rows_tolerates_shapes_and_ignores_errors():
@@ -123,3 +127,35 @@ def test_collector_module_makes_no_network_calls_itself():
     src = (ROOT / "scripts" / "choang_tv.py").read_text(encoding="utf-8")
     for bad in ("urllib", "requests", "http.client", "socket"):
         assert bad not in src
+
+
+def test_live_flag_is_set_so_client_does_not_infer_from_start_time():
+    items, _ = ch.build_items([row(i=1), row(i=2, live=False, time="2026-12-16 15:00:00+07")], {}, NOW)
+    by = {it["match_id"]: it for it in items}
+    assert by["1"]["match_status"] == "live" and by["1"]["live_flag"] is True
+    assert by["2"]["match_status"] == "scheduled" and by["2"]["live_flag"] is False
+    done, _ = ch.build_items([row(i=3, end=True, time="2026-12-16 10:00:00+07")], {}, NOW)
+    assert done and "live_flag" not in done[0]
+
+
+def test_long_running_live_match_is_kept_live_and_client_classifies_it_live():
+    if shutil.which("node") is None:
+        return
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    def ext(n):
+        i = html.index(f"function {n}(")
+        d, k = 0, html.index("{", i)
+        while True:
+            c = html[k]
+            d += c == "{"
+            d -= c == "}"
+            k += 1
+            if d == 0:
+                return html[i:k]
+    src = ("const sportSlug=()=>'snooker'; const isLongEvent=()=>false; const PLACEHOLDER_STALE_MIN={}; const scoreIsPlaceholder=()=>false;\n"
+           + html[html.index("    const LIVE_FLAG_MAX_MIN"):html.index("    function softLiveMaxMin")]
+           + ext("softLiveMaxMin") + "\n" + ext("hardLiveMaxMin") + "\n" + ext("classify")
+           + "\nconst at=(m)=>new Date(Date.now()-m*60000).toISOString();"
+             "\nconsole.log(JSON.stringify([240,420].map(m=>classify({_external:true,_source:'choang',_liveFlag:true,status:'live',start_time:at(m),match_time:''}))));")
+    out = subprocess.run(["node", "-e", src], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == ["live", "live"]

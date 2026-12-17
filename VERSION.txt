@@ -1,3 +1,5 @@
+SportsH v2.3.73 (lintfix)
+- Choáng TV: live_flag (live=True / scheduled=False) để client không suy LIVE/hết giờ từ giờ bắt đầu — trận bida live > 150 phút không còn bị xếp "đã kết thúc"; rạng sáng (< 08:00 VN) hỏi thêm getList của hôm qua; sửa import thừa làm CI (ruff) đỏ
 SportsH v2.3.73
 - Nguồn mới Choáng TV (bida VN): lịch + tỷ số + BLV từ matchSchedule/getList (hôm nay + ngày mai theo giờ VN), HLS từ getDetail chỉ cho trận đang diễn ra (tối đa 20 lượt/lần chạy); cờ live chưa tới giờ hoặc kẹt >10 giờ được kiểm chứng bằng giờ bắt đầu; không có HLS thì thẻ trỏ trang trận choangtv25.com/match/{id}; API đọc khoan dung và lỗi nguồn không làm hỏng job
 SportsH v2.3.72

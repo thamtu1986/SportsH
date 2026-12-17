@@ -56,10 +56,19 @@ def parse_time(s: Any) -> Optional[datetime]:
     return local.astimezone(timezone.utc)
 
 
+YESTERDAY_UNTIL_HOUR = 8   # trước 08:00 giờ VN còn hỏi thêm danh sách hôm qua (trận khai cuộc tối qua có thể vẫn đang đấu)
+
+
 def day_keys(now_utc: datetime) -> list[str]:
-    """Hôm nay và ngày mai theo giờ VN (định dạng YYYY-MM-DD thật; API từ chối chuỗi chữ)."""
+    """Hôm nay và ngày mai theo giờ VN (định dạng YYYY-MM-DD thật; API từ chối chuỗi chữ).
+
+    Rạng sáng (< 08:00 VN) thêm hôm qua ở đầu: trận bắt đầu tối qua mà còn đang diễn ra nằm trong danh sách của ngày hôm qua.
+    """
     vn = now_utc.astimezone(VN)
-    return [vn.strftime("%Y-%m-%d"), (vn + timedelta(days=1)).strftime("%Y-%m-%d")]
+    days = [vn, vn + timedelta(days=1)]
+    if vn.hour < YESTERDAY_UNTIL_HOUR:
+        days.insert(0, vn - timedelta(days=1))
+    return [d.strftime("%Y-%m-%d") for d in days]
 
 
 def _is_row(x: Any) -> bool:
@@ -204,6 +213,8 @@ def build_items(rows: list[dict], details: dict[str, str], now_utc: datetime) ->
             "away_score": _num(r.get("score2")) if has_score else None,
             "match_status": status,
             "status": status,
+            # Tin trạng thái của nguồn: không để client suy "đang live"/"hết giờ" từ giờ bắt đầu (trận bida kéo dài hơn khung 150 phút)
+            **({"live_flag": True} if status == "live" else {"live_flag": False} if status == "scheduled" else {}),
             "start_time": start.strftime("%Y-%m-%dT%H:%M:%SZ") if start else None,
             "time_label": label,
             "blv": str(r.get("caster") or "").strip(),
