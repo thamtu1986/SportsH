@@ -1207,6 +1207,7 @@
       <button class="tab" data-source="giovang">Giờ Vàng</button>
       <button class="tab" data-source="cola">Cola</button>
       <button class="tab" data-source="soop_bida">SOOP Bida</button>
+      <button class="tab" data-source="choang">Choáng TV</button>
       <button class="tab" data-source="xoilac">Xôi Lạc</button>
       <button class="tab" data-source="chuoichien">Chuối Chiên</button>
       <button class="tab" data-source="saoke">Sao Kê</button>
@@ -1326,7 +1327,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.72";
+    const APP_VERSION = "2.3.73";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1792,12 +1793,17 @@
       xoilac:     ["Xôi Lạc",      ["https://xoilac11.top/", "https://xoilac6.tech/", "https://xoilac-net.net/", "https://xoilac7net.org/", "https://xoilactv.blue/",
                                     "https://xoilac-365.link/", "https://xoilac-bongda.ltd/", "https://xoilac1com.live/", "https://xoilac-xembongda.ac/"]],
       sutbong:    ["Sút Bóng",     ["https://sutbong-tv.ink/"]],
+      choang:     ["Choáng TV",    ["https://choangtv25.com/"]],
       s8tv:       ["S8 TV",        ["https://s8tv012.com/lich-truc-tiep", "https://s8tv027.com/lich-truc-tiep"]]
     };
     function originSiteFor(m) {
       const src = (m && m._source) || "xoiche";
       const site = ORIGIN_SITES[src];
-      if (site) return { label: site[0], url: site[1][0], mirrors: site[1].slice(1) };
+      if (site) {
+        // Choáng TV: trang trận có dạng /match/{id} (id lấy từ API của họ)
+        const deep = src === "choang" && m && m._matchId ? "https://choangtv25.com/match/" + encodeURIComponent(m._matchId) : "";
+        return { label: site[0], url: deep || site[1][0], mirrors: site[1].slice(1) };
+      }
       if (src === "soop_bida") {
         const u = m && m.primary_stream_url;
         return {
@@ -2093,7 +2099,7 @@
       soop_bida: "SOOP Bida",
       xoilac: "Xôi Lạc", chuoichien: "Chuối Chiên", saoke: "Sao Kê",
       sutbong: "Sút Bóng", biaom: "Bia Ôm", vuasan: "Vua Sân Cỏ", s8tv: "S8 TV",
-      nembien: "Ném Biên",
+      nembien: "Ném Biên", choang: "Choáng TV",
       thtt: "THTT"
     };
 
@@ -2837,7 +2843,8 @@
         _sessionLabel: ch.session_label || "",
         _statusDetail: statusDetail || undefined,
         _soopGame: src === "soop_bida" ? ((String(ch.url || "").match(/schedule\/(\d+)/) || [])[1] || "") : "",
-        _soopNo: src === "soop_bida" ? String(ch.match_id || "") : ""
+        _soopNo: src === "soop_bida" ? String(ch.match_id || "") : "",
+        _matchId: String(ch.match_id || "")
       };
     }
 

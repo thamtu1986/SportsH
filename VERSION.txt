@@ -1,3 +1,5 @@
+SportsH v2.3.73
+- Nguồn mới Choáng TV (bida VN): lịch + tỷ số + BLV từ matchSchedule/getList (hôm nay + ngày mai theo giờ VN), HLS từ getDetail chỉ cho trận đang diễn ra (tối đa 20 lượt/lần chạy); cờ live chưa tới giờ hoặc kẹt >10 giờ được kiểm chứng bằng giờ bắt đầu; không có HLS thì thẻ trỏ trang trận choangtv25.com/match/{id}; API đọc khoan dung và lỗi nguồn không làm hỏng job
 SportsH v2.3.72
 - Nút «Xem trên [Nguồn]»: thêm trang gốc cho PhaLang, Vua Sân Cỏ, Xôi Lạc, Sút Bóng, S8 TV; cập nhật Gà Vàng (gavango.com), Cola (colatv555.live), Sao Kê (saoketv1.one) theo danh sách mới. Bảng ORIGIN_SITES giữ thêm các mirror để thay khi domain chết; không dùng các tên miền nhà cái/casino đi kèm danh sách nguồn
 SportsH v2.3.71

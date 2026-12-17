@@ -41,6 +41,7 @@ except ImportError:
     )
 
 from soop_billiards import build_items, choose_games, infer_tz_hours, map_match_status, schedule_bounds  # noqa: E402
+import choang_tv  # noqa: E402
 
 # Xác minh TLS đầy đủ (không tắt CERT)
 CTX = ssl.create_default_context()
@@ -760,6 +761,40 @@ except Exception as e:
 
 
 
+# --- Choáng TV (bida VN): lịch + tỷ số + BLV; HLS từ getDetail cho trận đang diễn ra (xem choang_tv.py) ---
+def fetch_choang():
+    global SOURCE_OK, SOURCE_ERR
+    try:
+        now = datetime.now(timezone.utc)
+        rows, ok_days = [], 0
+        for day in choang_tv.day_keys(now):
+            try:
+                rows.extend(choang_tv.extract_rows(get_json(f"{choang_tv.API}/getList?date={day}")))
+                ok_days += 1
+            except Exception as e:
+                print("WARN choang getList", day, e)
+        if not ok_days:
+            raise RuntimeError("getList lỗi cả hai ngày")
+        details = {}
+        for rid in choang_tv.live_ids(rows, now):
+            try:
+                url = choang_tv.extract_live_url(get_json(f"{choang_tv.API}/getDetail?matchId={rid}"))
+                if url:
+                    details[rid] = url
+            except Exception as e:
+                print("WARN choang getDetail", rid, e)
+        items, st = choang_tv.build_items(rows, details, now)
+        add_items(items, "choang")
+        print("OK choang", st)
+        SOURCE_OK += 1
+    except Exception as e:
+        print("ERR choang", e)
+        SOURCE_ERR += 1
+
+
+fetch_choang()
+
+
 # --- Ném Biên: lịch công khai cms-schedule.json (event_link; stream khi API live có URL) ---
 def fetch_nembien():
     global SOURCE_OK, SOURCE_ERR
@@ -943,6 +978,9 @@ for ch in all_ch:
     elif (item.get("source") == "soop_bida") or (
         u.startswith("https://") and "billiards.sooplive.com" in u
     ):
+        item["type"] = "event_link"
+        event_links.append(item)
+    elif item.get("source") == "choang" and u.startswith("https://choangtv25.com/"):
         item["type"] = "event_link"
         event_links.append(item)
     elif item.get("source") in ("nembien", "biaom") or (

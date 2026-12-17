@@ -25,6 +25,7 @@ ALLOWED_HOSTS = {
     "api.gvapi.cc",
     "thtt.pages.dev",
     "billiards.sooplive.com",
+    "api.choangtv25.com",
     "nembientv.com",
     "www.nembientv.com",
     "biaomtv.vin",
