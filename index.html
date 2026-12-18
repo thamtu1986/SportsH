@@ -1806,7 +1806,8 @@
         const deep = src === "choang" && m && m._matchId ? "https://choangtv25.com/match/" + encodeURIComponent(m._matchId) : "";
         // Bia Ôm: thẻ không có HLS mang link trang trận (tên miền đang sống do pipeline chọn)
         const pu = src === "biaom" && m && /^https:\/\/(?:www\.)?biaomtv\.[a-z]+\/live\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
-        return { label: site[0], url: deep || pu || site[1][0], mirrors: site[1].slice(1) };
+        const nb = src === "nembien" && m && m._matchId ? "https://nembientv.com/truc-tiep/" + encodeURIComponent(m._matchId) : "";
+        return { label: site[0], url: deep || pu || nb || site[1][0], mirrors: site[1].slice(1) };
       }
       if (src === "soop_bida") {
         const u = m && m.primary_stream_url;

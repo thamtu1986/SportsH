@@ -1,3 +1,7 @@
+SportsH v2.3.82
+- Ném Biên: luồng thật là play.saigon8386.live/live_<16hex>/live_<16hex>@saigon8386.m3u8 (mã live_<16hex> khác matchId) — allowlist host mới; khi dữ liệu chỉ có mã (không có URL đầy đủ) pipeline dựng URL từ mã duy nhất của trận và chỉ nhận nếu playlist bắt đầu bằng #EXTM3U
+SportsH v2.3.81
+- Ném Biên: trận LIVE không có link — trang trận thật là nembientv.com/truc-tiep/<matchId> (dùng làm URL riêng từng trận + nút «Xem trên Ném Biên»); luồng .m3u8 tìm trong mọi chuỗi của bản ghi cms-match-live (kể cả lồng nhau, JSON escape) rồi, nếu vẫn thiếu, đọc trang trận (tối đa 15 trang/lần chạy); log "nembien live: N có HLS: M"
 SportsH v2.3.80
 - Ném Biên: mọi trận dùng chung một URL nên add_items (loại trùng theo URL) chỉ giữ 1 trận — mỗi trận nay có URL riêng (nembientv.com/#matchId); client không còn lọc bỏ event_link Ném Biên, thêm tab nguồn «Ném Biên»; cờ "có nguồn live" mà còn > 20 phút mới khai cuộc thì vẫn là sắp diễn ra
 SportsH v2.3.79

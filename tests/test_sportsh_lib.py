@@ -203,3 +203,23 @@ def test_biaom_url_detection_covers_all_mirrors():
     for d in BIAOM_DOMAINS:
         assert is_biaom_url(f"https://{d}/live/a-vs-b")
     assert not is_biaom_url("https://biaomtv.design.evil.com/") and not is_biaom_url("")
+
+
+def test_find_hls_urls_nested_and_escaped():
+    from sportsh_lib import find_hls_urls
+    u = "https://cdn.example.com/live/abc/index.m3u8?token=1"
+    assert find_hls_urls({"a": {"b": [u]}}) == [u]
+    assert find_hls_urls('var src = "https:\\/\\/cdn.example.com\\/live\\/abc\\/index.m3u8";') == ["https://cdn.example.com/live/abc/index.m3u8"]
+    assert find_hls_urls("http://cdn.example.com/a.m3u8") == []          # không https
+    assert find_hls_urls("https://cdn.example.com/page") == [] and find_hls_urls(None) == []
+    assert find_hls_urls([u, u]) == [u]
+
+
+def test_saigon_stream_id_and_url():
+    from sportsh_lib import find_stream_ids, saigon_hls_url, validate_stream_url, host_allowed
+    blob = {"a": ["x live_399EF0B84DB49E86 y", {"b": "live_399ef0b84db49e86"}]}
+    assert find_stream_ids(blob) == ["live_399ef0b84db49e86"]
+    u = saigon_hls_url("live_399ef0b84db49e86")
+    assert u == "https://play.saigon8386.live/live_399ef0b84db49e86/live_399ef0b84db49e86@saigon8386.m3u8"
+    assert validate_stream_url(u) and host_allowed(u)
+    assert saigon_hls_url("live_xyz") == "" and find_stream_ids("live_123") == []

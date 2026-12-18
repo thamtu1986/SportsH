@@ -20,6 +20,9 @@ try:
         apply_live_flags,
         BIAOM_DOMAINS,
         is_biaom_url,
+        find_hls_urls,
+        find_stream_ids,
+        saigon_hls_url,
     )
 except ImportError:
     import sys
@@ -42,6 +45,9 @@ except ImportError:
         apply_live_flags,
         BIAOM_DOMAINS,
         is_biaom_url,
+        find_hls_urls,
+        find_stream_ids,
+        saigon_hls_url,
     )
 
 from soop_billiards import build_items, choose_games, infer_tz_hours, map_match_status, schedule_bounds  # noqa: E402
@@ -905,10 +911,11 @@ def fetch_nembien():
             else:
                 name = f"{home} VS {away}"
             mid = str(row.get("matchId") or "").strip()
-            # Trang tổng + #matchId: add_items loại trùng theo URL, nếu mọi trận cùng một URL thì chỉ còn 1 trận
-            page = "https://nembientv.com/" + (("#" + re.sub(r"[^A-Za-z0-9_-]", "", mid)) if mid else "")
-            if not mid:
-                page += "#" + re.sub(r"[^a-z0-9]+", "-", f"{start_iso or ''}-{home}-{away}".lower()).strip("-")
+            # Trang trận thật: nembientv.com/truc-tiep/<matchId> (URL riêng từng trận, add_items loại trùng theo URL)
+            if mid:
+                page = "https://nembientv.com/truc-tiep/" + re.sub(r"[^A-Za-z0-9_-]", "", mid)
+            else:
+                page = "https://nembientv.com/#" + re.sub(r"[^a-z0-9]+", "-", f"{start_iso or ''}-{home}-{away}".lower()).strip("-")
             items.append({
                 "name": name,
                 "url": page,
@@ -928,25 +935,57 @@ def fetch_nembien():
                 "sport_slug": sport_slug,
                 "match_id": mid,
             })
-        # Live map (nếu có URL stream sau này)
+        # Luồng live: (1) API cms-match-live (mọi chuỗi .m3u8 trong bản ghi của trận), (2) đọc trang trận nếu vẫn thiếu
+        def _set_live(it, u):
+            it["url"] = u
+            it["match_status"] = "live"
+            it["status"] = "live"
+
+        def _resolve(blob):
+            """URL .m3u8 có sẵn; nếu không, dựng từ mã live_<16hex> duy nhất và chỉ nhận khi playlist hợp lệ (#EXTM3U)."""
+            urls = find_hls_urls(blob)
+            if urls:
+                return urls[0]
+            ids = find_stream_ids(blob)
+            if len(ids) != 1:           # 0 → không có; >1 → không biết mã nào của trận này
+                return ""
+            u = saigon_hls_url(ids[0])
+            try:
+                if u and get_text(u).lstrip().startswith("#EXTM3U"):
+                    return u
+            except Exception as e:
+                print("WARN nembien-hls", ids[0], e)
+            return ""
+
         try:
             live = get_json("https://nembientv.com/api/cms-match-live")
             live_map = live.get("response") if isinstance(live, dict) else {}
+            if isinstance(live_map, list):
+                live_map = {str(x.get("matchId")): x for x in live_map if isinstance(x, dict) and x.get("matchId")}
             if isinstance(live_map, dict) and live_map:
                 for it in items:
                     mid = it.get("match_id")
                     info = live_map.get(mid) if mid else None
-                    if not isinstance(info, dict):
-                        continue
-                    for k in ("streamUrl", "playUrl", "url", "m3u8", "hls"):
-                        u = info.get(k)
-                        if isinstance(u, str) and ".m3u8" in u and u.startswith("https://"):
-                            it["url"] = u
-                            it["match_status"] = "live"
-                            it["status"] = "live"
-                            break
+                    u = _resolve(info) if info is not None else ""
+                    if u:
+                        _set_live(it, u)
         except Exception as le:
             print("WARN nembien-live", le)
+        page_calls = 0
+        for it in items:
+            if it.get("status") != "live" or (it.get("url") or "").endswith(".m3u8") or ".m3u8" in (it.get("url") or ""):
+                continue
+            if not it.get("match_id") or page_calls >= 15:
+                continue
+            page_calls += 1
+            try:
+                u = _resolve(get_text(it["url"]))
+                if u:
+                    _set_live(it, u)
+            except Exception as pe:
+                print("WARN nembien-page", it.get("match_id"), pe)
+        print("nembien live:", sum(1 for it in items if it.get("status") == "live"),
+              "có HLS:", sum(1 for it in items if ".m3u8" in (it.get("url") or "")), "đọc trang:", page_calls)
         add_items(items, "nembien")
         print("OK nembien", len(items))
         SOURCE_OK += 1

@@ -30,6 +30,7 @@ ALLOWED_HOSTS = {
     "www.vscvn.com",
     "nembientv.com",
     "www.nembientv.com",
+    "play.saigon8386.live",
     "biaomtv.vin",
     "www.biaomtv.vin",
     "biaomtv.design",
@@ -866,3 +867,70 @@ def apply_live_flags(items, now=None, grace_min: int = LIVE_FLAG_GRACE_MIN, sour
             it["live_flag"] = False
             stats["not_live"] += 1
     return stats
+
+
+_HLS_RX = re.compile(r"https://[^\s\"'<>\\)]+?\.m3u8(?:\?[^\s\"'<>\\)]*)?", re.I)
+
+
+def find_hls_urls(data: Any, _depth: int = 0) -> list[str]:
+    """Mọi URL .m3u8 hợp lệ (validate_stream_url) trong chuỗi / dict / list lồng nhau, giữ thứ tự, không trùng.
+
+    Chuỗi được bỏ escape JSON thường gặp (\\/ và \\u002F) trước khi tìm, để đọc được cả HTML/JS nhúng.
+    """
+    out: list[str] = []
+    if _depth > 6:
+        return out
+    if isinstance(data, str):
+        text = data.replace("\\/", "/").replace("\\u002F", "/").replace("\\u002f", "/").replace("\\u0026", "&")
+        for u in _HLS_RX.findall(text):
+            if validate_stream_url(u) and u not in out:
+                out.append(u)
+    elif isinstance(data, dict):
+        for v in data.values():
+            for u in find_hls_urls(v, _depth + 1):
+                if u not in out:
+                    out.append(u)
+    elif isinstance(data, list):
+        for v in data:
+            for u in find_hls_urls(v, _depth + 1):
+                if u not in out:
+                    out.append(u)
+    return out
+
+
+# Ném Biên phát qua play.saigon8386.live; mẫu quan sát được:
+#   https://play.saigon8386.live/live_<16hex>/live_<16hex>@saigon8386.m3u8   (CORS: *)
+# Mã live_<16hex> nằm trong dữ liệu của trận (khác matchId trên trang nembientv.com/truc-tiep/<matchId>).
+SAIGON_PLAY_HOST = "play.saigon8386.live"
+_STREAM_ID_RX = re.compile(r"\blive_[0-9a-f]{16}\b", re.I)
+
+
+def find_stream_ids(data: Any, _depth: int = 0) -> list[str]:
+    """Các mã live_<16hex> (chữ thường, không trùng) trong chuỗi / dict / list lồng nhau."""
+    out: list[str] = []
+    if _depth > 6:
+        return out
+    if isinstance(data, str):
+        for m in _STREAM_ID_RX.findall(data):
+            m = m.lower()
+            if m not in out:
+                out.append(m)
+    elif isinstance(data, dict):
+        children = list(data.values())
+        for v in children:
+            for m in find_stream_ids(v, _depth + 1):
+                if m not in out:
+                    out.append(m)
+    elif isinstance(data, list):
+        for v in data:
+            for m in find_stream_ids(v, _depth + 1):
+                if m not in out:
+                    out.append(m)
+    return out
+
+
+def saigon_hls_url(stream_id: str) -> str:
+    sid = (stream_id or "").lower()
+    if not re.fullmatch(r"live_[0-9a-f]{16}", sid):
+        return ""
+    return f"https://{SAIGON_PLAY_HOST}/{sid}/{sid}@saigon8386.m3u8"

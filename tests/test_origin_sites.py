@@ -46,4 +46,5 @@ def test_nembien_event_links_reach_client_and_have_a_source_tab():
 
 def test_nembien_pages_have_unique_urls_per_match():
     src = (Path(__file__).resolve().parent.parent / "scripts" / "fetch_channels.py").read_text(encoding="utf-8")
-    assert '"https://nembientv.com/" + (("#"' in src   # URL riêng từng trận, tránh bị add_items gộp
+    assert '"https://nembientv.com/truc-tiep/"' in src   # URL riêng từng trận, tránh bị add_items gộp
+    assert 'nembientv.com/truc-tiep/' in HTML           # nút «Xem trên Ném Biên» mở đúng trang trận
