@@ -223,3 +223,12 @@ def test_saigon_stream_id_and_url():
     assert u == "https://play.saigon8386.live/live_399ef0b84db49e86/live_399ef0b84db49e86@saigon8386.m3u8"
     assert validate_stream_url(u) and host_allowed(u)
     assert saigon_hls_url("live_xyz") == "" and find_stream_ids("live_123") == []
+
+
+def test_find_hls_urls_skips_provider_wait_loop():
+    from sportsh_lib import find_hls_urls, is_placeholder_stream
+    wait = "https://live.nembientv.com/nembien_tv_wait_hls/index.m3u8"
+    real = "https://edge.example.com/hls/abc/index.m3u8?t=1"
+    assert is_placeholder_stream(wait) and not is_placeholder_stream(real)
+    assert find_hls_urls({"a": wait}) == []
+    assert find_hls_urls([wait, real]) == [real]

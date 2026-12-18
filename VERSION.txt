@@ -1,3 +1,5 @@
+SportsH v2.3.87
+- Ném Biên: trận Bendigo Spirit – Sydney Uni Flames hiện «Xem ngay» nhưng luồng là live.nembientv.com/nembien_tv_wait_hls/index.m3u8 (vòng lặp chờ phát của nhà cung cấp, không phải trận) — find_hls_urls nay bỏ qua luồng «chờ» nên thẻ không hứa link sai; thẻ vẫn LIVE và trỏ trang trận nembientv.com/truc-tiep/<matchId>
 SportsH v2.3.86
 - Vua Sân Cỏ: tên đội lấy từ relation.teams (phản hồi thật có đủ) — nếu query đầy đủ không có tên đội thì tự thử query chỉ trận đang đá (đã xác nhận có relation); luồng ưu tiên `url` công khai (station1-global.ebaclofen.org, không token → file dữ liệu không đổi mỗi lần chạy), riêng losartang.org dùng `linkHls` đã ký; thẻ không có HLS trỏ trang trận thật vscvn.com/truc-tiep/<đội-nhà>-vs-<đội-khách>-<id>/
 SportsH v2.3.85

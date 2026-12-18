@@ -872,6 +872,14 @@ def apply_live_flags(items, now=None, grace_min: int = LIVE_FLAG_GRACE_MIN, sour
 _HLS_RX = re.compile(r"https://[^\s\"'<>\\)]+?\.m3u8(?:\?[^\s\"'<>\\)]*)?", re.I)
 
 
+# Luồng "chờ" của nhà cung cấp (vòng lặp chờ phát, không phải trận): vd. live.nembientv.com/nembien_tv_wait_hls/index.m3u8
+_PLACEHOLDER_STREAM_RX = re.compile(r"wait_hls|tv_wait|/standby/|/waiting/", re.I)
+
+
+def is_placeholder_stream(u: str) -> bool:
+    return bool(_PLACEHOLDER_STREAM_RX.search(u or ""))
+
+
 def find_hls_urls(data: Any, _depth: int = 0) -> list[str]:
     """Mọi URL .m3u8 hợp lệ (validate_stream_url) trong chuỗi / dict / list lồng nhau, giữ thứ tự, không trùng.
 
@@ -883,7 +891,7 @@ def find_hls_urls(data: Any, _depth: int = 0) -> list[str]:
     if isinstance(data, str):
         text = data.replace("\\/", "/").replace("\\u002F", "/").replace("\\u002f", "/").replace("\\u0026", "&")
         for u in _HLS_RX.findall(text):
-            if validate_stream_url(u) and u not in out:
+            if validate_stream_url(u) and not is_placeholder_stream(u) and u not in out:
                 out.append(u)
     elif isinstance(data, dict):
         for v in data.values():
