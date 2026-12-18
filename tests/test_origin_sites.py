@@ -58,3 +58,19 @@ def test_app_version_matches_version_txt():
     assert m, first
     app = re.search(r'const APP_VERSION = "([^"]+)"', HTML)
     assert app and app.group(1) == m.group(1), (app and app.group(1), m.group(1))
+
+
+def test_add_items_keeps_nembien_card_when_stream_url_already_seen():
+    import re as _re
+    src = (Path(__file__).resolve().parent.parent / "scripts" / "fetch_channels.py").read_text(encoding="utf-8")
+    start = src.index("SHARED_STREAM_SOURCES")
+    end = src.index("# 1) M3U từ bongda-1")
+    ns = {"seen": set(), "all_ch": []}
+    exec(src[start:end], ns)
+    u = "https://play.saigon8386.live/live_399ef0b84db49e86/live_399ef0b84db49e86@saigon8386.m3u8"
+    ns["add_items"]([{"url": u, "source": "cola"}], "t")
+    ns["add_items"]([{"url": u, "source": "nembien"}], "t")      # trước đây bị coi là trùng và biến mất
+    ns["add_items"]([{"url": u, "source": "nembien"}], "t")      # chính nguồn đó lặp lại thì vẫn bị loại
+    ns["add_items"]([{"url": u, "source": "gavang"}], "t")       # nguồn thường vẫn loại trùng toàn cục
+    assert [c["source"] for c in ns["all_ch"]] == ["cola", "nembien"]
+    assert _re

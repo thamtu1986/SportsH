@@ -1,3 +1,5 @@
+SportsH v2.3.83
+- Ném Biên: tab chỉ còn 1 trận LIVE dù trang gốc có 5 — luồng play.saigon8386.live dùng chung với Cola/Gà Vàng nên add_items (loại trùng theo URL toàn cục) nuốt thẻ Ném Biên khi URL đã có ở nguồn khác; nay khoá loại trùng của Ném Biên là (nguồn, URL), thẻ cùng trận vẫn được client gom khi xem «Mọi nguồn»
 SportsH v2.3.82
 - Ném Biên: luồng thật là play.saigon8386.live/live_<16hex>/live_<16hex>@saigon8386.m3u8 (mã live_<16hex> khác matchId) — allowlist host mới; khi dữ liệu chỉ có mã (không có URL đầy đủ) pipeline dựng URL từ mã duy nhất của trận và chỉ nhận nếu playlist bắt đầu bằng #EXTM3U
 SportsH v2.3.81

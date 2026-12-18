@@ -232,16 +232,27 @@ SOURCE_OK = 0
 SOURCE_ERR = 0
 seen = set()
 
+# Nguồn tổng hợp dùng chung luồng với nguồn khác (vd. Ném Biên phát qua play.saigon8386.live như Cola/Gà Vàng):
+# khoá loại trùng là (nguồn, URL) để thẻ của họ không bị nuốt khi URL đã có ở nguồn khác (client sẽ gom thẻ cùng trận).
+SHARED_STREAM_SOURCES = ("nembien",)
+
+
+def _dedupe_key(ch, u):
+    src = ch.get("source")
+    return (src, u) if src in SHARED_STREAM_SOURCES else u
+
+
 def add_items(items, tag):
     n = 0
     for ch in items:
         u = ch.get("url") or ""
         if not u:
             continue
-        if u in seen:
+        key = _dedupe_key(ch, u)
+        if key in seen:
             # Cập nhật nếu bản mới có tỷ số mà bản cũ không
             for i, old in enumerate(all_ch):
-                if (old.get("url") or "") == u:
+                if (old.get("url") or "") == u and _dedupe_key(old, u) == key:
                     if old.get("home_score") is None and ch.get("home_score") is not None:
                         all_ch[i] = dict(old)
                         for k in ("home_score", "away_score", "match_status", "start_time", "name"):
@@ -250,7 +261,7 @@ def add_items(items, tag):
                         n += 1
                     break
             continue
-        seen.add(u)
+        seen.add(key)
         all_ch.append(ch)
         n += 1
     print(tag, n)
