@@ -1,3 +1,7 @@
+SportsH v2.3.80
+- Ném Biên: mọi trận dùng chung một URL nên add_items (loại trùng theo URL) chỉ giữ 1 trận — mỗi trận nay có URL riêng (nembientv.com/#matchId); client không còn lọc bỏ event_link Ném Biên, thêm tab nguồn «Ném Biên»; cờ "có nguồn live" mà còn > 20 phút mới khai cuộc thì vẫn là sắp diễn ra
+SportsH v2.3.79
+- Bia Ôm: lịch sắp diễn ra không hiện vì client chỉ nhận event_link của SOOP Bida / Choáng TV / Vua Sân Cỏ — thêm Bia Ôm vào bộ lọc, thêm tab nguồn «Bia Ôm», nút «Xem trên Bia Ôm» trỏ đúng trang trận; pipeline đọc cả trang chủ lẫn /live và chỉ giữ link dạng …-vs-…
 SportsH v2.3.78
 - Giờ Vàng đổi tên miền giovang.hair → giovang.cash: nút «Xem trên Giờ Vàng» trỏ tên miền mới (pipeline không đổi: playlist qua bên thứ ba và live-api.keonhacaitp.one)
 SportsH v2.3.77

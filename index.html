@@ -1208,6 +1208,8 @@
       <button class="tab" data-source="cola">Cola</button>
       <button class="tab" data-source="soop_bida">SOOP Bida</button>
       <button class="tab" data-source="choang">Choáng TV</button>
+      <button class="tab" data-source="biaom">Bia Ôm</button>
+      <button class="tab" data-source="nembien">Ném Biên</button>
       <button class="tab" data-source="xoilac">Xôi Lạc</button>
       <button class="tab" data-source="chuoichien">Chuối Chiên</button>
       <button class="tab" data-source="saoke">Sao Kê</button>
@@ -1802,7 +1804,9 @@
       if (site) {
         // Choáng TV: trang trận có dạng /match/{id} (id lấy từ API của họ)
         const deep = src === "choang" && m && m._matchId ? "https://choangtv25.com/match/" + encodeURIComponent(m._matchId) : "";
-        return { label: site[0], url: deep || site[1][0], mirrors: site[1].slice(1) };
+        // Bia Ôm: thẻ không có HLS mang link trang trận (tên miền đang sống do pipeline chọn)
+        const pu = src === "biaom" && m && /^https:\/\/(?:www\.)?biaomtv\.[a-z]+\/live\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
+        return { label: site[0], url: deep || pu || site[1][0], mirrors: site[1].slice(1) };
       }
       if (src === "soop_bida") {
         const u = m && m.primary_stream_url;
@@ -2072,7 +2076,7 @@
         return !!validateStreamUrl(ch && ch.url);
       }) : [];
       // Thẻ không có HLS (lịch / đã xong kèm tỷ số) của các nguồn tự đọc API: SOOP, Choáng TV, Vua Sân Cỏ
-      const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || ch.source === "choang" || ch.source === "vuasan" || (ch.url || "").includes("billiards.sooplive")));
+      const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || ch.source === "choang" || ch.source === "vuasan" || ch.source === "biaom" || ch.source === "nembien" || (ch.url || "").includes("billiards.sooplive")));
       return streams.concat(ev);
     }
 
@@ -2847,7 +2851,7 @@
         tournament_name: cleanLeagueLabel(league, srcLabel) || "Thể thao",
         sport_slug,
         sport_name: sport_slug,
-        primary_stream_url: streamUrl || (src === "soop_bida" ? (ch.url || "") : ""),
+        primary_stream_url: streamUrl || ((src === "soop_bida" || src === "biaom") ? (ch.url || "") : ""),
         commentators: blv ? [{ name: blv, stream_url: streamUrl }] : (srcLabel ? [{ name: srcLabel, stream_url: streamUrl }] : []),
         views_count: 0,
         start_time: startIso,

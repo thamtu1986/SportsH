@@ -30,3 +30,20 @@ def test_origin_urls_are_https_and_exclude_betting_domains():
 
 def test_origin_site_for_returns_primary_and_mirrors():
     assert "mirrors: site[1].slice(1)" in HTML
+
+
+def test_biaom_event_links_reach_client_and_have_a_source_tab():
+    # client từng lọc bỏ event_link của Bia Ôm → lịch không hiện dù pipeline đã lưu
+    assert 'ch.source === "biaom"' in HTML
+    assert 'data-source="biaom"' in HTML
+    assert 'src === "biaom"' in HTML
+
+
+def test_nembien_event_links_reach_client_and_have_a_source_tab():
+    assert 'ch.source === "nembien"' in HTML
+    assert 'data-source="nembien"' in HTML
+
+
+def test_nembien_pages_have_unique_urls_per_match():
+    src = (Path(__file__).resolve().parent.parent / "scripts" / "fetch_channels.py").read_text(encoding="utf-8")
+    assert '"https://nembientv.com/" + (("#"' in src   # URL riêng từng trận, tránh bị add_items gộp

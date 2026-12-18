@@ -893,13 +893,22 @@ def fetch_nembien():
             blv = ", ".join(blv_parts[:3])
             has_live = bool(row.get("hasLiveSource") or row.get("early_stream"))
             mstatus = "live" if has_live else "scheduled"
+            if has_live and start_iso:
+                # nguồn có thể mở sớm: chưa tới giờ (còn > 20 phút) thì vẫn là sắp diễn ra
+                try:
+                    if (datetime.strptime(start_iso, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) - datetime.now(timezone.utc)).total_seconds() > 20 * 60:
+                        mstatus = "scheduled"
+                except ValueError:
+                    pass
             if time_label:
                 name = f"{time_label} | {home} VS {away}"
             else:
                 name = f"{home} VS {away}"
             mid = str(row.get("matchId") or "").strip()
-            # Trang tổng; matchId giữ trong name id để truy vết
-            page = "https://nembientv.com/"
+            # Trang tổng + #matchId: add_items loại trùng theo URL, nếu mọi trận cùng một URL thì chỉ còn 1 trận
+            page = "https://nembientv.com/" + (("#" + re.sub(r"[^A-Za-z0-9_-]", "", mid)) if mid else "")
+            if not mid:
+                page += "#" + re.sub(r"[^a-z0-9]+", "-", f"{start_iso or ''}-{home}-{away}".lower()).strip("-")
             items.append({
                 "name": name,
                 "url": page,
@@ -956,17 +965,21 @@ def fetch_biaom_events():
         # Thử lần lượt từng tên miền; lấy tên miền đầu tiên có trận. Log từng tên miền để biết cái nào sống.
         base, links = "", []
         for dom in BIAOM_DOMAINS:
-            try:
-                html = get_text(f"https://{dom}/")
-            except Exception as e:
-                print("WARN biaom", dom, e)
-                continue
-            found = list(dict.fromkeys(
-                m.lower() for m in re.findall(
+            found, alive = [], False
+            for path in ("/", "/live"):          # trang chủ và trang /live (lịch "Trực tiếp độc quyền")
+                try:
+                    html = get_text(f"https://{dom}{path}")
+                except Exception as e:
+                    print("WARN biaom", dom + path, e)
+                    continue
+                alive = True
+                for m in re.findall(
                     r"(?:https?://(?:www\.)?biaomtv\.[a-z]+)?/live/([a-z0-9\-]+)", html, flags=re.I
-                )
-            ))
-            print("biaom", dom, "->", len(found), "trận")
+                ):
+                    m = m.lower()
+                    if "-vs-" in m and m not in found:   # bỏ đường dẫn tài nguyên không phải trận
+                        found.append(m)
+            print("biaom", dom, "->", len(found), "trận" if alive else "(không truy cập được)")
             if found:
                 base, links = f"https://{dom}", found
                 break
