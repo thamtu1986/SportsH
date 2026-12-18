@@ -1,3 +1,5 @@
+SportsH v2.3.78
+- Giờ Vàng đổi tên miền giovang.hair → giovang.cash: nút «Xem trên Giờ Vàng» trỏ tên miền mới (pipeline không đổi: playlist qua bên thứ ba và live-api.keonhacaitp.one)
 SportsH v2.3.77
 - fetch_matches: khung lịch giữ lại rút từ +7 ngày xuống +3 ngày (MAX_AHEAD_DAYS=3) để matches.json nhẹ hơn khi Xoiche trả >2000 trận
 SportsH v2.3.76

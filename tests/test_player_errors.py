@@ -13,7 +13,7 @@ def test_hls_fail_message_covers_each_cause():
 
 
 def test_giovang_has_origin_site():
-    assert 'giovang:    ["Giờ Vàng",     ["https://giovang.hair/"]]' in HTML
+    assert 'giovang:    ["Giờ Vàng",     ["https://giovang.cash/"]]' in HTML
 
 
 def test_cdn_sibling_host_failover_wired():

@@ -1,7 +1,7 @@
 """Giờ Vàng live.json (live-api.keonhacaitp.one/storage/livestream/live.json) → trạng thái + tỷ số thật.
 
 Pure functions, không gọi mạng. Playlist m3u của Giờ Vàng không có tỷ số/trạng thái; file này mới là nguồn chính thức
-(trang giovang.hair tự gọi mỗi giây).
+(trang giovang.cash (trước là giovang.hair) tự gọi mỗi giây).
 """
 from __future__ import annotations
 
