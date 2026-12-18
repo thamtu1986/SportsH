@@ -46,6 +46,7 @@ except ImportError:
 
 from soop_billiards import build_items, choose_games, infer_tz_hours, map_match_status, schedule_bounds  # noqa: E402
 import choang_tv  # noqa: E402
+import vsc_tv  # noqa: E402
 
 # Xác minh TLS đầy đủ (không tắt CERT)
 CTX = ssl.create_default_context()
@@ -64,21 +65,24 @@ opener = urllib.request.build_opener(
     SafeRedirect(), urllib.request.HTTPSHandler(context=CTX)
 )
 
-def get_bytes(url, timeout=45):
+def get_bytes(url, timeout=45, headers=None):
     if not host_allowed(url):
         raise ValueError("host not allowed: " + url[:80])
-    req = urllib.request.Request(url, headers={
+    hdrs = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SportsH-Bot",
         "Accept": "application/json, text/plain, */*",
-    })
+    }
+    if headers:
+        hdrs.update(headers)
+    req = urllib.request.Request(url, headers=hdrs)
     with opener.open(req, timeout=timeout) as r:
         return r.read()
 
 def get_text(url):
     return get_bytes(url).decode("utf-8", "replace")
 
-def get_json(url):
-    return json.loads(get_bytes(url).decode("utf-8", "replace"))
+def get_json(url, headers=None):
+    return json.loads(get_bytes(url, headers=headers).decode("utf-8", "replace"))
 
 def parse_m3u(text, source):
     out = []
@@ -804,6 +808,40 @@ def fetch_choang():
 fetch_choang()
 
 
+# --- Vua Sân Cỏ (vscvn.com): lịch + tỷ số + BLV + HLS bóng đá (xem vsc_tv.py) ---
+def fetch_vsc():
+    global SOURCE_OK, SOURCE_ERR
+    try:
+        now = datetime.now(timezone.utc)
+        hdrs = {"Referer": vsc_tv.SITE + "/", "Origin": vsc_tv.SITE}
+        pages, total = [], 0
+        for page in range(1, vsc_tv.MAX_PAGES + 1):
+            try:
+                pg = vsc_tv.extract(get_json(vsc_tv.build_query(now, page), headers=hdrs))
+            except Exception as e:
+                print("WARN vsc page", page, e)
+                if page == 1:
+                    raise
+                break
+            pages.append(pg)
+            total = pg[3] or total
+            if not pg[0] or sum(len(p[0]) for p in pages) >= total:
+                break
+        matches, teams, comps = vsc_tv.merge_relations(pages)
+        if not matches:
+            print("WARN vsc: không có trận nào (đổi cấu trúc API / bị chặn?)")
+        items, st = vsc_tv.build_items(matches, teams, comps, now)
+        add_items(items, "vuasan")
+        print("OK vsc", st, "total", total)
+        SOURCE_OK += 1
+    except Exception as e:
+        print("ERR vsc", e)
+        SOURCE_ERR += 1
+
+
+fetch_vsc()
+
+
 # --- Ném Biên: lịch công khai cms-schedule.json (event_link; stream khi API live có URL) ---
 def fetch_nembien():
     global SOURCE_OK, SOURCE_ERR
@@ -1005,6 +1043,9 @@ for ch in all_ch:
         item["type"] = "event_link"
         event_links.append(item)
     elif item.get("source") == "choang" and u.startswith("https://choangtv25.com/"):
+        item["type"] = "event_link"
+        event_links.append(item)
+    elif item.get("source") == "vuasan" and u.startswith("https://vscvn.com/"):
         item["type"] = "event_link"
         event_links.append(item)
     elif item.get("source") in ("nembien", "biaom") or (

@@ -26,6 +26,8 @@ ALLOWED_HOSTS = {
     "thtt.pages.dev",
     "billiards.sooplive.com",
     "api.choangtv25.com",
+    "vscvn.com",
+    "www.vscvn.com",
     "nembientv.com",
     "www.nembientv.com",
     "biaomtv.vin",

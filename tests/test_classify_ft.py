@@ -28,7 +28,7 @@ def cat(m):
     src = (
         "const LIVE_FLAG_MAX_MIN = 720, LIVE_FLAG_STALE_MIN = 360, PLACEHOLDER_STALE_MIN = {};"
         "const sportSlug = () => 'football'; const hardLiveMaxMin = () => 200, softLiveMaxMin = () => 150;"
-        "const scoreIsPlaceholder = () => false;\n"
+        "const scoreIsPlaceholder = () => false; const channelsSnapshotStale = () => false;\n"
         + _extract("classify")
         + "\nconsole.log(JSON.stringify(classify(JSON.parse(process.argv[1]))));"
     )

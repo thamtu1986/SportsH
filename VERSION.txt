@@ -1,3 +1,8 @@
+SportsH v2.3.75 (client)
+- Trận đã xong vẫn hiện LIVE khi channels.json lâu không được làm mới (cron GitHub trễ hàng giờ): nếu snapshot kênh cũ >60 phút thì cờ live của nguồn chỉ được tin tới khung cứng của môn (trừ cờ vừa lấy từ live.json Giờ Vàng)
+- Thẻ không có HLS (sắp diễn ra / đã xong kèm tỷ số) của Choáng TV và Vua Sân Cỏ trước đây bị client bỏ (chỉ SOOP được nhận) → nay hiện ở tab Sắp diễn ra / Đã kết thúc
+SportsH v2.3.75
+- Nguồn mới Vua Sân Cỏ (vscvn.com, bóng đá): lịch + tỷ số + BLV + HLS từ /api/matches (statusId của nguồn → live/chưa đá/xong, có kiểm chứng bằng giờ đá); mỗi BLV đang phát là một thẻ; trận chưa đá/đã xong chỉ hiện lịch/tỷ số (không phát lại HLS cũ); live_flag để client không tự suy LIVE; lỗi nguồn không làm hỏng job
 SportsH v2.3.74
 - Bia Ôm: thử lần lượt biaomtv.design → .live → .fit → .vin → .tech, lấy tên miền đầu tiên có trận (log từng tên miền); .vin/.tech đang chuyển hướng sang .design nên allowlist thêm cả 4 tên miền mới (trước đây redirect bị chặn); link trận dùng đúng tên miền đang sống; nút «Xem trên Bia Ôm» trỏ .design/.live/.fit
 - Choáng TV: đọc cờ LIVE/kết thúc chịu lỗi hơn (isLive, is_live, playing, status/state dạng chữ, isEnd…); log thêm bộ trường mẫu của getList và số trận bị loại ngoài khung giờ để chẩn đoán khi bida không hiện

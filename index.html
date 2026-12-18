@@ -1327,7 +1327,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.73";
+    const APP_VERSION = "2.3.75";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -2064,13 +2064,15 @@
     async function fetchLocalChannels() {
       const data = await fetchSameOriginJson(LOCAL_CHANNELS);
       if (!data) return [];
+      lastChannelsAt = data.updated_at || data.updatedAt || null;
       const list = data.streams || data.channels || data;
       const events = Array.isArray(data.event_links) ? data.event_links : [];
       const streams = Array.isArray(list) ? list.filter((ch) => {
         if (ch && ch.type === "event_link") return false;
         return !!validateStreamUrl(ch && ch.url);
       }) : [];
-      const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || (ch.url || "").includes("billiards.sooplive")));
+      // Thẻ không có HLS (lịch / đã xong kèm tỷ số) của các nguồn tự đọc API: SOOP, Choáng TV, Vua Sân Cỏ
+      const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || ch.source === "choang" || ch.source === "vuasan" || (ch.url || "").includes("billiards.sooplive")));
       return streams.concat(ev);
     }
 
@@ -2267,6 +2269,14 @@
     // Nguồn (Giờ Vàng) tự báo trận đang phát → tin cờ này, không suy từ giờ bắt đầu (boxing/MMA/hockey kéo dài hơn khung mềm)
     const LIVE_FLAG_MAX_MIN = 720;
     const LIVE_FLAG_STALE_MIN = 360;
+    // channels.json lâu không được làm mới (GitHub hay chạy cron trễ hàng giờ) → cờ live của nguồn đã cũ:
+    // chỉ tin tới khung cứng của môn đó, không tin tới 12 giờ (tránh trận đã xong vẫn hiện LIVE)
+    const CHANNELS_FLAG_TRUST_MIN = 60;
+    let lastChannelsAt = null;
+    function channelsSnapshotStale() {
+      const age = (Date.now() - Date.parse(lastChannelsAt || "")) / 60000;
+      return Number.isFinite(age) && age > CHANNELS_FLAG_TRUST_MIN;
+    }
     function softLiveMaxMin(m) {
       if (isLongEvent(m)) return LONG_EVENT_MIN;
       const sp = typeof sportSlug === "function" ? sportSlug(m) : "football";
@@ -2365,7 +2375,10 @@
         } catch (_) {}
       }
 
-      if (m._liveFlag === true) return (diffMin != null && diffMin > LIVE_FLAG_MAX_MIN) ? "done" : "live";
+      if (m._liveFlag === true) {
+        const maxMin = (!m._flagFresh && channelsSnapshotStale()) ? hardLiveMaxMin(m) : LIVE_FLAG_MAX_MIN;
+        return (diffMin != null && diffMin > maxMin) ? "done" : "live";
+      }
       if (m._liveFlag === false) return (diffMin != null && diffMin > LIVE_FLAG_STALE_MIN) ? "done" : "soon";
 
       // Trận còn cách > 15 phút mới bắt đầu thì không xếp vào LIVE kể cả khi nguồn gắn cờ sớm
@@ -4364,6 +4377,7 @@
           const swap = gvNameMatch(hk, f.awayN) && gvNameMatch(ak, f.homeN);
           if (!same && !swap) continue;
           if (m._liveFlag !== true) { m._liveFlag = true; changed = true; }
+          m._flagFresh = true;   // live.json vừa lấy: tin theo cờ, không áp trần "dữ liệu cũ"
           if (!m._statusDetail && m.status !== "live") { m.status = "live"; changed = true; }
           const hs = same ? f.hs : f.as, as = same ? f.as : f.hs;
           if (hs != null && as != null) {

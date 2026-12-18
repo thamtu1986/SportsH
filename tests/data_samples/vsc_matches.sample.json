@@ -1,0 +1,427 @@
+{
+ "success": true,
+ "data": {
+  "total": 6,
+  "matches": [
+   {
+    "id": "4wyrn4h63162q86",
+    "info": {
+     "id": "4wyrn4h63162q86",
+     "homeTeamId": "y0or5jhlg17qwzv",
+     "awayTeamId": "9vjxm8ghyv3r6od",
+     "competitionId": "j1l4rjnh66nm7vx",
+     "matchTime": "2026-12-17T21:45:00+07:00",
+     "statusId": 8,
+     "homeScores": [
+      0,
+      0,
+      1,
+      2,
+      1,
+      0,
+      0
+     ],
+     "awayScores": [
+      2,
+      2,
+      0,
+      2,
+      5,
+      0,
+      0
+     ],
+     "ended": 1797525695,
+     "updatedAt": 1797530338
+    },
+    "livestreams": {
+     "available": true,
+     "links": [
+      {
+       "liveId": 15513548,
+       "commentatorId": 100004,
+       "commentator": "Lưu Bang",
+       "avatar": "https://example.invalid/avatar.webp",
+       "commentatorSource": "VSC",
+       "url": "https://cdn-global.ebaclofen.org/vsc/vsc-thai-tu-lion/index.m3u8",
+       "linkHls": "https://jn1-station.ebaclofen.org/vsc/vsc-thai-tu-lion/index.m3u8?token=TOKEN&time=1797529260",
+       "linkFlv": "",
+       "isStreaming": true,
+       "brandLanding": ""
+      },
+      {
+       "liveId": 15749227,
+       "commentatorId": 100008,
+       "commentator": "Nhà Đài",
+       "avatar": "https://example.invalid/avatar.webp",
+       "commentatorSource": "NHADAI",
+       "url": "https://station1-global.ebaclofen.org/hls/maya-98fb85f949648e81854f8d9c.m3u8",
+       "linkHls": "https://broadcaster-station.ebaclofen.org/hls/maya-98fb85f949648e81854f8d9c.m3u8?token=TOKEN&time=1797529260",
+       "linkFlv": "",
+       "isStreaming": true,
+       "brandLanding": ""
+      }
+     ]
+    }
+   },
+   {
+    "id": "318q66hxedx7qo9",
+    "info": {
+     "id": "318q66hxedx7qo9",
+     "homeTeamId": "kdj2ryohw6wq1zp",
+     "awayTeamId": "318q66hoopzqo9j",
+     "competitionId": "j1l4rjnh66nm7vx",
+     "matchTime": "2026-12-17T23:00:00+07:00",
+     "statusId": 8,
+     "homeScores": [
+      1,
+      0,
+      0,
+      0,
+      4,
+      0,
+      0
+     ],
+     "awayScores": [
+      0,
+      0,
+      0,
+      2,
+      1,
+      0,
+      0
+     ],
+     "ended": 1797530258,
+     "updatedAt": 1797530280
+    },
+    "livestreams": {
+     "available": false,
+     "links": [
+      {
+       "liveId": 15513549,
+       "commentatorId": 100033,
+       "commentator": "Lê Lợi",
+       "avatar": "https://example.invalid/avatar.webp",
+       "commentatorSource": "VSC",
+       "url": "https://wncdnhls-global.losartang.org/live/vsc-channel-6.m3u8",
+       "linkHls": "https://wncdnhls-global.losartang.org/tUaGXtIJ1bVwZRIhiWP7FA:1/1797533820/live/vsc-channel-6.m3u8",
+       "linkFlv": "",
+       "isStreaming": false,
+       "brandLanding": ""
+      },
+      {
+       "liveId": 15749228,
+       "commentatorId": 100008,
+       "commentator": "Nhà Đài",
+       "avatar": "https://example.invalid/avatar.webp",
+       "commentatorSource": "NHADAI",
+       "url": "https://station1-global.ebaclofen.org/hls/maya-2a6f59e3c53cbb6fc6547a28.m3u8",
+       "linkHls": "https://broadcaster-station.ebaclofen.org/hls/maya-2a6f59e3c53cbb6fc6547a28.m3u8?token=TOKEN&time=1797533820",
+       "linkFlv": "",
+       "isStreaming": false,
+       "brandLanding": ""
+      }
+     ]
+    }
+   },
+   {
+    "id": "3glrw7hnxd3xqdy",
+    "info": {
+     "id": "3glrw7hnxd3xqdy",
+     "homeTeamId": "j1l4rjnhp05m7vx",
+     "awayTeamId": "gpxwrxlhoekryk0",
+     "competitionId": "p4jwq2gh754m0ve",
+     "matchTime": "2026-12-18T03:00:00+07:00",
+     "statusId": 8,
+     "homeScores": [
+      4,
+      1,
+      0,
+      1,
+      5,
+      0,
+      0
+     ],
+     "awayScores": [
+      1,
+      0,
+      0,
+      2,
+      5,
+      0,
+      0
+     ],
+     "ended": 1797544460,
+     "updatedAt": 1797546728
+    },
+    "livestreams": null
+   },
+   {
+    "id": "4jwq2ghnlpd6m0v",
+    "info": {
+     "id": "4jwq2ghnlpd6m0v",
+     "homeTeamId": "dj2ryohy553q1zp",
+     "awayTeamId": "l965mkyhpy5r1ge",
+     "competitionId": "p4jwq2gh4xwm0ve",
+     "matchTime": "2026-12-18T19:15:00+07:00",
+     "statusId": 1,
+     "homeScores": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "awayScores": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "updatedAt": 1797562811
+    },
+    "livestreams": {
+     "available": false,
+     "links": [
+      {
+       "liveId": 15513567,
+       "commentatorId": 100003,
+       "commentator": "Ngô Quyền",
+       "avatar": "https://example.invalid/avatar.webp",
+       "commentatorSource": "VSC",
+       "url": "https://wncdnhls-global.losartang.org/live/vsc-channel-10.m3u8",
+       "linkHls": "https://wncdnhls-global.losartang.org/ojFDGIjDAAgX4srA41l_hQ:1/1797569100/live/vsc-channel-10.m3u8",
+       "linkFlv": "",
+       "isStreaming": false,
+       "brandLanding": ""
+      }
+     ]
+    }
+   },
+   {
+    "id": "jw2r09hkzdk6rz8",
+    "info": {
+     "id": "jw2r09hkzdk6rz8",
+     "homeTeamId": "zp5rzghj93nq82w",
+     "awayTeamId": "gx7lm7phyzpm2wd",
+     "competitionId": "j1l4rjnh66nm7vx",
+     "matchTime": "2026-12-18T21:45:00+07:00",
+     "statusId": 1,
+     "homeScores": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "awayScores": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "updatedAt": 1797509451
+    },
+    "livestreams": {
+     "available": false,
+     "links": [
+      {
+       "liveId": 15513577,
+       "commentatorId": 100030,
+       "commentator": "Lê Hoàn",
+       "avatar": "https://example.invalid/avatar.webp",
+       "commentatorSource": "VSC",
+       "url": "https://wncdnhls-global.losartang.org/live/vsc-channel-5.m3u8",
+       "linkHls": "https://wncdnhls-global.losartang.org/ojFDGIjDAAgX4srA41l_hQ:1/1797569100/live/vsc-channel-5.m3u8",
+       "linkFlv": "",
+       "isStreaming": false,
+       "brandLanding": ""
+      }
+     ]
+    }
+   },
+   {
+    "id": "3glrw7hn268wqdy",
+    "info": {
+     "id": "3glrw7hn268wqdy",
+     "homeTeamId": "gpxwrxlh81wryk0",
+     "awayTeamId": "56ypq3nhdpymd7o",
+     "competitionId": "8y39mp1h6jmojxg",
+     "matchTime": "2026-12-19T00:00:00+07:00",
+     "statusId": 1,
+     "homeScores": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "awayScores": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "updatedAt": 1797564666
+    },
+    "livestreams": {
+     "available": false,
+     "links": [
+      {
+       "liveId": 15513573,
+       "commentatorId": 100004,
+       "commentator": "Lưu Bang",
+       "avatar": "https://example.invalid/avatar.webp",
+       "commentatorSource": "VSC",
+       "url": "https://wncdnhls-global.losartang.org/live/vsc-channel-7.m3u8",
+       "linkHls": "https://wncdnhls-global.losartang.org/ojFDGIjDAAgX4srA41l_hQ:1/1797569100/live/vsc-channel-7.m3u8",
+       "linkFlv": "",
+       "isStreaming": false,
+       "brandLanding": ""
+      }
+     ]
+    }
+   }
+  ],
+  "relation": {
+   "teams": [
+    {
+     "id": "y0or5jhlg17qwzv",
+     "name": "Al Riyadh",
+     "shortName": "Al Riyadh",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/aa2d8e24a68822387257f31d692c4297.png?size=xs",
+     "competitionId": "j1l4rjnh66nm7vx",
+     "countryId": "p3glrw7hjwqdyjv"
+    },
+    {
+     "id": "9vjxm8ghyv3r6od",
+     "name": "Al Ittihad",
+     "shortName": "Al Ittihad",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/dea986d20115216c05d1a45ba9a6162e.png?size=xs",
+     "competitionId": "j1l4rjnh66nm7vx",
+     "countryId": "p3glrw7hjwqdyjv"
+    },
+    {
+     "id": "kdj2ryohw6wq1zp",
+     "name": "Al Hilal",
+     "shortName": "Al Hilal",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/07a555616afab7be32e00150eacf4197.png?size=xs",
+     "competitionId": "j1l4rjnh66nm7vx",
+     "countryId": "p3glrw7hjwqdyjv"
+    },
+    {
+     "id": "318q66hoopzqo9j",
+     "name": "Abha",
+     "shortName": "Abha",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/a98a96581615b55fc4ea927d73036ae4.png?size=xs",
+     "competitionId": "j1l4rjnh66nm7vx",
+     "countryId": "p3glrw7hjwqdyjv"
+    },
+    {
+     "id": "j1l4rjnhp05m7vx",
+     "name": "CSKA Sofia",
+     "shortName": "CSKA Sofia",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/3b19cae478679881554914e45d318742.png?size=xs",
+     "competitionId": "kn54qllhn0qvy9d",
+     "countryId": "p4jwq2gh4pm0veo"
+    },
+    {
+     "id": "gpxwrxlhoekryk0",
+     "name": "Thun",
+     "shortName": "Thun",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/d4f6838e12860d6a2965457859657006.png?size=xs",
+     "competitionId": "z8yomo4hx9q0j6l",
+     "countryId": "29dn1m1ghxmoepl"
+    },
+    {
+     "id": "dj2ryohy553q1zp",
+     "name": "Thể Công – Viettel",
+     "shortName": "The Cong-Viettel",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/840e2d7165cf2a34ec6c65a1fd9b58a9.png?size=xs",
+     "competitionId": "p4jwq2gh4xwm0ve",
+     "countryId": "yl5ergphvjr8k0o"
+    },
+    {
+     "id": "l965mkyhpy5r1ge",
+     "name": "Hoàng Anh Gia Lai",
+     "shortName": "Hoang Anh Gia Lai",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/df2ae58b9e658494b940b0bd782901b8.png?size=xs",
+     "competitionId": "p4jwq2gh4xwm0ve",
+     "countryId": "yl5ergphvjr8k0o"
+    },
+    {
+     "id": "zp5rzghj93nq82w",
+     "name": "Al Taawoun",
+     "shortName": "Al Taawoun",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/440da1fad5d16ada9a9742bf5d14c98e.png?size=xs",
+     "competitionId": "j1l4rjnh66nm7vx",
+     "countryId": "p3glrw7hjwqdyjv"
+    },
+    {
+     "id": "gx7lm7phyzpm2wd",
+     "name": "Al Faisaly",
+     "shortName": "Al Faisaly",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/4e9f55c1006ca24b2b535054a52187e8.png?size=xs",
+     "competitionId": "j1l4rjnh66nm7vx",
+     "countryId": "p3glrw7hjwqdyjv"
+    },
+    {
+     "id": "gpxwrxlh81wryk0",
+     "name": "Kasimpasa",
+     "shortName": "Kasimpasa",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/483f6ade158f44eb24849b6076377355.png?size=xs",
+     "competitionId": "8y39mp1h6jmojxg",
+     "countryId": "4zp5rzghj2q82w1"
+    },
+    {
+     "id": "56ypq3nhdpymd7o",
+     "name": "Fenerbahce",
+     "shortName": "Fenerbahce",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/dff00f1fd4a7dd2feac000b462416867.png?size=xs",
+     "competitionId": "8y39mp1h6jmojxg",
+     "countryId": "4zp5rzghj2q82w1"
+    }
+   ],
+   "competitions": [
+    {
+     "id": "j1l4rjnh66nm7vx",
+     "name": "Saudi Pro League",
+     "shortName": "KSA Professional League",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/competition/9115e93d22380b87e231573b0a796f27.png?size=xs"
+    },
+    {
+     "id": "p4jwq2gh754m0ve",
+     "name": "Cúp C3 châu Âu",
+     "shortName": "UEFA ECL",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/competition/bac4ad312be54f50bffae58c25318e38.png?size=xs"
+    },
+    {
+     "id": "p4jwq2gh4xwm0ve",
+     "name": "V.League 1",
+     "shortName": "V.League",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/competition/0402fbeb5c375de21ee74f868d2b5f0b.png?size=xs"
+    },
+    {
+     "id": "8y39mp1h6jmojxg",
+     "name": "Süper Lig",
+     "shortName": "TUR Super League",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/competition/88c3b85732ee112ba91f7868272d1aa1.png?size=xs"
+    }
+   ]
+  }
+ }
+}

@@ -168,3 +168,33 @@ def test_status_flags_tolerate_alternate_field_names():
     assert ch.map_status({**base, "status": "live"}, start, NOW) == "live"
     assert ch.map_status({**base, "status": "ended"}, start, NOW) == "finished"
     assert ch.map_status({**base, "isEnd": True}, start, NOW) == "finished"
+
+
+def test_stale_channels_snapshot_caps_trust_in_live_flag():
+    """channels.json cũ >60 phút (cron GitHub trễ): cờ live chỉ tin tới khung cứng; cờ từ live.json vừa lấy thì vẫn tin."""
+    if shutil.which("node") is None:
+        return
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+
+    def ext(n):
+        i = html.index(f"function {n}(")
+        d, k = 0, html.index("{", i)
+        while True:
+            c = html[k]
+            d += c == "{"
+            d -= c == "}"
+            k += 1
+            if d == 0:
+                return html[i:k]
+    src = ("const sportSlug=()=>'snooker'; const isLongEvent=()=>false; const PLACEHOLDER_STALE_MIN={}; const scoreIsPlaceholder=()=>false;\n"
+           + html[html.index("    const LIVE_FLAG_MAX_MIN"):html.index("    function softLiveMaxMin")]
+           + ext("softLiveMaxMin") + "\n" + ext("hardLiveMaxMin") + "\n" + ext("classify")
+           + "\nconst at=(m)=>new Date(Date.now()-m*60000).toISOString();"
+             "\nconst mk=(min,extra)=>Object.assign({_external:true,_source:'choang',_liveFlag:true,status:'live',start_time:at(min),match_time:''},extra||{});"
+             "\nconst r=[];"
+             "\nlastChannelsAt=new Date(Date.now()-10*60000).toISOString(); r.push(classify(mk(300)));"   # mới → tin 12h
+             "\nlastChannelsAt=new Date(Date.now()-300*60000).toISOString();"
+             "\nr.push(classify(mk(120)), classify(mk(300)), classify(mk(300,{_flagFresh:true})));"
+             "\nconsole.log(JSON.stringify(r));")
+    out = subprocess.run(["node", "-e", src], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == ["live", "live", "done", "live"]
