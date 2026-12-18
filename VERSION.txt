@@ -1,3 +1,9 @@
+SportsH v2.3.86
+- Vua Sân Cỏ: tên đội lấy từ relation.teams (phản hồi thật có đủ) — nếu query đầy đủ không có tên đội thì tự thử query chỉ trận đang đá (đã xác nhận có relation); luồng ưu tiên `url` công khai (station1-global.ebaclofen.org, không token → file dữ liệu không đổi mỗi lần chạy), riêng losartang.org dùng `linkHls` đã ký; thẻ không có HLS trỏ trang trận thật vscvn.com/truc-tiep/<đội-nhà>-vs-<đội-khách>-<id>/
+SportsH v2.3.85
+- Ném Biên: trận LIVE không nhận ra vì dòng của provider livenb trong cms-schedule.json dùng live=true / finished / score «40-35» / status «Q3» (không có hasLiveSource) — nay đọc live/finished/score, gắn live_flag cho trận đang đá và đưa tỷ số lên thẻ; luồng thật của livenb là edge.redoboj.cyou/hls/<channelId>/index.m3u8?t=<token ký sẵn> nên pipeline chưa lấy được (thẻ vẫn trỏ trang trận nembientv.com/truc-tiep/<matchId>)
+SportsH v2.3.84
+- Chẩn đoán (không đổi hành vi): Vua Sân Cỏ in 'vsc diag' (tên trường/đếm của phản hồi vì cả 200 trận bị loại do không có tên đội); Ném Biên in 'nembien diag' (các trường liên quan live/status trong cms-schedule.json, số trận theo môn) và 'nembien live-api' (số id của cms-match-live khớp lịch) để biết vì sao 0 trận có cờ LIVE/HLS
 SportsH v2.3.83
 - Ném Biên: tab chỉ còn 1 trận LIVE dù trang gốc có 5 — luồng play.saigon8386.live dùng chung với Cola/Gà Vàng nên add_items (loại trùng theo URL toàn cục) nuốt thẻ Ném Biên khi URL đã có ở nguồn khác; nay khoá loại trùng của Ném Biên là (nguồn, URL), thẻ cùng trận vẫn được client gom khi xem «Mọi nguồn»
 SportsH v2.3.82

@@ -42,8 +42,11 @@ FINISHED_STATUS = {8}
 SKIP_STATUS = {11, 12}
 
 
-def build_query(now_utc: datetime, page: int = 1) -> str:
-    """Query gọn (không xin tỷ lệ cược returnList/companyIds)."""
+def build_query(now_utc: datetime, page: int = 1, live_only: bool = False) -> str:
+    """Query gọn (không xin tỷ lệ cược returnList/companyIds). live_only: chỉ trận đang đá, không giới hạn ngày (dự phòng)."""
+    if live_only:
+        return API + "?" + urlencode([("page", page), ("limit", PAGE_LIMIT), ("lang", "vi"), ("statuses", "LIVE"),
+                                      ("isIncludedRelation", "true"), ("sortMatchTime", "asc")])
     f = (now_utc - timedelta(hours=FROM_PAST_H)).astimezone(VN).strftime("%Y-%m-%dT%H:%M:%S+07:00")
     t = (now_utc + timedelta(hours=TO_AHEAD_H)).astimezone(VN).strftime("%Y-%m-%dT%H:%M:%S+07:00")
     q = [("page", page), ("limit", PAGE_LIMIT), ("lang", "vi"), ("fromDate", f), ("toDate", t),
@@ -70,6 +73,17 @@ def extract(payload: Any) -> tuple[list[dict], dict, dict, int]:
     return matches, teams, comps, total
 
 
+def has_teams(page: tuple) -> bool:
+    """Trang kết quả có ít nhất một trận dựng được tên cả hai đội từ relation.teams."""
+    ms, teams, _c, _t = page
+    for m in ms:
+        info = m.get("info") if isinstance(m.get("info"), dict) else {}
+        h, a = teams.get(str(info.get("homeTeamId"))), teams.get(str(info.get("awayTeamId")))
+        if (h or {}).get("name") and (a or {}).get("name"):
+            return True
+    return False
+
+
 def merge_relations(pages: list[tuple[list[dict], dict, dict, int]]) -> tuple[list[dict], dict, dict]:
     ms: list[dict] = []
     teams: dict = {}
@@ -79,6 +93,20 @@ def merge_relations(pages: list[tuple[list[dict], dict, dict, int]]) -> tuple[li
         teams.update(t)
         comps.update(c)
     return ms, teams, comps
+
+
+def slugify(name: str) -> str:
+    """Giống slug của trang: bỏ dấu, chữ đ/Đ bị loại (Lâm Đồng → lam-ong)."""
+    import re
+    import unicodedata
+    t = unicodedata.normalize("NFD", name or "").lower()
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+
+
+def page_url(home: str, away: str, mid: str) -> str:
+    slug = "-vs-".join(x for x in (slugify(home), slugify(away)) if x)
+    return f"{SITE}/truc-tiep/{slug}-{mid}/" if slug else f"{SITE}/#{mid}"
 
 
 def _score(arr: Any) -> Optional[int]:
@@ -110,7 +138,11 @@ def map_status(info: dict, start: Optional[datetime], now_utc: datetime) -> str:
 
 
 def _links(m: dict, status: str) -> list[dict]:
-    """Link HLS dùng được: chỉ cho trận đang đá; ưu tiên linkHls (có token) rồi url."""
+    """Link HLS dùng được: chỉ cho trận đang đá.
+
+    Ưu tiên `url` (công khai, không token → matches/channels.json không đổi mỗi 10 phút; đúng link trình phát của trang dùng
+    cho BLV Nhà Đài ở station1-global.ebaclofen.org). Riêng losartang.org (trang gốc cũng bị CORS chặn khi gọi bằng `url` thuần)
+    thì dùng `linkHls` đã ký trước."""
     if status != "live":
         return []
     ls = m.get("livestreams")
@@ -121,7 +153,8 @@ def _links(m: dict, status: str) -> list[dict]:
     chosen = streaming or (raw if ls.get("available") else [])
     out, seen = [], set()
     for lk in chosen:
-        for key in ("linkHls", "url"):
+        keys = ("linkHls", "url") if "losartang.org" in str(lk.get("url") or "") else ("url", "linkHls")
+        for key in keys:
             u = lk.get(key)
             if isinstance(u, str) and validate_stream_url(u):
                 if u not in seen:
@@ -213,8 +246,8 @@ def build_items(matches: list[dict], teams: dict, comps: dict, now_utc: datetime
             for lk in links:
                 bucket.append({**base, "url": lk["url"], "blv": lk["blv"]})
         else:
-            # Chưa có HLS: thẻ chỉ để xem lịch/tỷ số, trỏ về trang chủ (đường dẫn trang trận chưa biết)
-            bucket.append({**base, "url": f"{SITE}/#{mid}", "blv": ""})
+            # Chưa có HLS: thẻ để xem lịch/tỷ số, trỏ trang trận thật vscvn.com/truc-tiep/<đội-nhà>-vs-<đội-khách>-<id>/
+            bucket.append({**base, "url": page_url(home, away, mid), "blv": ""})
     key = lambda it: it["start_time"] or "9999"  # noqa: E731
     live.sort(key=key)
     sched.sort(key=key)
@@ -224,3 +257,18 @@ def build_items(matches: list[dict], teams: dict, comps: dict, now_utc: datetime
              "kept": len(items), "dropped": dropped,
              "with_hls": sum(1 for it in items if it["url"].split("?")[0].endswith(".m3u8"))}
     return items, stats
+
+
+def diagnose(payload: Any) -> str:
+    """Một dòng mô tả hình dạng phản hồi (chỉ tên trường/số lượng, không in giá trị) để chẩn đoán khi không dựng được thẻ."""
+    if not isinstance(payload, dict):
+        return f"payload {type(payload).__name__}"
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        return f"keys={sorted(payload)[:8]} data={type(data).__name__} error={str(payload.get('error'))[:120]}"
+    rel = data.get("relation") if isinstance(data.get("relation"), dict) else {}
+    ms = [m for m in (data.get("matches") or []) if isinstance(m, dict)]
+    m0 = ms[0] if ms else {}
+    info = m0.get("info") if isinstance(m0.get("info"), dict) else {}
+    return ("data=" + str(sorted(data)[:8]) + " relation=" + str({k: len(v) for k, v in rel.items() if isinstance(v, list)})
+            + " match0=" + str(sorted(m0)[:14]) + " info0=" + str(sorted(info)[:24]))

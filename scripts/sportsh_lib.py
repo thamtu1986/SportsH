@@ -934,3 +934,32 @@ def saigon_hls_url(stream_id: str) -> str:
     if not re.fullmatch(r"live_[0-9a-f]{16}", sid):
         return ""
     return f"https://{SAIGON_PLAY_HOST}/{sid}/{sid}@saigon8386.m3u8"
+
+
+_SCORE_RX = re.compile(r"^\s*(\d{1,3})\s*[-:]\s*(\d{1,3})\s*$")
+
+
+def nembien_row_state(row: dict, start_epoch=None, now_epoch=None) -> dict:
+    """Trạng thái/tỷ số của một dòng cms-schedule.json của Ném Biên.
+
+    Dòng sắp diễn ra: hasLiveSource / early_stream (nguồn có thể mở sớm → còn > 20 phút mới đá thì vẫn là sắp diễn ra).
+    Dòng đang đá (provider livenb): live=true, finished=false, score "40-35", status "Q3"/"1H", minute — tin cờ này.
+    → {"status": "live|scheduled|finished", "live_flag": True|None, "home_score": int|None, "away_score": int|None}
+    """
+    out = {"status": "scheduled", "live_flag": None, "home_score": None, "away_score": None}
+    if not isinstance(row, dict):
+        return out
+    if row.get("finished") is True:
+        out["status"] = "finished"
+    elif row.get("live") is True:
+        out["status"] = "live"
+        out["live_flag"] = True
+    elif row.get("hasLiveSource") or row.get("early_stream"):
+        out["status"] = "live"
+        if start_epoch is not None and now_epoch is not None and start_epoch - now_epoch > 20 * 60:
+            out["status"] = "scheduled"
+    if out["status"] in ("live", "finished"):
+        m = _SCORE_RX.match(str(row.get("score") or ""))
+        if m:
+            out["home_score"], out["away_score"] = int(m.group(1)), int(m.group(2))
+    return out

@@ -20,6 +20,7 @@ try:
         apply_live_flags,
         BIAOM_DOMAINS,
         is_biaom_url,
+        nembien_row_state,
         find_hls_urls,
         find_stream_ids,
         saigon_hls_url,
@@ -45,6 +46,7 @@ except ImportError:
         apply_live_flags,
         BIAOM_DOMAINS,
         is_biaom_url,
+        nembien_row_state,
         find_hls_urls,
         find_stream_ids,
         saigon_hls_url,
@@ -832,18 +834,28 @@ def fetch_vsc():
         now = datetime.now(timezone.utc)
         hdrs = {"Referer": vsc_tv.SITE + "/", "Origin": vsc_tv.SITE}
         pages, total = [], 0
-        for page in range(1, vsc_tv.MAX_PAGES + 1):
-            try:
-                pg = vsc_tv.extract(get_json(vsc_tv.build_query(now, page), headers=hdrs))
-            except Exception as e:
-                print("WARN vsc page", page, e)
-                if page == 1:
-                    raise
+        # Thử query đầy đủ (LIVE + UPCOMING theo khung giờ); nếu trang đầu trả trận mà không dựng được đội nào
+        # (relation rỗng) thì thử query chỉ trận đang đá — query này đã được xác nhận có đủ relation.teams.
+        for live_only in (False, True):
+            pages, total = [], 0
+            for page in range(1, vsc_tv.MAX_PAGES + 1):
+                try:
+                    raw_vsc = get_json(vsc_tv.build_query(now, page, live_only), headers=hdrs)
+                    if page == 1:
+                        print("vsc diag" + (" (live_only)" if live_only else "") + ":", vsc_tv.diagnose(raw_vsc))
+                    pg = vsc_tv.extract(raw_vsc)
+                except Exception as e:
+                    print("WARN vsc page", page, e)
+                    if page == 1 and live_only:
+                        raise
+                    break
+                pages.append(pg)
+                total = pg[3] or total
+                if not pg[0] or sum(len(p[0]) for p in pages) >= total:
+                    break
+            if pages and vsc_tv.has_teams(pages[0]):
                 break
-            pages.append(pg)
-            total = pg[3] or total
-            if not pg[0] or sum(len(p[0]) for p in pages) >= total:
-                break
+            print("WARN vsc: query", "live_only" if live_only else "đầy đủ", "không có tên đội trong relation")
         matches, teams, comps = vsc_tv.merge_relations(pages)
         if not matches:
             print("WARN vsc: không có trận nào (đổi cấu trúc API / bị chặn?)")
@@ -875,6 +887,26 @@ def fetch_nembien():
         rows = data.get("response") if isinstance(data, dict) else None
         if not isinstance(rows, list):
             rows = []
+        # Chẩn đoán (chỉ tên trường / đếm, không in nội dung): vì sao trận LIVE không có cờ hay link
+        try:
+            _keys = sorted({k for r in rows if isinstance(r, dict) for k in r})
+            _flags = {}
+            for k in _keys:
+                if re.search(r"live|status|state|stream|source", k, re.I):
+                    vals = {}
+                    for r in rows:
+                        if isinstance(r, dict):
+                            v = r.get(k)
+                            tag = v if isinstance(v, (bool, int, str)) and len(str(v)) <= 24 else type(v).__name__
+                            vals[str(tag)] = vals.get(str(tag), 0) + 1
+                    _flags[k] = dict(sorted(vals.items(), key=lambda kv: -kv[1])[:6])
+            _sp = {}
+            for r in rows:
+                if isinstance(r, dict):
+                    _sp[str(r.get("sport"))] = _sp.get(str(r.get("sport")), 0) + 1
+            print("nembien diag: rows", len(rows), "sport", _sp, "keys", _keys[:30], "flags", _flags)
+        except Exception as de:
+            print("WARN nembien diag", de)
         items = []
         for row in rows:
             if not isinstance(row, dict):
@@ -908,15 +940,12 @@ def fetch_nembien():
                 elif isinstance(c, str) and c.strip():
                     blv_parts.append(c.strip())
             blv = ", ".join(blv_parts[:3])
-            has_live = bool(row.get("hasLiveSource") or row.get("early_stream"))
-            mstatus = "live" if has_live else "scheduled"
-            if has_live and start_iso:
-                # nguồn có thể mở sớm: chưa tới giờ (còn > 20 phút) thì vẫn là sắp diễn ra
-                try:
-                    if (datetime.strptime(start_iso, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc) - datetime.now(timezone.utc)).total_seconds() > 20 * 60:
-                        mstatus = "scheduled"
-                except ValueError:
-                    pass
+            st_info = nembien_row_state(
+                row,
+                int(ts) if isinstance(ts, (int, float)) and ts > 1e9 else None,
+                int(datetime.now(timezone.utc).timestamp()),
+            )
+            mstatus = st_info["status"]
             if time_label:
                 name = f"{time_label} | {home} VS {away}"
             else:
@@ -945,6 +974,9 @@ def fetch_nembien():
                 "blv": blv,
                 "sport_slug": sport_slug,
                 "match_id": mid,
+                **({"live_flag": True} if st_info["live_flag"] else {}),
+                **({"home_score": st_info["home_score"], "away_score": st_info["away_score"]}
+                   if st_info["home_score"] is not None else {}),
             })
         # Luồng live: (1) API cms-match-live (mọi chuỗi .m3u8 trong bản ghi của trận), (2) đọc trang trận nếu vẫn thiếu
         def _set_live(it, u):
@@ -971,6 +1003,9 @@ def fetch_nembien():
         try:
             live = get_json("https://nembientv.com/api/cms-match-live")
             live_map = live.get("response") if isinstance(live, dict) else {}
+            print("nembien live-api:", type(live_map).__name__, len(live_map) if hasattr(live_map, "__len__") else "-",
+                  "ids khớp lịch:", len({str(i.get("match_id")) for i in items} & {str(k) for k in (live_map if isinstance(live_map, dict) else [x.get("matchId") for x in live_map if isinstance(x, dict)])}),
+                  "keys0:", sorted(next(iter(live_map.values()), {}))[:14] if isinstance(live_map, dict) and live_map and isinstance(next(iter(live_map.values())), dict) else "-")
             if isinstance(live_map, list):
                 live_map = {str(x.get("matchId")): x for x in live_map if isinstance(x, dict) and x.get("matchId")}
             if isinstance(live_map, dict) and live_map:

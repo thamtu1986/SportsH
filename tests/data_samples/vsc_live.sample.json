@@ -1,0 +1,283 @@
+{
+ "success": true,
+ "data": {
+  "total": 4,
+  "matches": [
+   {
+    "id": "y39mp1hd5o2wmoj",
+    "info": {
+     "id": "y39mp1hd5o2wmoj",
+     "homeTeamId": "l5ergphnxezr8k0",
+     "awayTeamId": "l7oqdehlkx2r510",
+     "competitionId": "kn54qllh7n5qvy9",
+     "matchTime": "2026-12-18T14:30:00+07:00",
+     "statusId": 4,
+     "homeScores": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "awayScores": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "updatedAt": 1797583890,
+     "matchTime2": "2026-12-18T15:37:17+07:00"
+    },
+    "livestreams": null
+   },
+   {
+    "id": "23xmvkh6n149qg8",
+    "info": {
+     "id": "23xmvkh6n149qg8",
+     "homeTeamId": "8yomo4h741nq0j6",
+     "awayTeamId": "k82rekh324grepz",
+     "competitionId": "56ypq3nhz53md7o",
+     "matchTime": "2026-12-18T15:30:00+07:00",
+     "statusId": 3,
+     "homeScores": [
+      2,
+      2,
+      0,
+      2,
+      4,
+      0,
+      0
+     ],
+     "awayScores": [
+      0,
+      0,
+      0,
+      1,
+      2,
+      0,
+      0
+     ],
+     "updatedAt": 1797585603
+    },
+    "livestreams": {
+     "available": true,
+     "links": [
+      {
+       "liveId": 15865592,
+       "commentatorId": 100008,
+       "commentator": "Nhà Đài",
+       "avatar": "https://example.invalid/a.webp",
+       "commentatorSource": "NHADAI",
+       "url": "https://station1-global.ebaclofen.org/hls/maya-aab258e9d6e82f1b043df7cd.m3u8",
+       "linkHls": "https://broadcaster-station.ebaclofen.org/hls/maya-aab258e9d6e82f1b043df7cd.m3u8?token=TOKEN&time=1797589200",
+       "linkFlv": "",
+       "isStreaming": true,
+       "brandLanding": null
+      }
+     ]
+    }
+   },
+   {
+    "id": "l7oqdehg7wywr51",
+    "info": {
+     "id": "l7oqdehg7wywr51",
+     "homeTeamId": "vjxm8ghg9nkr6od",
+     "awayTeamId": "23xmvkhxn5dqg8n",
+     "competitionId": "jednm9whkvpryox",
+     "matchTime": "2026-12-18T15:30:00+07:00",
+     "statusId": 3,
+     "homeScores": [
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0
+     ],
+     "awayScores": [
+      0,
+      0,
+      0,
+      1,
+      2,
+      0,
+      0
+     ],
+     "updatedAt": 1797585610
+    },
+    "livestreams": {
+     "available": true,
+     "links": [
+      {
+       "liveId": 15513563,
+       "commentatorId": 100002,
+       "commentator": "Nguyễn Ánh",
+       "avatar": "https://example.invalid/a.webp",
+       "commentatorSource": "VSC",
+       "url": "https://wncdnhls-global.losartang.org/live/vsc-channel-11.m3u8",
+       "linkHls": "https://wncdnhls-global.losartang.org/SIGN/1797589200/live/vsc-channel-11.m3u8",
+       "linkFlv": "",
+       "isStreaming": true,
+       "brandLanding": ""
+      },
+      {
+       "liveId": 15864798,
+       "commentatorId": 100008,
+       "commentator": "Nhà Đài",
+       "avatar": "https://example.invalid/a.webp",
+       "commentatorSource": "NHADAI",
+       "url": "https://station1-global.ebaclofen.org/hls/maya-316a1cb189dfa8f596f7a570.m3u8",
+       "linkHls": "https://broadcaster-station.ebaclofen.org/hls/maya-316a1cb189dfa8f596f7a570.m3u8?token=TOKEN&time=1797589200",
+       "linkFlv": "",
+       "isStreaming": true,
+       "brandLanding": null
+      }
+     ]
+    }
+   },
+   {
+    "id": "l7oqdehgpn3dr51",
+    "info": {
+     "id": "l7oqdehgpn3dr51",
+     "homeTeamId": "gpxwrxlh650ryk0",
+     "awayTeamId": "965mkyh74x3r1ge",
+     "competitionId": "9k82rekhvz2repz",
+     "matchTime": "2026-12-18T15:41:06+07:00",
+     "statusId": 2,
+     "homeScores": [
+      0,
+      0,
+      0,
+      1,
+      5,
+      0,
+      0
+     ],
+     "awayScores": [
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0
+     ],
+     "updatedAt": 1797585222
+    },
+    "livestreams": {
+     "available": true,
+     "links": [
+      {
+       "liveId": 15513564,
+       "commentatorId": 100030,
+       "commentator": "Lê Hoàn",
+       "avatar": "https://example.invalid/a.webp",
+       "commentatorSource": "VSC",
+       "url": "https://wncdnhls-global.losartang.org/live/vsc-channel-5.m3u8",
+       "linkHls": "https://wncdnhls-global.losartang.org/SIGN/1797589200/live/vsc-channel-5.m3u8",
+       "linkFlv": "",
+       "isStreaming": true,
+       "brandLanding": ""
+      },
+      {
+       "liveId": 15853041,
+       "commentatorId": 100008,
+       "commentator": "Nhà Đài",
+       "avatar": "https://example.invalid/a.webp",
+       "commentatorSource": "NHADAI",
+       "url": "https://station1-global.ebaclofen.org/hls/maya-dd786b609509207229077e7a.m3u8",
+       "linkHls": "https://broadcaster-station.ebaclofen.org/hls/maya-dd786b609509207229077e7a.m3u8?token=TOKEN&time=1797589200",
+       "linkFlv": "",
+       "isStreaming": true,
+       "brandLanding": ""
+      }
+     ]
+    }
+   }
+  ],
+  "relation": {
+   "teams": [
+    {
+     "id": "l5ergphnxezr8k0",
+     "name": "Guangdong Innovative Technical College",
+     "shortName": "",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/f782bfe6dcec07e812449ca90a9489e1.png?size=xs"
+    },
+    {
+     "id": "l7oqdehlkx2r510",
+     "name": "Guangzhou City Polytechnic",
+     "shortName": "",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/795a441e7cb3269067e02bef0fdc8c92.png?size=xs"
+    },
+    {
+     "id": "8yomo4h741nq0j6",
+     "name": "Persatuan sepak bola Indonesia Kediri",
+     "shortName": "Persik Kediri",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/c80d70c62b8f67dd121a1be0d574bfd5.png?size=xs"
+    },
+    {
+     "id": "k82rekh324grepz",
+     "name": "Java United F.C.",
+     "shortName": "Java United F.C.",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/ea7dbf964cabadda453a005b21ba87b5.png?size=xs"
+    },
+    {
+     "id": "vjxm8ghg9nkr6od",
+     "name": "Lâm Đồng",
+     "shortName": "",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/775fb8eca2172951b0f3d904cabfd337.png?size=xs"
+    },
+    {
+     "id": "23xmvkhxn5dqg8n",
+     "name": "Thái Nguyên",
+     "shortName": "",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/5bc47b0c1409c6deb22abf1bf86f1ef0.png?size=xs"
+    },
+    {
+     "id": "gpxwrxlh650ryk0",
+     "name": "Sydney FC",
+     "shortName": "Sydney FC",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/a0c772584c00e1b6efd1c421344cd005.png?size=xs"
+    },
+    {
+     "id": "965mkyh74x3r1ge",
+     "name": "Perth Glory",
+     "shortName": "Perth Glory",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/team/43f9c122bf617d349407a95d4f709a0d.png?size=xs"
+    }
+   ],
+   "competitions": [
+    {
+     "id": "kn54qllh7n5qvy9",
+     "name": "Giải ĐH Quảng Đông",
+     "shortName": "China.University League Guangdong",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/competition/a857462f068325299aa4fba8c281b9d8.png?size=xs"
+    },
+    {
+     "id": "56ypq3nhz53md7o",
+     "name": "Liga 1 Indonesia",
+     "shortName": "IDN Super League",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/competition/b1e228ad69b6a2c235047e0a13ceb391.png?size=xs"
+    },
+    {
+     "id": "jednm9whkvpryox",
+     "name": "Hạng Nhất Quốc gia",
+     "shortName": "VIE First Class League",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/competition/0edff1472edca4aeeec7534f0bceb230.png?size=xs"
+    },
+    {
+     "id": "9k82rekhvz2repz",
+     "name": "A-League",
+     "shortName": "AUS A-League",
+     "logo": "https://thesport-api.cdnx3.tech/assets/img/football/competition/a84499fb6fbf42729271d6b70d22492d.png?size=xs"
+    }
+   ]
+  }
+ }
+}
