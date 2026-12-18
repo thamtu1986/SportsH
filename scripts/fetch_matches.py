@@ -60,7 +60,7 @@ MAX_PAGES = int(os.environ.get("MAX_MATCH_PAGES", "20"))
 
 # Trận `scheduled` ngoài cửa sổ này bị bỏ: API có >2000 trận (đa số lịch xa / lịch cũ không bao giờ cập nhật),
 # còn client chỉ hiện ~100 trận sắp tới gần nhất. Chỉnh bằng MAX_AHEAD_DAYS / MAX_PAST_HOURS.
-MAX_AHEAD_DAYS = float(os.environ.get("MAX_AHEAD_DAYS", "7"))
+MAX_AHEAD_DAYS = float(os.environ.get("MAX_AHEAD_DAYS", "3"))
 MAX_PAST_HOURS = float(os.environ.get("MAX_PAST_HOURS", "36"))
 
 STREAM_OK_STATUS = ("live", "inplay", "1h", "2h", "ht", "half_time", "halftime")

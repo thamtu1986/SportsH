@@ -1,3 +1,5 @@
+SportsH v2.3.77
+- fetch_matches: khung lịch giữ lại rút từ +7 ngày xuống +3 ngày (MAX_AHEAD_DAYS=3) để matches.json nhẹ hơn khi Xoiche trả >2000 trận
 SportsH v2.3.76
 - fetch_matches: Xoiche trả 403 cho yêu cầu từ GitHub Actions (matches.json đứng yên, snapshot cũ 18 giờ) → thử header giống trình duyệt (Chrome UA + Referer/Origin xoiche.live) trước, gặp 403 thì thử bộ cũ; lỗi khác 403 vẫn báo ngay
 SportsH v2.3.75 (client)
