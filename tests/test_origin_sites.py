@@ -48,3 +48,13 @@ def test_nembien_pages_have_unique_urls_per_match():
     src = (Path(__file__).resolve().parent.parent / "scripts" / "fetch_channels.py").read_text(encoding="utf-8")
     assert '"https://nembientv.com/truc-tiep/"' in src   # URL riêng từng trận, tránh bị add_items gộp
     assert 'nembientv.com/truc-tiep/' in HTML           # nút «Xem trên Ném Biên» mở đúng trang trận
+
+
+def test_app_version_matches_version_txt():
+    # chân trang hiện APP_VERSION trong index.html; từng kẹt ở 2.3.75 vì chỉ VERSION.txt được tăng
+    root = Path(__file__).resolve().parent.parent
+    first = (root / "VERSION.txt").read_text(encoding="utf-8").splitlines()[0]
+    m = re.match(r"SportsH v(\d+\.\d+\.\d+)", first)
+    assert m, first
+    app = re.search(r'const APP_VERSION = "([^"]+)"', HTML)
+    assert app and app.group(1) == m.group(1), (app and app.group(1), m.group(1))
