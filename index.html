@@ -1329,7 +1329,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.87";
+    const APP_VERSION = "2.3.88";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1890,7 +1890,8 @@
       const k = String(s || "");
       let v = _normMemo.get(k);
       if (v === undefined) {
-        v = aliasCountry(k.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
+        // đ/Đ không tách được bằng NFD → đổi tay (nếu không "Lâm Đồng" ≠ "Lam Dong", "Đức" = "Úc"); đồng bộ norm_team_key() trong sportsh_lib.py
+        v = aliasCountry(k.toLowerCase().replace(/đ/g, "d").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
           .replace(/\butd\b/g, "united"));   // viết tắt phổ biến: "Yangon Utd" = "Yangon United"
         if (_normMemo.size > 20000) _normMemo.clear();
         _normMemo.set(k, v);
@@ -2177,9 +2178,13 @@
       return false;
     }
 
+    // Luồng "chờ"/"đang kết nối lại" của nhà cung cấp (không phải trận) — đồng bộ _PLACEHOLDER_STREAM_RX trong sportsh_lib.py.
+    // Chặn ở client để snapshot cũ (đã có URL này) cũng không hiện "Xem ngay" cho một màn hình chờ.
+    // (regex viết thẳng trong hàm — test trích riêng hàm này để chạy bằng Node)
     function validateStreamUrl(u) {
       const s = String(u || "").trim();
       if (!s) return "";
+      if (/wait_hls|tv_wait|reconnect|\/standby\/|\/waiting\//i.test(s)) return "";
       try {
         const x = new URL(s);
         if (x.protocol !== "https:") return "";
@@ -2961,7 +2966,9 @@
             if (m._liveFlag === false && st === "scheduled") return diffH >= -36 && diffH <= 6;
             if (st === "finished") return diffH <= 6;
             if (st === "live") return diffH >= -0.25 && diffH <= (isLongEvent(m) ? 9 : 5);
-            if (st === "scheduled") return diffH >= -36 && diffH <= 0.5;
+            // Phải khớp classify(): nguồn phụ không có cờ live mà đã quá giờ khai cuộc vẫn là "đang diễn ra" tới hết khung mềm.
+            // Trước đây cắt ở 0.5 giờ → trận nguồn ghi "scheduled" (Ném Biên/Bia Ôm không báo live) biến mất sau 30 phút.
+            if (st === "scheduled") return diffH >= -36 && diffH <= Math.max(0.5, softLiveMaxMin(m) / 60);
             return diffH >= -36 && diffH <= 6;
           });
           extra = dedupeExternalMatches(extra);

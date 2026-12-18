@@ -1,3 +1,7 @@
+SportsH v2.3.88
+- Thiếu trận: client cắt trận nguồn ghi «scheduled» sau 0.5 giờ kể từ giờ khai cuộc dù classify() vẫn coi là LIVE tới hết khung mềm của môn → Ném Biên (bóng chuyền Giải toàn quốc BD19–TP.HCM, SV.League Gunma–Himeji) và Bia Ôm biến mất khi đang đá; bộ lọc nay dùng cùng khung softLiveMaxMin
+- Gán sai «Xem ngay»: Ném Biên trả luồng load.nembientv.com/nembientv_reconnect_blue_hls (màn hình «đang kết nối lại», không phải trận) → thẻ Sydney FC–Perth Glory hiện «Xem ngay» nhưng phát màn hình chờ; thêm «reconnect» vào danh sách luồng chờ (pipeline + validateStreamUrl ở client để snapshot cũ cũng được chặn)
+- Gom thẻ/tỷ số/giải: chữ đ/Đ không tách được bằng NFD nên «Lâm Đồng» thành «lam ong» (≠ «Lam Dong») và «Đức» thành «uc» (= «Úc» → Australia); đổi đ→d trước khi chuẩn hoá ở norm_team_key / enrich_scores.norm / normScoreKey
 SportsH v2.3.87
 - Ném Biên: trận Bendigo Spirit – Sydney Uni Flames hiện «Xem ngay» nhưng luồng là live.nembientv.com/nembien_tv_wait_hls/index.m3u8 (vòng lặp chờ phát của nhà cung cấp, không phải trận) — find_hls_urls nay bỏ qua luồng «chờ» nên thẻ không hứa link sai; thẻ vẫn LIVE và trỏ trang trận nembientv.com/truc-tiep/<matchId>
 SportsH v2.3.86

@@ -30,7 +30,7 @@ def api_get(path, params=None):
 
 def norm(s):
     import unicodedata, re
-    s = unicodedata.normalize("NFD", str(s or "").lower())
+    s = unicodedata.normalize("NFD", str(s or "").lower().replace("đ", "d"))   # đ/Đ không tách được bằng NFD
     s = "".join(c for c in s if unicodedata.category(c) != "Mn")
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 

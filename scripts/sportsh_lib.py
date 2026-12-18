@@ -210,7 +210,9 @@ def _alias_country(v: str) -> str:
 
 
 def norm_team_key(s: str) -> str:
-    s = unicodedata.normalize("NFD", str(s or "").lower())
+    # "đ/Đ" KHÔNG tách được bằng NFD (không phải chữ + dấu) → phải đổi tay, nếu không "Lâm Đồng" → "lam ong" (≠ "Lam Dong")
+    # và "Đức" → "uc" (= "Úc" → bị gom thành Australia). Phải đồng bộ với normScoreKey() trong index.html.
+    s = unicodedata.normalize("NFD", str(s or "").lower().replace("đ", "d"))
     s = "".join(c for c in s if unicodedata.category(c) != "Mn")
     s = re.sub(r"[^a-z0-9]+", " ", s).strip()
     return _alias_country(re.sub(r"\butd\b", "united", s))   # viết tắt phổ biến: "Yangon Utd" = "Yangon United"
@@ -873,7 +875,9 @@ _HLS_RX = re.compile(r"https://[^\s\"'<>\\)]+?\.m3u8(?:\?[^\s\"'<>\\)]*)?", re.I
 
 
 # Luồng "chờ" của nhà cung cấp (vòng lặp chờ phát, không phải trận): vd. live.nembientv.com/nembien_tv_wait_hls/index.m3u8
-_PLACEHOLDER_STREAM_RX = re.compile(r"wait_hls|tv_wait|/standby/|/waiting/", re.I)
+# "nembientv_reconnect_blue_hls": màn hình "đang kết nối lại" của Ném Biên (live.../load.nembientv.com) — cũng không phải trận.
+# Giữ đồng bộ với PLACEHOLDER_STREAM_RX trong index.html.
+_PLACEHOLDER_STREAM_RX = re.compile(r"wait_hls|tv_wait|reconnect|/standby/|/waiting/", re.I)
 
 
 def is_placeholder_stream(u: str) -> bool:
