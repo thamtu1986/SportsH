@@ -1,3 +1,8 @@
+SportsH v2.3.90
+- Tỷ số: bước vá tỷ số trong pipeline chỉ dùng nguồn Cola → thẻ chỉ có playlist M3U (PhaLang, S8 TV, Sao Kê, Vua Sân Cỏ…) và thẻ Ném Biên/Bia Ôm hiện «- - -» dù nguồn khác đã biết tỷ số; nay propagate_scores mượn tỷ số của cùng trận từ MỌI nguồn có tỷ số (tên đội tương thích + giờ lệch ≤ 3 giờ, hướng nhà/khách duy nhất, lấy tổng bàn lớn nhất, không mượn 0-0 cho bóng rổ/bóng chuyền/quần vợt…); ghi score_basis="fixture"
+SportsH v2.3.89
+- Ném Biên: dòng không có cờ live/finished (bóng chuyền BD19, SV.League, Volleyball League Nữ) nhưng trang gốc ghi «Đang diễn ra» bị client coi là «đã kết thúc» sau 150 phút → nay đã quá giờ khai cuộc (≤ 210 phút) mà chưa finished thì là LIVE có live_flag
+- Vua Sân Cỏ: nhánh API vscvn.com không đưa được thẻ nào vào channels.json (13/13 thẻ vuasan đều từ playlist M3U) → gửi User-Agent trình duyệt như đã làm cho Xoiche (UA có chữ "Bot" dễ bị Cloudflare 403 từ IP GitHub Actions); tóm tắt «vuasan_from_api» + số thẻ từng nguồn vào GITHUB_STEP_SUMMARY
 SportsH v2.3.88
 - Thiếu trận: client cắt trận nguồn ghi «scheduled» sau 0.5 giờ kể từ giờ khai cuộc dù classify() vẫn coi là LIVE tới hết khung mềm của môn → Ném Biên (bóng chuyền Giải toàn quốc BD19–TP.HCM, SV.League Gunma–Himeji) và Bia Ôm biến mất khi đang đá; bộ lọc nay dùng cùng khung softLiveMaxMin
 - Gán sai «Xem ngay»: Ném Biên trả luồng load.nembientv.com/nembientv_reconnect_blue_hls (màn hình «đang kết nối lại», không phải trận) → thẻ Sydney FC–Perth Glory hiện «Xem ngay» nhưng phát màn hình chờ; thêm «reconnect» vào danh sách luồng chờ (pipeline + validateStreamUrl ở client để snapshot cũ cũng được chặn)

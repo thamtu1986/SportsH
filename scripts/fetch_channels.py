@@ -12,6 +12,7 @@ try:
         MAX_SNAPSHOT_AGE_HOURS,
         parse_m3u_entry_name,
         assign_sports,
+        propagate_scores,
         fill_leagues,
         host_allowed,
         clean_logos,
@@ -38,6 +39,7 @@ except ImportError:
         MAX_SNAPSHOT_AGE_HOURS,
         parse_m3u_entry_name,
         assign_sports,
+        propagate_scores,
         fill_leagues,
         host_allowed,
         clean_logos,
@@ -832,7 +834,15 @@ def fetch_vsc():
     global SOURCE_OK, SOURCE_ERR
     try:
         now = datetime.now(timezone.utc)
-        hdrs = {"Referer": vsc_tv.SITE + "/", "Origin": vsc_tv.SITE}
+        # vscvn.com đứng sau Cloudflare: UA chứa "Bot" dễ bị 403 từ IP GitHub Actions (Xoiche từng như vậy, xem fetch_matches.py)
+        # → dùng UA trình duyệt + Referer/Origin. Nếu vẫn lỗi, dòng "ERR vsc"/"WARN vsc page" trong log nêu mã HTTP.
+        hdrs = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+            "Accept": "application/json, text/plain, */*",
+            "Accept-Language": "vi-VN,vi;q=0.9,en;q=0.8",
+            "Referer": vsc_tv.SITE + "/",
+            "Origin": vsc_tv.SITE,
+        }
         pages, total = [], 0
         # Thử query đầy đủ (LIVE + UPCOMING theo khung giờ); nếu trang đầu trả trận mà không dựng được đội nào
         # (relation rỗng) thì thử query chỉ trận đang đá — query này đã được xác nhận có đủ relation.teams.
@@ -1221,6 +1231,15 @@ hf = should_hard_fail_stale(
     source_errors=src_err,
     source_total=src_total,
 )
+_per_src = Counter((it.get("source"), it.get("type")) for it in streams + event_links
+                   if it.get("source") in ("vuasan", "nembien", "biaom", "choang"))
+_vsc_api = sum(1 for it in streams + event_links if it.get("source") == "vuasan" and it.get("sport_basis") == "source")
+print("per-source (source,type)->n:", dict(_per_src), "| vuasan từ API:", _vsc_api)
+with open(summary_path, "a", encoding="utf-8") as sm:
+    sm.write(
+        f"- vuasan_from_api: {_vsc_api}  (0 = nhánh API vscvn.com không đưa được thẻ nào; chỉ còn thẻ từ playlist M3U)\n"
+        f"- per_source: `{dict(_per_src)}`\n"
+    )
 print("sources ok", src_ok, "err", src_err, "stale_check", hf)
 with open(summary_path, "a", encoding="utf-8") as sm:
     sm.write(
@@ -1293,6 +1312,7 @@ _league_stats = fill_leagues(streams + event_links)
 print("league_fill:", _league_stats)
 _sport_stats = assign_sports(streams + event_links)
 print("sport_slug:", _sport_stats)
+print("score_propagation:", propagate_scores(streams + event_links))
 print("placeholder logos cleared:", clean_logos(streams + event_links))
 
 out = {

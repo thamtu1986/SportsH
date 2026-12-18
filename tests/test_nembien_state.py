@@ -49,3 +49,14 @@ def test_all_scripts_compile():
     import py_compile
     for f in sorted((Path(__file__).resolve().parents[1] / "scripts").glob("*.py")):
         py_compile.compile(str(f), doraise=True)
+
+
+def test_started_row_without_flags_is_live_until_cap():
+    # BD19 / SV.League / Volleyball League Nữ: không cờ nào nhưng trang Ném Biên ghi «Đang diễn ra»
+    r = {"hasLiveSource": None, "finished": False}
+    s = nembien_row_state(r, NOW - 164 * 60, NOW)
+    assert s["status"] == "live" and s["live_flag"] is True
+    assert nembien_row_state(r, NOW - 300 * 60, NOW)["status"] == "scheduled"      # quá trần → dòng bị bỏ quên
+    assert nembien_row_state(r, NOW + 3600, NOW)["status"] == "scheduled"          # chưa tới giờ
+    assert nembien_row_state({"finished": True}, NOW - 600, NOW)["status"] == "finished"
+    assert nembien_row_state({"hasLiveSource": False}, NOW - 600, NOW)["status"] == "scheduled"

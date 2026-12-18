@@ -730,6 +730,49 @@ def fill_leagues(items: list[dict], max_hours: float = 36.0) -> dict[str, int]:
     return stats
 
 
+# Môn mà 0-0 sau vài phút thường là tỷ số giữ chỗ của nguồn (client cũng coi vậy: scoreIsPlaceholder) → không mượn 0-0 cho các môn này
+_PLACEHOLDER_ZERO_SPORTS = {"basketball", "volleyball", "tennis", "badminton", "tabletennis", "esports"}
+
+
+def _has_score(it: dict) -> bool:
+    return all(isinstance(it.get(k), int) and not isinstance(it.get(k), bool) for k in ("home_score", "away_score"))
+
+
+def propagate_scores(items: list[dict], max_hours: float = 3.0) -> dict[str, int]:
+    """
+    Thẻ chưa có tỷ số mượn tỷ số của CÙNG trận ở nguồn khác (mọi nguồn có tỷ số: Cola, Giờ Vàng, Choáng TV, Ném Biên, Vua Sân Cỏ…),
+    để tab theo từng nguồn / thẻ chỉ có playlist M3U không hiện «- - -» khi nguồn khác đã biết tỷ số.
+    - Cùng trận: _same_fixture (tên đội tương thích + giờ lệch ≤ max_hours); hướng nhà/khách xác định được duy nhất.
+    - Nhiều nguồn khác nhau: lấy tổng bàn lớn nhất (bàn thắng chỉ tăng — cùng luật với reconcileScores ở client).
+    - Không mượn 0-0 cho môn hay có tỷ số giữ chỗ (bóng rổ, bóng chuyền, quần vợt…) và không đụng phiên/sân, SOOP Bida.
+    Ghi score_basis="fixture". Gọi SAU assign_sports (cần sport_slug).
+    """
+    stats = {"filled": 0, "skipped_placeholder": 0}
+    skip = lambda it: bool(it.get("is_session")) or it.get("source") == "soop_bida"   # noqa: E731
+    donors = [d for d in items if _has_score(d) and d.get("home") and d.get("away") and not skip(d)]
+    for it in items:
+        if _has_score(it) or not (it.get("home") and it.get("away")) or skip(it):
+            continue
+        cands: list[tuple[int, int]] = []
+        for d in donors:
+            if d is it or not _same_fixture(it, d, max_hours):
+                continue
+            straight = team_names_compatible(it["home"], d["home"]) and team_names_compatible(it["away"], d["away"])
+            swapped = team_names_compatible(it["home"], d["away"]) and team_names_compatible(it["away"], d["home"])
+            if straight == swapped:      # cả hai (tên mơ hồ) hoặc không cái nào → không biết hướng
+                continue
+            cands.append((d["home_score"], d["away_score"]) if straight else (d["away_score"], d["home_score"]))
+        if not cands:
+            continue
+        hs, as_ = max(cands, key=lambda c: c[0] + c[1])
+        if hs == 0 and as_ == 0 and it.get("sport_slug") in _PLACEHOLDER_ZERO_SPORTS:
+            stats["skipped_placeholder"] += 1
+            continue
+        it["home_score"], it["away_score"], it["score_basis"] = hs, as_, "fixture"
+        stats["filled"] += 1
+    return stats
+
+
 # Một số nguồn (Giờ Vàng...) đặt `tvg-logo` là ảnh emoji môn thể thao của Twemoji — không phải logo đội, và hay sai môn
 # (⚽ gắn cho cả bóng rổ/cầu lông/bida). Coi là "không có logo" để UI hiện chữ viết tắt thay vì quả bóng.
 _PLACEHOLDER_LOGO = re.compile(r"twemoji@[^/]+/assets/|/twemoji/", re.I)
@@ -949,6 +992,7 @@ def saigon_hls_url(stream_id: str) -> str:
 
 
 _SCORE_RX = re.compile(r"^\s*(\d{1,3})\s*[-:]\s*(\d{1,3})\s*$")
+NEMBIEN_STARTED_MAX_MIN = 210
 
 
 def nembien_row_state(row: dict, start_epoch=None, now_epoch=None) -> dict:
@@ -970,6 +1014,14 @@ def nembien_row_state(row: dict, start_epoch=None, now_epoch=None) -> dict:
         out["status"] = "live"
         if start_epoch is not None and now_epoch is not None and start_epoch - now_epoch > 20 * 60:
             out["status"] = "scheduled"
+    # Dòng KHÔNG có cờ nào (vd. bóng chuyền BD19, SV.League, Volleyball League Nữ) mà trang Ném Biên vẫn ghi «Đang diễn ra»:
+    # đã quá giờ khai cuộc, chưa finished → coi là đang đá (có cờ live_flag để client không cắt ở khung mềm 150 phút).
+    # Trần NEMBIEN_STARTED_MAX_MIN để dòng bị bỏ quên (không bao giờ finished) không LIVE mãi.
+    if (out["status"] == "scheduled" and row.get("finished") is not True and row.get("hasLiveSource") is not False
+            and start_epoch is not None and now_epoch is not None
+            and 0 <= now_epoch - start_epoch <= NEMBIEN_STARTED_MAX_MIN * 60):
+        out["status"] = "live"
+        out["live_flag"] = True
     if out["status"] in ("live", "finished"):
         m = _SCORE_RX.match(str(row.get("score") or ""))
         if m:
