@@ -1,3 +1,5 @@
+SportsH v2.3.76
+- fetch_matches: Xoiche trả 403 cho yêu cầu từ GitHub Actions (matches.json đứng yên, snapshot cũ 18 giờ) → thử header giống trình duyệt (Chrome UA + Referer/Origin xoiche.live) trước, gặp 403 thì thử bộ cũ; lỗi khác 403 vẫn báo ngay
 SportsH v2.3.75 (client)
 - Trận đã xong vẫn hiện LIVE khi channels.json lâu không được làm mới (cron GitHub trễ hàng giờ): nếu snapshot kênh cũ >60 phút thì cờ live của nguồn chỉ được tin tới khung cứng của môn (trừ cờ vừa lấy từ live.json Giờ Vàng)
 - Thẻ không có HLS (sắp diễn ra / đã xong kèm tỷ số) của Choáng TV và Vua Sân Cỏ trước đây bị client bỏ (chỉ SOOP được nhận) → nay hiện ở tab Sắp diễn ra / Đã kết thúc

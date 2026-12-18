@@ -1,4 +1,4 @@
-import json, os, urllib.request, time, ssl, sys
+import json, os, urllib.error, urllib.request, time, ssl, sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -23,15 +23,36 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
 
 opener = urllib.request.build_opener(SafeRedirect(), urllib.request.HTTPSHandler(context=CTX))
 
+# Xoiche (Cloudflare) có lúc trả 403 cho yêu cầu từ máy chủ GitHub Actions khi User-Agent là "bot".
+# Thử lần lượt các bộ header (giống trình duyệt đang mở xoiche.live trước, bản cũ sau); chỉ đổi bộ khi gặp 403.
+HEADER_PROFILES = (
+    {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "vi-VN,vi;q=0.9,en;q=0.8",
+        "Referer": "https://xoiche.live/",
+        "Origin": "https://xoiche.live",
+    },
+    {"User-Agent": "Mozilla/5.0 SportsH-Bot", "Accept": "application/json"},
+)
+
+
 def get(url):
     if not host_ok(url):
         raise ValueError("host not allowed: " + url[:80])
-    req = urllib.request.Request(url, headers={
-        "User-Agent": "Mozilla/5.0 SportsH-Bot",
-        "Accept": "application/json",
-    })
-    with opener.open(req, timeout=30) as r:
-        return json.load(r)
+    last = None
+    for i, hdrs in enumerate(HEADER_PROFILES):
+        req = urllib.request.Request(url, headers=hdrs)
+        try:
+            with opener.open(req, timeout=30) as r:
+                if i:
+                    print(f"NOTE: xoiche trả 200 với bộ header #{i + 1}")
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code != 403:
+                raise
+    raise last
 
 # Trần phân trang: 8 × 100 = 800 từng gần chạm (snapshot 785 trận). Nâng lên 20 và cảnh báo khi vẫn chạm trần.
 PAGE_SIZE = 100

@@ -75,3 +75,50 @@ def test_in_window_filters_only_scheduled():
     assert fm.in_window({"status": "finished", "start_time": iso(-timedelta(days=45))}, now)
     assert fm.in_window({"status": "scheduled", "start_time": None}, now)  # không parse được → giữ
     assert fm.in_window({"status": "scheduled", "start_time": "2026-12-10T19:00:00+07:00"}, now)
+
+
+def test_get_retries_other_header_profile_only_on_403():
+    import io
+    import urllib.error
+
+    calls = []
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    class Opener:
+        def __init__(self, codes):
+            self.codes = codes
+
+        def open(self, req, timeout=0):
+            calls.append(req.get_header("User-agent"))
+            code = self.codes[len(calls) - 1]
+            if code == 200:
+                return Resp(b'{"results": []}')
+            raise urllib.error.HTTPError(req.full_url, code, "x", {}, None)
+
+    old = fm.opener
+    try:
+        fm.opener = Opener([403, 200])
+        assert fm.get("https://xoiche.live/api/matches/") == {"results": []}
+        assert len(calls) == 2 and calls[0] != calls[1] and "Chrome" in calls[0]
+        calls.clear()
+        fm.opener = Opener([403, 403])
+        try:
+            fm.get("https://xoiche.live/api/matches/")
+            raise AssertionError("phải ném 403")
+        except urllib.error.HTTPError as e:
+            assert e.code == 403
+        calls.clear()
+        fm.opener = Opener([500, 200])
+        try:
+            fm.get("https://xoiche.live/api/matches/")
+            raise AssertionError("phải ném 500, không thử bộ khác")
+        except urllib.error.HTTPError as e:
+            assert e.code == 500 and len(calls) == 1
+    finally:
+        fm.opener = old
