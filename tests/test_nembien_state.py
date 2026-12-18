@@ -51,12 +51,17 @@ def test_all_scripts_compile():
         py_compile.compile(str(f), doraise=True)
 
 
-def test_started_row_without_flags_is_live_until_cap():
-    # BD19 / SV.League / Volleyball League Nữ: không cờ nào nhưng trang Ném Biên ghi «Đang diễn ra»
-    r = {"hasLiveSource": None, "finished": False}
+def test_started_row_without_provider_flags_is_live_until_cap():
+    # loại A thật từ log: hasLiveSource=False, early_stream=0, không có live/status/hasSource (BD19, SV.League, Volleyball League Nữ)
+    r = {"hasLiveSource": False, "early_stream": 0, "finished": None}
     s = nembien_row_state(r, NOW - 164 * 60, NOW)
     assert s["status"] == "live" and s["live_flag"] is True
     assert nembien_row_state(r, NOW - 300 * 60, NOW)["status"] == "scheduled"      # quá trần → dòng bị bỏ quên
     assert nembien_row_state(r, NOW + 3600, NOW)["status"] == "scheduled"          # chưa tới giờ
     assert nembien_row_state({"finished": True}, NOW - 600, NOW)["status"] == "finished"
-    assert nembien_row_state({"hasLiveSource": False}, NOW - 600, NOW)["status"] == "scheduled"
+
+
+def test_provider_row_not_started_is_not_guessed_from_clock():
+    # loại B (livenb): live=False + status "NS" → provider nói chưa đá, dù đã quá giờ
+    r = {"live": False, "status": "NS", "hasSource": True, "provider": "livenb"}
+    assert nembien_row_state(r, NOW - 600, NOW) == {"status": "scheduled", "live_flag": None, "home_score": None, "away_score": None}

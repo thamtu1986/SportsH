@@ -867,6 +867,17 @@ def fetch_vsc():
                 break
             print("WARN vsc: query", "live_only" if live_only else "đầy đủ", "không có tên đội trong relation")
         matches, teams, comps = vsc_tv.merge_relations(pages)
+        if matches and not teams:
+            # Log 18/12/2026: API trả 200 + total=23 nhưng mỗi trận chỉ có {"id"} (không info/livestreams) và relation rỗng → chưa phải
+            # lỗi chặn 403. Chẩn đoán (chỉ đọc): xem chi tiết một trận có đủ trường không, để biết nên đọc từng trận hay đổi tham số.
+            mid0 = str(matches[0].get("id") or "")
+            for probe in (vsc_tv.API + mid0, vsc_tv.API + mid0 + "/?isIncludedRelation=true&lang=vi"):
+                try:
+                    pr = get_json(probe, headers=hdrs)
+                    print("vsc probe", probe.replace(mid0, "<id>"), "->", vsc_tv.diagnose(pr),
+                          "| top-keys", sorted(pr)[:8] if isinstance(pr, dict) else type(pr).__name__)
+                except Exception as e:
+                    print("vsc probe", probe.replace(mid0, "<id>"), "ERR", e)
         if not matches:
             print("WARN vsc: không có trận nào (đổi cấu trúc API / bị chặn?)")
         items, st = vsc_tv.build_items(matches, teams, comps, now)

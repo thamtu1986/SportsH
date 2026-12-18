@@ -1014,10 +1014,14 @@ def nembien_row_state(row: dict, start_epoch=None, now_epoch=None) -> dict:
         out["status"] = "live"
         if start_epoch is not None and now_epoch is not None and start_epoch - now_epoch > 20 * 60:
             out["status"] = "scheduled"
-    # Dòng KHÔNG có cờ nào (vd. bóng chuyền BD19, SV.League, Volleyball League Nữ) mà trang Ném Biên vẫn ghi «Đang diễn ra»:
-    # đã quá giờ khai cuộc, chưa finished → coi là đang đá (có cờ live_flag để client không cắt ở khung mềm 150 phút).
-    # Trần NEMBIEN_STARTED_MAX_MIN để dòng bị bỏ quên (không bao giờ finished) không LIVE mãi.
-    if (out["status"] == "scheduled" and row.get("finished") is not True and row.get("hasLiveSource") is not False
+    # Log thật (nembien diag): cms-schedule có HAI loại dòng.
+    #   A (không có provider): hasLiveSource=False, early_stream=0, KHÔNG có live/status/hasSource — vd. bóng chuyền BD19, SV.League,
+    #      Volleyball League Nữ; trang Ném Biên vẫn ghi «Đang diễn ra» khi đã quá giờ → coi là đang đá (live_flag để client không
+    #      cắt ở khung mềm 150 phút). Trần NEMBIEN_STARTED_MAX_MIN để dòng bị bỏ quên (không bao giờ finished) không LIVE mãi.
+    #   B (provider livenb): live=False + status="NS" (chưa đá) / live=True khi đang đá → tin cờ của provider, không suy từ giờ.
+    # (Bản v67 loại nhầm loại A vì chặn hasLiveSource=False.)
+    if (out["status"] == "scheduled" and row.get("finished") is not True
+            and row.get("live") is None and not row.get("status")
             and start_epoch is not None and now_epoch is not None
             and 0 <= now_epoch - start_epoch <= NEMBIEN_STARTED_MAX_MIN * 60):
         out["status"] = "live"

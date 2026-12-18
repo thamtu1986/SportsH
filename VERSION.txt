@@ -1,3 +1,6 @@
+SportsH v2.3.91
+- Ném Biên: bản 2.3.89 loại nhầm đúng loại dòng cần sửa — log thật cho thấy cms-schedule có loại A (hasLiveSource=False, early_stream=0, không có live/status: BD19, SV.League, Volleyball League Nữ; trang gốc ghi «Đang diễn ra» khi quá giờ) và loại B (provider livenb: live=False + status "NS" khi chưa đá). Nay loại A quá giờ khai cuộc (≤ 210 phút, chưa finished) là LIVE có live_flag; loại B tin cờ của provider
+- Vua Sân Cỏ: không phải bị chặn 403 — API trả 200, total=23 nhưng mỗi trận chỉ có {"id"} và relation rỗng (23/23 bị loại do không có tên đội). Thêm dòng "vsc probe" thử đọc chi tiết một trận để chẩn đoán lần chạy tới
 SportsH v2.3.90
 - Tỷ số: bước vá tỷ số trong pipeline chỉ dùng nguồn Cola → thẻ chỉ có playlist M3U (PhaLang, S8 TV, Sao Kê, Vua Sân Cỏ…) và thẻ Ném Biên/Bia Ôm hiện «- - -» dù nguồn khác đã biết tỷ số; nay propagate_scores mượn tỷ số của cùng trận từ MỌI nguồn có tỷ số (tên đội tương thích + giờ lệch ≤ 3 giờ, hướng nhà/khách duy nhất, lấy tổng bàn lớn nhất, không mượn 0-0 cho bóng rổ/bóng chuyền/quần vợt…); ghi score_basis="fixture"
 SportsH v2.3.89
