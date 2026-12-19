@@ -1,3 +1,5 @@
+SportsH v2.3.100
+- Vua Sân Cỏ hiện hai nút «Tôn Quyền · Vua Sân Cỏ» cho cùng một trận: một từ API riêng (link ký sẵn .../<chữ ký>/<hạn>/live/vsc-channel-17.m3u8, phát được) và một từ playlist tổng hợp thtt (link thuần .../live/vsc-channel-17.m3u8, không match_id, bị CORS chặn). Bỏ bản playlist khi cùng kênh (đuôi URL) đã có bản API (drop_shadowed_vsc)
 SportsH v2.3.99
 - Ném Biên: trận LIVE chỉ có khung nhúng (chưa có HLS) bị bộ lọc «Chỉ trận có link», bộ đếm «có link» và thứ tự sắp xếp coi như KHÔNG có link → trên nembientv.com có 3 trận live mà SportsH chỉ hiện 1 (trận có stream saigon8386). Thêm hasWatchLink() = stream phát được HOẶC khung nhúng của trận đang đá, dùng cho ba chỗ đó (MultiView vẫn chỉ nhận stream)
 SportsH v2.3.98

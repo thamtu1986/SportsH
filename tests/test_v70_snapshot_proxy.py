@@ -170,3 +170,17 @@ def test_embed_only_live_match_counts_as_linked():
     assert "function hasWatchLink(m)" in html
     assert "if (onlyHasLink && !hasWatchLink(m)) return false;" in html
     assert "const withLink = allMatches.filter(hasWatchLink).length;" in html
+
+
+def test_drop_shadowed_vsc_keeps_signed_api_link():
+    import sportsh_lib as L
+
+    items = [
+        {"source": "vuasan", "url": "https://wncdnhls-global.losartang.org/live/vsc-channel-17.m3u8", "blv": "Tôn Quyền"},   # playlist tổng hợp
+        {"source": "vuasan", "match_id": "1l4rjnh9vg5vm7v", "url": "https://wncdnhls-global.losartang.org/SIG:1/1797679860/live/vsc-channel-17.m3u8"},
+        {"source": "vuasan", "url": "https://wncdnhls-global.losartang.org/live/vsc-channel-18.m3u8"},                           # kênh khác: giữ
+        {"source": "cola", "url": "https://x.example.com/live/vsc-channel-17.m3u8"},                                              # nguồn khác: giữ
+    ]
+    dropped = L.drop_shadowed_vsc(items)
+    assert len(dropped) == 1 and dropped[0]["url"].endswith("/live/vsc-channel-17.m3u8") and "match_id" not in dropped[0]
+    assert len(items) == 3 and any(i.get("match_id") for i in items)

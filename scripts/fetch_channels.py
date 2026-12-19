@@ -24,6 +24,7 @@ try:
         nembien_row_state,
         find_hls_urls,
         safe_embed_url,
+        drop_shadowed_vsc,
         find_stream_ids,
         saigon_hls_url,
     )
@@ -52,6 +53,7 @@ except ImportError:
         nembien_row_state,
         find_hls_urls,
         safe_embed_url,
+        drop_shadowed_vsc,
         find_stream_ids,
         saigon_hls_url,
     )
@@ -1317,6 +1319,7 @@ def _enrich_structured(items):
 
 _enrich_structured(streams)
 _enrich_structured(event_links)
+print("vsc trùng playlist tổng hợp (bỏ):", len(drop_shadowed_vsc(streams)))
 # Giờ Vàng live.json: trạng thái + tỷ số thật (playlist m3u không có). Lỗi → bỏ qua, vẫn còn cờ " LIVE" ở tên BLV.
 try:
     from giovang_live import GV_LIVE_URL, apply_live as _gv_apply, parse_live as _gv_parse

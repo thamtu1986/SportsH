@@ -936,6 +936,23 @@ def safe_embed_url(u) -> str:
     return s if _EMBED_RE.match(s) else ""
 
 
+def drop_shadowed_vsc(items: list) -> list:
+    """Vua Sân Cỏ xuất hiện hai lần: từ API riêng (có match_id, link ký sẵn dùng được) và từ playlist tổng hợp (không match_id,
+    link thuần .../live/vsc-channel-N.m3u8 bị CORS chặn). Cùng kênh (đuôi URL) → bỏ bản tổng hợp. Sửa tại chỗ, trả về các mục đã bỏ."""
+    def tail(u):
+        try:
+            return urlparse(str(u or "")).path.rsplit("/", 1)[-1].lower()
+        except Exception:
+            return ""
+
+    own = {tail(it.get("url")) for it in items if it.get("source") == "vuasan" and it.get("match_id") and tail(it.get("url"))}
+    dropped = [it for it in items if it.get("source") == "vuasan" and not it.get("match_id") and tail(it.get("url")) in own]
+    if dropped:
+        ids = {id(x) for x in dropped}
+        items[:] = [it for it in items if id(it) not in ids]
+    return dropped
+
+
 def find_hls_urls(data: Any, _depth: int = 0) -> list[str]:
     """Mọi URL .m3u8 hợp lệ (validate_stream_url) trong chuỗi / dict / list lồng nhau, giữ thứ tự, không trùng.
 
