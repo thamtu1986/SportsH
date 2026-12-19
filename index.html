@@ -1023,6 +1023,9 @@
       position: relative;
     }
     video { width: 100%; height: 100%; max-height: 100%; background: #000; outline: none; }
+    #embedFrame { display: none; width: 100%; height: 100%; border: 0; background: #000; }
+    .player-wrap.embed #embedFrame { display: block; }
+    .player-wrap.embed video { display: none; }
     .player-fallback {
       flex: 1;
       display: none;
@@ -1261,6 +1264,8 @@
     <div class="player-wrap">
       <button class="fab-back" id="btnFabBack" type="button">← Quay lại</button>
       <video id="video" controls playsinline autoplay></video>
+      <iframe id="embedFrame" title="Trình phát nhúng" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen
+              sandbox="allow-scripts allow-same-origin allow-presentation allow-forms" referrerpolicy="origin"></iframe>
       <div class="blv-picker" id="blvPicker">
         <div class="blv-picker-title">Chọn BLV / kênh xem</div>
         <div id="blvPickerList"></div>
@@ -1337,7 +1342,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.97";
+    const APP_VERSION = "2.3.98";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -2884,7 +2889,8 @@
         _statusDetail: statusDetail || undefined,
         _soopGame: src === "soop_bida" ? ((String(ch.url || "").match(/schedule\/(\d+)/) || [])[1] || "") : "",
         _soopNo: src === "soop_bida" ? String(ch.match_id || "") : "",
-        _matchId: String(ch.match_id || "")
+        _matchId: String(ch.match_id || ""),
+        _embedUrl: safeEmbedUrl(ch.embed_url)
       };
     }
 
@@ -3571,7 +3577,8 @@
         // Trận đang đá, nguồn không có HLS phát được trên SportsH (vd. Ném Biên khoá CORS cho matchora.pro) nhưng có trang trận riêng
         // → nút chính mở trang đó thay vì «NO LINK».
         const rootUrls = (ORIGIN_SITES[m._source || ""] || [0, []])[1];
-        const pageBtn = !hasLink && cat === "live" && m._external && origin && !rootUrls.includes(origin.url);
+        const embedUrl = !hasLink && cat === "live" && m._external ? safeEmbedUrl(m._embedUrl) : "";
+        const pageBtn = !embedUrl && !hasLink && cat === "live" && m._external && origin && !rootUrls.includes(origin.url);
         const originHtml = origin && !pageBtn
           ? `<a class="ext-link" href="${esc(origin.url)}" target="_blank" rel="noopener" data-ext="1" title="Xem trên ${esc(origin.label)}">↗ ${esc(origin.label.length > 10 ? origin.label.slice(0, 9).trimEnd() + "…" : origin.label)}</a>`
           : "";
@@ -3622,7 +3629,9 @@
               <div class="card-bottom-action">
                 <button type="button" class="fav-btn${matchIsFav(m) ? " on" : ""}" data-fav="1" title="Theo dõi đội">★</button>
                 <a class="fs-link" href="${esc(flashscoreUrl(m))}" target="_blank" rel="noopener" data-ext="1" title="Tìm tỷ số trên Google">Tỷ số</a>
-                ${pageBtn
+                ${embedUrl
+                  ? `<button type="button" class="watch-btn" data-embed="1" title="Phát trong khung của nguồn (Ném Biên)">Xem ngay</button>`
+                  : pageBtn
                   ? `<a class="watch-btn page-link" href="${esc(origin.url)}" target="_blank" rel="noopener" data-ext="1" title="Mở trang trận trên ${esc(origin.label)}">Xem trên ${esc(origin.label)} ↗</a>`
                   : `<button class="watch-btn${hasLink ? "" : " no-link"}" type="button" ${hasLink ? "" : "disabled"}>${watchLabel}</button>`}
               </div>
@@ -3650,6 +3659,7 @@
         } else {
           card.addEventListener("click", (e) => {
             if (e.target.closest("[data-ext]")) return;
+            if (embedUrl && e.target.closest(".card-bottom-action [data-embed]")) { e.preventDefault(); openEmbed(m); return; }
             if (e.target.closest("[data-fav]")) {
               e.preventDefault();
               toggleFavTeam(home);
@@ -3760,6 +3770,8 @@
       const video = document.getElementById("video");
       const fallback = document.getElementById("playerFallback");
       const picker = document.getElementById("blvPicker");
+      { const w = document.querySelector(".player-wrap"); if (w) w.classList.remove("embed");
+        const f = document.getElementById("embedFrame"); if (f && f.getAttribute("src")) f.removeAttribute("src"); }
       const ext = document.getElementById("openExternal");
       picker.classList.remove("open");
       video.style.display = "block";
@@ -3971,6 +3983,8 @@
       document.body.classList.add("player-open");
       try { history.pushState({ player: true }, ""); } catch (_) {}
 
+      { const w = document.querySelector(".player-wrap"); if (w) w.classList.remove("embed");
+        const f = document.getElementById("embedFrame"); if (f && f.getAttribute("src")) f.removeAttribute("src"); }
       const video = document.getElementById("video");
       const fallback = document.getElementById("playerFallback");
       const picker = document.getElementById("blvPicker");
@@ -4048,8 +4062,49 @@
       playWithQueue(0);
     }
 
+    /** Khung nhúng trình phát của nguồn (Ném Biên: luồng chỉ cho phép trang matchora.pro đọc → phát trong chính khung của họ). */
+    function safeEmbedUrl(u) {
+      const s = String(u || "").trim();
+      return /^https:\/\/matchora\.pro\/embed\/(?:match|channel)\/\d{1,12}$/.test(s) ? s : "";
+    }
+    function openEmbed(m) {
+      const url = safeEmbedUrl(m && m._embedUrl);
+      if (!url) return;
+      const session = ++playerSession;
+      currentPlayMatch = m;
+      recordHistory(m);
+      const home = m.home_team_name || "?", away = m.away_team_name || "?";
+      document.getElementById("playerTitle").textContent = `${home} vs ${away} · Ném Biên (khung nhúng)`;
+      const video = document.getElementById("video");
+      const fallback = document.getElementById("playerFallback");
+      document.getElementById("blvPicker").classList.remove("open");
+      document.getElementById("streamSwitch").classList.remove("open");
+      renderQualityBar(null);
+      if (hls) { hls.destroy(); hls = null; }
+      try { video.pause(); } catch (_) {}
+      video.removeAttribute("src");
+      video.style.display = "";
+      const origin = originSiteFor(m);
+      const ext = document.getElementById("openExternal");
+      if (origin) { ext.style.display = ""; ext.href = origin.url; ext.textContent = "Không phát? Xem trên " + origin.label; }
+      fallback.style.display = "none";
+      const wrap = document.querySelector(".player-wrap");
+      wrap.classList.add("embed");
+      const fr = document.getElementById("embedFrame");
+      fr.src = url;
+      document.getElementById("playerOverlay").classList.add("open");
+      document.body.classList.add("player-open");
+      try { history.pushState({ player: true }, ""); } catch (_) {}
+      logRuntime("play_embed", url);
+      return session;
+    }
+
     function closePlayer() {
       playerSession++;
+      const wrapEl = document.querySelector(".player-wrap");
+      if (wrapEl) wrapEl.classList.remove("embed");
+      const frEl = document.getElementById("embedFrame");
+      if (frEl && frEl.getAttribute("src")) frEl.removeAttribute("src");
       document.getElementById("playerOverlay").classList.remove("open");
       document.body.classList.remove("player-open");
       document.getElementById("blvPicker").classList.remove("open");

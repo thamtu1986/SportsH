@@ -927,6 +927,15 @@ def is_placeholder_stream(u: str) -> bool:
     return bool(_PLACEHOLDER_STREAM_RX.search(u or ""))
 
 
+_EMBED_RE = re.compile(r"^https://matchora\.pro/embed/(?:match|channel)/\d{1,12}$")
+
+
+def safe_embed_url(u) -> str:
+    """Link khung nhúng trình phát matchora.pro (Ném Biên). Chỉ nhận đúng dạng https://matchora.pro/embed/match|channel/<số>."""
+    s = str(u or "").strip()
+    return s if _EMBED_RE.match(s) else ""
+
+
 def find_hls_urls(data: Any, _depth: int = 0) -> list[str]:
     """Mọi URL .m3u8 hợp lệ (validate_stream_url) trong chuỗi / dict / list lồng nhau, giữ thứ tự, không trùng.
 

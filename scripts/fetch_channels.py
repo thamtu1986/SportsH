@@ -23,6 +23,7 @@ try:
         is_biaom_url,
         nembien_row_state,
         find_hls_urls,
+        safe_embed_url,
         find_stream_ids,
         saigon_hls_url,
     )
@@ -50,6 +51,7 @@ except ImportError:
         is_biaom_url,
         nembien_row_state,
         find_hls_urls,
+        safe_embed_url,
         find_stream_ids,
         saigon_hls_url,
     )
@@ -1001,6 +1003,8 @@ def fetch_nembien():
                 "sport_slug": sport_slug,
                 "match_id": mid,
                 **({"live_flag": True} if st_info["live_flag"] else {}),
+                **({"embed_url": safe_embed_url(row.get("embed_url"))}
+                   if st_info["status"] == "live" and safe_embed_url(row.get("embed_url")) else {}),
                 **({"home_score": st_info["home_score"], "away_score": st_info["away_score"]}
                    if st_info["home_score"] is not None else {}),
             })

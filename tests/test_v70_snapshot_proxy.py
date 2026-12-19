@@ -143,5 +143,23 @@ def test_vsc_query_always_requests_info_and_livestreams():
 
 def test_live_card_without_stream_links_to_match_page():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert 'const pageBtn = !hasLink && cat === "live" && m._external && origin && !rootUrls.includes(origin.url);' in html
+    assert 'const pageBtn = !embedUrl && !hasLink && cat === "live" && m._external && origin && !rootUrls.includes(origin.url);' in html
     assert 'class="watch-btn page-link"' in html and "vscvn\\.com\\/truc-tiep\\/" in html
+
+
+def test_safe_embed_url_only_matchora_embed():
+    import sportsh_lib as L
+
+    assert L.safe_embed_url("https://matchora.pro/embed/match/2540149") == "https://matchora.pro/embed/match/2540149"
+    assert L.safe_embed_url("https://matchora.pro/embed/channel/646973")
+    for bad in ("http://matchora.pro/embed/match/1", "https://matchora.pro.evil.com/embed/match/1", "https://matchora.pro/embed/match/1?x=1",
+                "https://matchora.pro/embed/match/abc", "javascript:alert(1)", "", None):
+        assert L.safe_embed_url(bad) == "", bad
+
+
+def test_client_embed_player_is_sandboxed_and_reset():
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert 'id="embedFrame"' in html and 'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"' in html
+    assert "allow-popups" not in html.split('id="embedFrame"')[1].split(">")[0] and "allow-top-navigation" not in html.split('id="embedFrame"')[1].split(">")[0]
+    assert html.count('classList.remove("embed")') >= 3  # openPlayer, playUrl, closePlayer
+    assert "function openEmbed(m)" in html and "_embedUrl: safeEmbedUrl(ch.embed_url)" in html

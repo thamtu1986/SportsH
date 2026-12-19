@@ -1,3 +1,5 @@
+SportsH v2.3.98
+- Ném Biên: khung nhúng matchora.pro — thử trên trình duyệt (19/12) cho thấy trình phát matchora.pro/embed/match/<số> tải được trong trang github.io (không bị chặn nhúng). Pipeline giữ embed_url (chỉ dạng https://matchora.pro/embed/match|channel/<số>) cho trận LIVE; trận đang đá không có stream phát được nay có nút «Xem ngay» mở khung nhúng trong SportsH (sandbox: chặn popup/điều hướng trang cha), kèm liên kết «Không phát? Xem trên Ném Biên»
 SportsH v2.3.97
 - Xoiche «Không tải được stream (livecdn321: lỗi mạng/CORS manifestLoadError status 0)»: 107/108 link trong API ghi host livecdn321.cdnfastter.xyz (hai chữ t) còn trang xoiche.live thật phát từ livecdn321.cdnfaster.xyz (cùng token, access-control-allow-origin: *) → getStreams đổi sang cdnfaster.xyz, host cũ vẫn được thử ở bước dự phòng nextCdnHost
 - Nút «Xem trên Xoiche» mở /match/<id> bị 404 → dùng /truc-tiep/<slug> (slug lấy từ API)
