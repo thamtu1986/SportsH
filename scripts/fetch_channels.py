@@ -846,13 +846,14 @@ def fetch_vsc():
         pages, total = [], 0
         # Thử query đầy đủ (LIVE + UPCOMING theo khung giờ); nếu trang đầu trả trận mà không dựng được đội nào
         # (relation rỗng) thì thử query chỉ trận đang đá — query này đã được xác nhận có đủ relation.teams.
-        for live_only in (False, True):
+        tried = [(False, st) for st in vsc_tv.RETURN_STYLES] + [(True, "repeat"), (True, "comma")]
+        for live_only, style in tried:
             pages, total = [], 0
             for page in range(1, vsc_tv.MAX_PAGES + 1):
                 try:
-                    raw_vsc = get_json(vsc_tv.build_query(now, page, live_only), headers=hdrs)
+                    raw_vsc = get_json(vsc_tv.build_query(now, page, live_only, style), headers=hdrs)
                     if page == 1:
-                        print("vsc diag" + (" (live_only)" if live_only else "") + ":", vsc_tv.diagnose(raw_vsc))
+                        print("vsc diag" + (" (live_only)" if live_only else "") + f" [{style}]:", vsc_tv.diagnose(raw_vsc))
                     pg = vsc_tv.extract(raw_vsc)
                 except Exception as e:
                     print("WARN vsc page", page, e)
@@ -864,8 +865,9 @@ def fetch_vsc():
                 if not pg[0] or sum(len(p[0]) for p in pages) >= total:
                     break
             if pages and vsc_tv.has_teams(pages[0]):
+                print("NOTE vsc: query dùng được:", "live_only" if live_only else "đầy đủ", style)
                 break
-            print("WARN vsc: query", "live_only" if live_only else "đầy đủ", "không có tên đội trong relation")
+            print("WARN vsc: query", "live_only" if live_only else "đầy đủ", style, "không có tên đội trong relation")
         matches, teams, comps = vsc_tv.merge_relations(pages)
         if not vsc_tv.has_teams((matches, teams, comps, total)):
             # Log 18/12/2026: từ IP GitHub API chỉ trả {"id"} + relation rỗng. Trang chủ lại nhúng sẵn đúng phản hồi đầy đủ

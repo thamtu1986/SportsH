@@ -1,3 +1,5 @@
+SportsH v2.3.95
+- Vua Sân Cỏ: log 19/12 — API chỉ trả {"id"} vì query thiếu returnList=[info, livestreams] (chính trang vscvn.com gọi kèm tham số này; bản 2.3.86 bỏ nó sau khi nhầm với phản hồi tỷ lệ cược); trang chủ nhúng bản cache cũ (trận 17/12) nên không dùng được cho trận đang đá. Nay query luôn xin info + livestreams, thử 3 cách mã hoá mảng (key lặp / dấu phẩy / returnList[]) và log «NOTE vsc: query dùng được»
 SportsH v2.3.94
 - Xoiche: Worker proxy nhận trang «Sorry, you have been blocked» của WAF xoiche.live chỉ với đúng tổ hợp ordering=smart&page_size=100&site=xoiche (từng tham số riêng lẻ thì ra JSON) → pipeline thử lần lượt: ordering=smart&page_size=100, ordering=smart&page_size=50&site=xoiche, rồi query cũ (chỉ chuyển khi 403, log «query dùng được»); client bỏ site=xoiche khỏi URL API
 SportsH v2.3.93

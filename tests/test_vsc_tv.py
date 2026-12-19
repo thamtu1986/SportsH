@@ -24,7 +24,8 @@ def test_host_allowed_and_query():
     q = vsc_tv.build_query(NOW, 2)
     assert q.startswith("https://vscvn.com/api/matches/?page=2&limit=50")
     assert q.count("statuses=") == 2 and "isIncludedRelation=true" in q
-    assert "returnList" not in q and "companyIds" not in q  # không xin tỷ lệ cược
+    assert "returnList=info" in q and "returnList=livestreams" in q  # thiếu returnList API chỉ trả {"id"}
+    assert "companyIds" not in q and "odds" not in q  # không xin tỷ lệ cược
     assert "fromDate=2026-12-17T23%3A00%3A00%2B07%3A00" in q  # NOW - 6h = 23:00 VN hôm qua
 
 

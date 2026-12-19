@@ -129,3 +129,13 @@ def test_query_variants_do_not_mask_other_errors():
         raise AssertionError("500 phải được ném")
     except urllib.error.HTTPError as e:
         assert e.code == 500
+
+
+def test_vsc_query_always_requests_info_and_livestreams():
+    now = datetime(2026, 12, 19, 3, 0, tzinfo=timezone.utc)
+    for live_only in (False, True):
+        q = vsc_tv.build_query(now, 1, live_only)
+        assert "returnList=info" in q and "returnList=livestreams" in q and "isIncludedRelation=true" in q
+        assert "companyIds" not in q
+    assert "returnList=info%2Clivestreams" in vsc_tv.build_query(now, 1, False, "comma")
+    assert "returnList%5B%5D=info" in vsc_tv.build_query(now, 1, False, "bracket")

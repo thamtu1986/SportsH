@@ -45,16 +45,31 @@ FINISHED_STATUS = {8}
 SKIP_STATUS = {11, 12}
 
 
-def build_query(now_utc: datetime, page: int = 1, live_only: bool = False) -> str:
-    """Query gọn (không xin tỷ lệ cược returnList/companyIds). live_only: chỉ trận đang đá, không giới hạn ngày (dự phòng)."""
+RETURN_LIST = ("info", "livestreams")
+
+
+def _return_list(style: str) -> list[tuple[str, str]]:
+    """Trang vscvn.com tự gọi API với returnList=[info, livestreams]; thiếu tham số này API chỉ trả {"id"} + relation rỗng
+    (log 19/12/2026). Cách mã hoá mảng chưa rõ → thử lần lượt: key lặp, phân tách dấu phẩy, dạng returnList[]."""
+    if style == "comma":
+        return [("returnList", ",".join(RETURN_LIST))]
+    key = "returnList[]" if style == "bracket" else "returnList"
+    return [(key, v) for v in RETURN_LIST]
+
+
+RETURN_STYLES = ("repeat", "comma", "bracket")
+
+
+def build_query(now_utc: datetime, page: int = 1, live_only: bool = False, style: str = "repeat") -> str:
+    """Query gọn (xin info + livestreams, không xin tỷ lệ cược/companyIds). live_only: chỉ trận đang đá, không giới hạn ngày."""
     if live_only:
-        return API + "?" + urlencode([("page", page), ("limit", PAGE_LIMIT), ("lang", "vi"), ("statuses", "LIVE"),
-                                      ("isIncludedRelation", "true"), ("sortMatchTime", "asc")])
+        return API + "?" + urlencode([("page", page), ("limit", PAGE_LIMIT), ("lang", "vi"), ("statuses", "LIVE")]
+                                     + _return_list(style) + [("isIncludedRelation", "true"), ("sortMatchTime", "asc")])
     f = (now_utc - timedelta(hours=FROM_PAST_H)).astimezone(VN).strftime("%Y-%m-%dT%H:%M:%S+07:00")
     t = (now_utc + timedelta(hours=TO_AHEAD_H)).astimezone(VN).strftime("%Y-%m-%dT%H:%M:%S+07:00")
-    q = [("page", page), ("limit", PAGE_LIMIT), ("lang", "vi"), ("fromDate", f), ("toDate", t),
-         ("statuses", "LIVE"), ("statuses", "UPCOMING"),
-         ("isIncludedRelation", "true"), ("sortMatchTime", "asc")]
+    q = ([("page", page), ("limit", PAGE_LIMIT), ("lang", "vi"), ("fromDate", f), ("toDate", t),
+          ("statuses", "LIVE"), ("statuses", "UPCOMING")]
+         + _return_list(style) + [("isIncludedRelation", "true"), ("sortMatchTime", "asc")])
     return API + "?" + urlencode(q)
 
 
