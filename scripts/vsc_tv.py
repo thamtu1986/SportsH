@@ -8,6 +8,9 @@ statusId theo TheSports: 1 chưa đá, 2-7 đang đá (2 H1, 3 nghỉ giữa hi�
 """
 from __future__ import annotations
 
+import html as _html
+import json
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 from urllib.parse import urlencode
@@ -71,6 +74,23 @@ def extract(payload: Any) -> tuple[list[dict], dict, dict, int]:
     except (TypeError, ValueError):
         total = 0
     return matches, teams, comps, total
+
+
+_STATE_RE = re.compile(r'data-gwd-state="([^"]+)"')
+
+
+def extract_embedded(page_html: str) -> Optional[dict]:
+    """Trang chủ vscvn.com nhúng sẵn phản hồi /api/matches/ (đủ info + relation) trong thuộc tính data-gwd-state.
+    → payload cùng dạng API ({"success":..,"data":{matches,relation,total}}) hoặc None."""
+    for raw in _STATE_RE.findall(page_html or ""):
+        try:
+            st = json.loads(_html.unescape(raw))
+        except ValueError:
+            continue
+        d = st.get("data") if isinstance(st, dict) else None
+        if isinstance(d, dict) and isinstance(d.get("data"), dict) and isinstance(d["data"].get("matches"), list):
+            return d
+    return None
 
 
 def has_teams(page: tuple) -> bool:

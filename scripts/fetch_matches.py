@@ -37,9 +37,7 @@ HEADER_PROFILES = (
 )
 
 
-def get(url):
-    if not host_ok(url):
-        raise ValueError("host not allowed: " + url[:80])
+def _get_direct(url):
     last = None
     for i, hdrs in enumerate(HEADER_PROFILES):
         req = urllib.request.Request(url, headers=hdrs)
@@ -53,6 +51,65 @@ def get(url):
             if e.code != 403:
                 raise
     raise last
+
+
+# Cloudflare chặn IP máy chủ GitHub (403 với mọi bộ header) → đi qua Worker proxy của chính bạn (worker/xoiche-proxy.js).
+# Bật bằng biến repository XOICHE_PROXY = https://<tên>.workers.dev ; không đặt thì hành vi như cũ.
+_DIRECT_BLOCKED = False
+
+
+def proxy_base():
+    v = (os.environ.get("XOICHE_PROXY") or "").strip().rstrip("/")
+    try:
+        p = urlparse(v)
+    except Exception:
+        return ""
+    if p.scheme == "https" and (p.hostname or "").lower().endswith(".workers.dev") and not p.path.strip("/"):
+        return v
+    return ""
+
+
+def proxy_url(url, base):
+    p = urlparse(url)
+    return base + p.path + ("?" + p.query if p.query else "")
+
+
+def _get_proxy(url, base):
+    req = urllib.request.Request(
+        proxy_url(url, base), headers={"User-Agent": HEADER_PROFILES[0]["User-Agent"], "Accept": "application/json"}
+    )
+    with opener.open(req, timeout=40) as r:
+        return json.load(r)
+
+
+def get(url):
+    global _DIRECT_BLOCKED
+    if not host_ok(url):
+        raise ValueError("host not allowed: " + url[:80])
+    base = proxy_base()
+    if base and _DIRECT_BLOCKED:
+        return _get_proxy(url, base)
+    try:
+        return _get_direct(url)
+    except urllib.error.HTTPError as e:
+        if e.code == 403 and base:
+            _DIRECT_BLOCKED = True
+            print("NOTE: xoiche 403 từ IP GitHub — chuyển sang Worker proxy")
+            return _get_proxy(url, base)
+        raise
+
+
+def report_failure(msg):
+    """Lỗi lấy trận không được nuốt im lặng: annotation vàng + tóm tắt job (job vẫn xanh vì giữ snapshot cũ)."""
+    print("::warning title=xoiche fetch failed::" + msg)
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        try:
+            with open(path, "a", encoding="utf-8") as f:
+                f.write("### ⚠ matches.json KHÔNG được cập nhật\n" + msg + "\n")
+        except OSError:
+            pass
+
 
 # Trần phân trang: 8 × 100 = 800 từng gần chạm (snapshot 785 trận). Nâng lên 20 và cảnh báo khi vẫn chạm trần.
 PAGE_SIZE = 100
@@ -166,6 +223,7 @@ def main() -> int:
         if not results:
             if Path("matches.json").is_file():
                 print("WARN: xoiche returned 0 results — keep previous matches.json")
+                report_failure("xoiche trả 0 trận — giữ matches.json cũ")
                 return 0
             print("ERR: xoiche returned 0 results and no previous matches.json")
             return 1
@@ -181,6 +239,8 @@ def main() -> int:
     except Exception as e:
         if Path("matches.json").is_file():
             print("WARN: xoiche fetch failed — keep previous matches.json:", type(e).__name__, e)
+            hint = " (đặt biến repo XOICHE_PROXY + triển khai worker/xoiche-proxy.js)" if "403" in str(e) and not proxy_base() else ""
+            report_failure(f"{type(e).__name__}: {e} — giữ matches.json cũ, Snapshot trên web sẽ đứng{hint}")
             return 0
         print("ERR: xoiche fetch failed and no previous matches.json:", type(e).__name__, e)
         return 1

@@ -27,6 +27,8 @@ jobs:
 
       - name: Fetch matches from xoiche
         id: matches
+        env:
+          XOICHE_PROXY: ${{ vars.XOICHE_PROXY }}
         run: python3 scripts/fetch_matches.py
         # Soft-fail (exit 0) khi giữ file cũ; hard-fail (exit 1) khi không có snapshot
 

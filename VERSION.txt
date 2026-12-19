@@ -1,3 +1,6 @@
+SportsH v2.3.92
+- Snapshot đứng: bước lấy trận từ xoiche nhận 403 từ IP GitHub với cả hai bộ header (log 19/12) → matches.json giữ nguyên từ 17:10 18/12 trong khi job vẫn xanh; trình duyệt cũng không gọi được API (NetworkError). Thêm đường đi vòng qua Cloudflare Worker (worker/xoiche-proxy.js; biến repo XOICHE_PROXY cho pipeline, hằng XOICHE_PROXY trong index.html cho trình duyệt) và báo lỗi thành cảnh báo vàng + tóm tắt job thay vì chỉ một dòng WARN
+- Vua Sân Cỏ: trang chủ vscvn.com nhúng sẵn phản hồi đầy đủ (info + relation) trong data-gwd-state → khi API chỉ trả {"id"} thì đọc từ đó (thay cho dòng "vsc probe")
 SportsH v2.3.91
 - Ném Biên: bản 2.3.89 loại nhầm đúng loại dòng cần sửa — log thật cho thấy cms-schedule có loại A (hasLiveSource=False, early_stream=0, không có live/status: BD19, SV.League, Volleyball League Nữ; trang gốc ghi «Đang diễn ra» khi quá giờ) và loại B (provider livenb: live=False + status "NS" khi chưa đá). Nay loại A quá giờ khai cuộc (≤ 210 phút, chưa finished) là LIVE có live_flag; loại B tin cờ của provider
 - Vua Sân Cỏ: không phải bị chặn 403 — API trả 200, total=23 nhưng mỗi trận chỉ có {"id"} và relation rỗng (23/23 bị loại do không có tên đội). Thêm dòng "vsc probe" thử đọc chi tiết một trận để chẩn đoán lần chạy tới

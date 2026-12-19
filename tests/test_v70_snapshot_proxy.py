@@ -1,0 +1,85 @@
+"""v2.3.92: đường đi vòng xoiche qua Worker, báo lỗi lấy trận, đọc dữ liệu nhúng của vscvn.com — offline."""
+from __future__ import annotations
+
+import io
+import sys
+import urllib.error
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import fetch_matches as fm  # noqa: E402
+import vsc_tv  # noqa: E402
+
+
+def test_proxy_base_validation(monkeypatch):
+    monkeypatch.delenv("XOICHE_PROXY", raising=False)
+    assert fm.proxy_base() == ""
+    for ok in ("https://x.y.workers.dev", "https://x.y.workers.dev/"):
+        monkeypatch.setenv("XOICHE_PROXY", ok)
+        assert fm.proxy_base() == "https://x.y.workers.dev"
+    for bad in ("http://x.workers.dev", "https://evil.example.com", "https://x.workers.dev.evil.com", "https://x.workers.dev/p"):
+        monkeypatch.setenv("XOICHE_PROXY", bad)
+        assert fm.proxy_base() == "", bad
+
+
+def test_proxy_url_keeps_path_and_query():
+    u = fm.proxy_url("https://xoiche.live/api/matches/?page=2&page_size=100", "https://x.workers.dev")
+    assert u == "https://x.workers.dev/api/matches/?page=2&page_size=100"
+
+
+def test_get_falls_back_to_proxy_on_403_and_sticks(monkeypatch):
+    seen = []
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    class Opener:
+        def open(self, req, timeout=0):
+            seen.append(req.full_url)
+            if "workers.dev" in req.full_url:
+                return Resp(b'{"results": [1]}')
+            raise urllib.error.HTTPError(req.full_url, 403, "x", {}, None)
+
+    monkeypatch.setattr(fm, "opener", Opener())
+    monkeypatch.setattr(fm, "_DIRECT_BLOCKED", False)
+    monkeypatch.setenv("XOICHE_PROXY", "https://x.workers.dev")
+    assert fm.get("https://xoiche.live/api/matches/?page=1") == {"results": [1]}
+    n = len(seen)
+    assert fm.get("https://xoiche.live/api/matches/?page=2") == {"results": [1]}
+    assert len(seen) == n + 1 and "workers.dev" in seen[-1]  # trang sau đi thẳng qua proxy, không thử lại trực tiếp
+    monkeypatch.setattr(fm, "_DIRECT_BLOCKED", False)
+    monkeypatch.delenv("XOICHE_PROXY")
+    try:
+        fm.get("https://xoiche.live/api/matches/")
+        raise AssertionError("không có proxy thì phải ném 403")
+    except urllib.error.HTTPError as e:
+        assert e.code == 403
+
+
+def test_report_failure_writes_summary(tmp_path, monkeypatch, capsys):
+    f = tmp_path / "sum.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(f))
+    fm.report_failure("HTTPError: 403")
+    assert "::warning" in capsys.readouterr().out
+    assert "403" in f.read_text(encoding="utf-8")
+
+
+def test_vsc_embedded_state_is_parsed():
+    html = (ROOT / "tests" / "data_samples" / "vsc_home_embed.sample.html").read_text(encoding="utf-8")
+    emb = vsc_tv.extract_embedded(html)
+    assert emb is not None
+    pg = vsc_tv.extract(emb)
+    assert len(pg[0]) == 6 and vsc_tv.has_teams(pg)
+    now = datetime(2026, 12, 17, 6, 40, tzinfo=timezone.utc)  # 13:40 17/12 giờ VN
+    items, st = vsc_tv.build_items(pg[0], pg[1], pg[2], now)
+    assert st["live"] == 6 and len(items) == 6
+    assert items[0]["home"] == "Guangdong Technical Normal University" and items[0]["league"] == "Giải ĐH Quảng Đông"
+    assert vsc_tv.extract_embedded("<html>không có gì</html>") is None
+    assert vsc_tv.extract_embedded('data-gwd-state="{không phải json"') is None

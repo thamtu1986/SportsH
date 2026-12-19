@@ -1313,6 +1313,13 @@
 
     const API = "https://xoiche.live/api/matches/?ordering=smart&page_size=100&site=xoiche";
     const BASE = "https://xoiche.live";
+    // Xoiche (Cloudflare) chặn IP GitHub và có thể chặn CORS từ github.io → đặt URL Worker (worker/xoiche-proxy.js) để đi vòng.
+    const XOICHE_PROXY = "https://xoiche-proxy.thamtulungdanh1986.workers.dev/"; // ví dụ: "https://sportsh-xoiche.<tên>.workers.dev"
+    const viaXoicheProxy = (u) => {
+      if (!XOICHE_PROXY) return u;
+      try { const p = new URL(u); return /^(www\.)?xoiche\.live$/.test(p.hostname) ? XOICHE_PROXY.replace(/\/$/, "") + p.pathname + p.search : u; }
+      catch (_) { return u; }
+    };
     // Cùng origin với GitHub Pages → không CORS
     const LOCAL_MATCHES = "matches.json";
     const LOCAL_CHANNELS = "channels.json";
@@ -1329,7 +1336,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.91";
+    const APP_VERSION = "2.3.92";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -2047,7 +2054,7 @@
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 8000);
       try {
-        const res = await fetch(url, {
+        const res = await fetch(viaXoicheProxy(url), {
           signal: ctrl.signal,
           headers: { Accept: "application/json" },
           cache: "no-store"
