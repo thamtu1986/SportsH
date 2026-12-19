@@ -1337,7 +1337,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.96";
+    const APP_VERSION = "2.3.97";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1827,12 +1827,12 @@
         };
       }
       if (src === "xoiche") {
-        const id = m && m.id;
+        // Trang trận thật: xoiche.live/truc-tiep/<slug> (slug trong API, vd. vancouver-whitecaps-vs-new-england-revolution-19-12-2026-873976);
+        // /match/<id> trả 404 (19/12/2026).
+        const slug = m && typeof m.slug === "string" && /^[a-z0-9][a-z0-9-]{3,200}$/i.test(m.slug) ? m.slug : "";
         return {
           label: "Xoiche",
-          url: id && !String(id).startsWith("ch-")
-            ? ("https://xoiche.live/match/" + id)
-            : "https://xoiche.live/"
+          url: slug ? ("https://xoiche.live/truc-tiep/" + slug) : "https://xoiche.live/"
         };
       }
       return null;
@@ -2427,11 +2427,18 @@
       return "soon";
     }
 
+    /** API Xoiche ghi host CDN «livecdn321.cdnfastter.xyz» (hai chữ t) nhưng trang xoiche.live thật phát từ «cdnfaster.xyz»
+        (cùng token, CORS *) → SportsH báo «manifestLoadError status 0». Đổi sang host đang sống; host cũ vẫn được thử lại
+        ở bước dự phòng (nextCdnHost). */
+    function aliasCdnHost(url) {
+      return String(url || "").replace(/^(https:\/\/[^\/?#]*?)\.cdnfastter\.xyz(?=[\/:?#]|$)/i, "$1.cdnfaster.xyz");
+    }
+
     function getStreams(m) {
       const list = [];
       const seen = new Set();
       const add = (name, url) => {
-        const ok = validateStreamUrl(url);
+        const ok = validateStreamUrl(aliasCdnHost(url));
         if (!ok) return;
         if (seen.has(ok)) return;
         seen.add(ok);
@@ -3724,6 +3731,8 @@
     function nextCdnHost(url, tried) {
       let u;
       try { u = new URL(url); } catch (_) { return ""; }
+      const rev = u.hostname.replace(/\.cdnfaster\.xyz$/i, ".cdnfastter.xyz");
+      if (rev !== u.hostname && !tried.has(rev)) { u.hostname = rev; return u.toString(); }
       const labels = u.hostname.split(".");
       if (labels.length < 3 || tried.size >= 5) return "";
       const suffix = labels.slice(-2).join(".");

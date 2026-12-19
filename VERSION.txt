@@ -1,3 +1,6 @@
+SportsH v2.3.97
+- Xoiche «Không tải được stream (livecdn321: lỗi mạng/CORS manifestLoadError status 0)»: 107/108 link trong API ghi host livecdn321.cdnfastter.xyz (hai chữ t) còn trang xoiche.live thật phát từ livecdn321.cdnfaster.xyz (cùng token, access-control-allow-origin: *) → getStreams đổi sang cdnfaster.xyz, host cũ vẫn được thử ở bước dự phòng nextCdnHost
+- Nút «Xem trên Xoiche» mở /match/<id> bị 404 → dùng /truc-tiep/<slug> (slug lấy từ API)
 SportsH v2.3.96
 - Ném Biên «NO LINK»: luồng thật edge.redoboj.cyou/hls/<id>/index.m3u8?t=<token> chỉ trả access-control-allow-origin: https://matchora.pro (khoá CORS) và token hết hạn sau ~10 phút → hls.js trên github.io không phát được dù lấy được URL (nên «có HLS: 0» không phải lỗi cần sửa). Trận ĐANG ĐÁ không có stream phát được nhưng có trang trận riêng (Ném Biên, Bia Ôm, Choáng TV, Vua Sân Cỏ) nay hiện nút «Xem trên <nguồn> ↗» mở đúng trang trận thay cho «NO LINK»; Vua Sân Cỏ thêm link trang trận vào originSiteFor
 SportsH v2.3.95
