@@ -1,3 +1,5 @@
+SportsH v2.3.106
+- Điền XOICHE_PROXY (Worker) cho trình duyệt; MultiView tự chọn: nguồn hay lỗi 403 (Gà Vàng) chỉ được chọn khi hết luồng khác
 SportsH v2.3.105
 - Bỏ nút «Actions» khỏi giao diện
 SportsH v2.3.104

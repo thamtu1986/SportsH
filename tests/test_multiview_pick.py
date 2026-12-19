@@ -49,3 +49,16 @@ def test_keeps_existing_cells_and_avoids_their_fixture():
     fx = ["A", "A", "B", "C"]
     picks = pick(fx, [0, None, None], 3)
     assert picks[0] == 0 and sorted(fx[k] for k in picks) == ["A", "B", "C"]
+
+
+def test_low_priority_source_picked_last():
+    src = _extract("mvPickOptions") + "\nconst opts = [{fx:'A',low:true},{fx:'A',low:false},{fx:'B',low:true}];" \
+        "\nconsole.log(JSON.stringify(mvPickOptions(opts, [null,null,null], 3, (o) => o.fx, (o) => o.low)));"
+    r = subprocess.run(["node", "-e", src], capture_output=True, text=True, check=True)
+    picks = json.loads(r.stdout)
+    assert picks == [1, 2, 0]  # luồng tốt trước; hết thì trận khác (nguồn kém) trước luồng trùng trận
+
+
+def test_proxy_filled_and_lowprio_wired():
+    assert 'const XOICHE_PROXY = "https://xoiche-proxy.thamtulungdanh1986.workers.dev"' in HTML
+    assert "mvIsLowPrio);" in HTML

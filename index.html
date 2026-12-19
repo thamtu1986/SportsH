@@ -1333,7 +1333,7 @@
     const API = "https://xoiche.live/api/matches/?ordering=smart&page_size=100"; // bỏ site=xoiche: tổ hợp 3 tham số cũ bị WAF xoiche chặn qua proxy
     const BASE = "https://xoiche.live";
     // Xoiche (Cloudflare) chặn IP GitHub và có thể chặn CORS từ github.io → đặt URL Worker (worker/xoiche-proxy.js) để đi vòng.
-    const XOICHE_PROXY = ""; // ví dụ: "https://sportsh-xoiche.<tên>.workers.dev"
+    const XOICHE_PROXY = "https://xoiche-proxy.thamtulungdanh1986.workers.dev"; // ví dụ: "https://sportsh-xoiche.<tên>.workers.dev"
     const viaXoicheProxy = (u) => {
       if (!XOICHE_PROXY) return u;
       try { const p = new URL(u); return /^(www\.)?xoiche\.live$/.test(p.hostname) ? XOICHE_PROXY.replace(/\/$/, "") + p.pathname + p.search : u; }
@@ -1355,7 +1355,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.105";
+    const APP_VERSION = "2.3.106";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1483,14 +1483,20 @@
     }
     /** Chọn luồng cho n ô: giữ ô cũ, ô mới ưu tiên TRẬN KHÁC NHAU (trận = nhóm cùng một trận ở nhiều nguồn, không phải từng thẻ);
         hết trận mới mới lấy luồng/BLV khác của trận đã có ô. fxOf(opt) → khoá của trận. */
-    function mvPickOptions(opts, prev, n, fxOf) {
+    // Nguồn hay trả HTTP 403 khi phát ngoài trang gốc → chỉ chọn khi hết lựa chọn khác
+    const MV_LOW_PRIO_SRC = new Set(["gavang"]);
+    function mvIsLowPrio(o) { return !!(o && o.m && MV_LOW_PRIO_SRC.has(o.m._source || "")); }
+    function mvPickOptions(opts, prev, n, fxOf, lowOf) {
+      lowOf = lowOf || (() => false);
       const used = new Set(prev.filter((k) => k != null && opts[k]).map((k) => fxOf(opts[k])));
       const picks = [];
       for (let i = 0; i < n; i++) {
         let k = prev[i];
         if (k == null || !opts[k]) {
           const taken = (idx) => picks.includes(idx) || prev.includes(idx);
-          k = opts.findIndex((o, idx) => !used.has(fxOf(o)) && !taken(idx));
+          k = opts.findIndex((o, idx) => !used.has(fxOf(o)) && !lowOf(o) && !taken(idx));
+          if (k < 0) k = opts.findIndex((o, idx) => !lowOf(o) && !taken(idx));
+          if (k < 0) k = opts.findIndex((o, idx) => !used.has(fxOf(o)) && !taken(idx));
           if (k < 0) k = opts.findIndex((o, idx) => !taken(idx));
           if (k < 0) k = i % opts.length;
         }
@@ -1647,7 +1653,7 @@
       grid.textContent = "";
       grid.dataset.n = String(n);
       for (let i = 0; i < n; i++) grid.appendChild(mvMakeCell(i));
-      const picks = mvPickOptions(mvOpts, prev, n, (o) => (mvFx.has(o.m) ? mvFx.get(o.m) : o.m));
+      const picks = mvPickOptions(mvOpts, prev, n, (o) => (mvFx.has(o.m) ? mvFx.get(o.m) : o.m), mvIsLowPrio);
       for (let i = 0; i < n; i++) {
         const k = picks[i];
         const sel = document.getElementById("mvMatch" + i);
