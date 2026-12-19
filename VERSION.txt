@@ -1,3 +1,5 @@
+SportsH v2.3.96
+- Ném Biên «NO LINK»: luồng thật edge.redoboj.cyou/hls/<id>/index.m3u8?t=<token> chỉ trả access-control-allow-origin: https://matchora.pro (khoá CORS) và token hết hạn sau ~10 phút → hls.js trên github.io không phát được dù lấy được URL (nên «có HLS: 0» không phải lỗi cần sửa). Trận ĐANG ĐÁ không có stream phát được nhưng có trang trận riêng (Ném Biên, Bia Ôm, Choáng TV, Vua Sân Cỏ) nay hiện nút «Xem trên <nguồn> ↗» mở đúng trang trận thay cho «NO LINK»; Vua Sân Cỏ thêm link trang trận vào originSiteFor
 SportsH v2.3.95
 - Vua Sân Cỏ: log 19/12 — API chỉ trả {"id"} vì query thiếu returnList=[info, livestreams] (chính trang vscvn.com gọi kèm tham số này; bản 2.3.86 bỏ nó sau khi nhầm với phản hồi tỷ lệ cược); trang chủ nhúng bản cache cũ (trận 17/12) nên không dùng được cho trận đang đá. Nay query luôn xin info + livestreams, thử 3 cách mã hoá mảng (key lặp / dấu phẩy / returnList[]) và log «NOTE vsc: query dùng được»
 SportsH v2.3.94

@@ -865,6 +865,7 @@
       font-size: .82rem;
       cursor: pointer;
     }
+    a.watch-btn.page-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
     .watch-btn.no-link {
       background: rgba(148,163,184,.18);
       color: #94a3b8;
@@ -1336,7 +1337,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.95";
+    const APP_VERSION = "2.3.96";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1814,7 +1815,9 @@
         // Bia Ôm: thẻ không có HLS mang link trang trận (tên miền đang sống do pipeline chọn)
         const pu = src === "biaom" && m && /^https:\/\/(?:www\.)?biaomtv\.[a-z]+\/live\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
         const nb = src === "nembien" && m && m._matchId ? "https://nembientv.com/truc-tiep/" + encodeURIComponent(m._matchId) : "";
-        return { label: site[0], url: deep || pu || nb || site[1][0], mirrors: site[1].slice(1) };
+        // Vua Sân Cỏ: thẻ không có HLS mang link trang trận thật (vscvn.com/truc-tiep/<đội>-vs-<đội>-<id>/)
+        const vs = src === "vuasan" && m && /^https:\/\/vscvn\.com\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
+        return { label: site[0], url: deep || pu || nb || vs || site[1][0], mirrors: site[1].slice(1) };
       }
       if (src === "soop_bida") {
         const u = m && m.primary_stream_url;
@@ -3558,7 +3561,11 @@
           ? "NO LINK"
           : (streams.length > 1 ? "Xem ngay · " + streams.length + " kênh" : "Xem ngay");
         const origin = originSiteFor(m);
-        const originHtml = origin
+        // Trận đang đá, nguồn không có HLS phát được trên SportsH (vd. Ném Biên khoá CORS cho matchora.pro) nhưng có trang trận riêng
+        // → nút chính mở trang đó thay vì «NO LINK».
+        const rootUrls = (ORIGIN_SITES[m._source || ""] || [0, []])[1];
+        const pageBtn = !hasLink && cat === "live" && m._external && origin && !rootUrls.includes(origin.url);
+        const originHtml = origin && !pageBtn
           ? `<a class="ext-link" href="${esc(origin.url)}" target="_blank" rel="noopener" data-ext="1" title="Xem trên ${esc(origin.label)}">↗ ${esc(origin.label.length > 10 ? origin.label.slice(0, 9).trimEnd() + "…" : origin.label)}</a>`
           : "";
 
@@ -3608,7 +3615,9 @@
               <div class="card-bottom-action">
                 <button type="button" class="fav-btn${matchIsFav(m) ? " on" : ""}" data-fav="1" title="Theo dõi đội">★</button>
                 <a class="fs-link" href="${esc(flashscoreUrl(m))}" target="_blank" rel="noopener" data-ext="1" title="Tìm tỷ số trên Google">Tỷ số</a>
-                <button class="watch-btn${hasLink ? "" : " no-link"}" type="button" ${hasLink ? "" : "disabled"}>${watchLabel}</button>
+                ${pageBtn
+                  ? `<a class="watch-btn page-link" href="${esc(origin.url)}" target="_blank" rel="noopener" data-ext="1" title="Mở trang trận trên ${esc(origin.label)}">Xem trên ${esc(origin.label)} ↗</a>`
+                  : `<button class="watch-btn${hasLink ? "" : " no-link"}" type="button" ${hasLink ? "" : "disabled"}>${watchLabel}</button>`}
               </div>
             </div>
           </div>

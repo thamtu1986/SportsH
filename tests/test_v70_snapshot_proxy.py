@@ -139,3 +139,9 @@ def test_vsc_query_always_requests_info_and_livestreams():
         assert "companyIds" not in q
     assert "returnList=info%2Clivestreams" in vsc_tv.build_query(now, 1, False, "comma")
     assert "returnList%5B%5D=info" in vsc_tv.build_query(now, 1, False, "bracket")
+
+
+def test_live_card_without_stream_links_to_match_page():
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert 'const pageBtn = !hasLink && cat === "live" && m._external && origin && !rootUrls.includes(origin.url);' in html
+    assert 'class="watch-btn page-link"' in html and "vscvn\\.com\\/truc-tiep\\/" in html
