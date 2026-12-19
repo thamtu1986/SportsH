@@ -163,3 +163,10 @@ def test_client_embed_player_is_sandboxed_and_reset():
     assert "allow-popups" not in html.split('id="embedFrame"')[1].split(">")[0] and "allow-top-navigation" not in html.split('id="embedFrame"')[1].split(">")[0]
     assert html.count('classList.remove("embed")') >= 3  # openPlayer, playUrl, closePlayer
     assert "function openEmbed(m)" in html and "_embedUrl: safeEmbedUrl(ch.embed_url)" in html
+
+
+def test_embed_only_live_match_counts_as_linked():
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    assert "function hasWatchLink(m)" in html
+    assert "if (onlyHasLink && !hasWatchLink(m)) return false;" in html
+    assert "const withLink = allMatches.filter(hasWatchLink).length;" in html

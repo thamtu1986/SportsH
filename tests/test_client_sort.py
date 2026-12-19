@@ -27,7 +27,7 @@ def _extract(name: str) -> str:
 def order(matches):
     src = (
         "const classify = (m) => m.cat; const sportSlug = (m) => m.sport || 'football';"
-        "const hasWatchableStream = (m) => !!m.link;\n"
+        "const hasWatchLink = (m) => !!m.link;\n"
         + _extract("sortMatches")
         + "\nconst L = JSON.parse(process.argv[1]);"
           "\nconsole.log(JSON.stringify(sortMatches(L).map(m => m.id)));"

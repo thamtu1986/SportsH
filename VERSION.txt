@@ -1,3 +1,5 @@
+SportsH v2.3.99
+- Ném Biên: trận LIVE chỉ có khung nhúng (chưa có HLS) bị bộ lọc «Chỉ trận có link», bộ đếm «có link» và thứ tự sắp xếp coi như KHÔNG có link → trên nembientv.com có 3 trận live mà SportsH chỉ hiện 1 (trận có stream saigon8386). Thêm hasWatchLink() = stream phát được HOẶC khung nhúng của trận đang đá, dùng cho ba chỗ đó (MultiView vẫn chỉ nhận stream)
 SportsH v2.3.98
 - Ném Biên: khung nhúng matchora.pro — thử trên trình duyệt (19/12) cho thấy trình phát matchora.pro/embed/match/<số> tải được trong trang github.io (không bị chặn nhúng). Pipeline giữ embed_url (chỉ dạng https://matchora.pro/embed/match|channel/<số>) cho trận LIVE; trận đang đá không có stream phát được nay có nút «Xem ngay» mở khung nhúng trong SportsH (sandbox: chặn popup/điều hướng trang cha), kèm liên kết «Không phát? Xem trên Ném Biên»
 SportsH v2.3.97
