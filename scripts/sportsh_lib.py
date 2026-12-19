@@ -936,6 +936,20 @@ def safe_embed_url(u) -> str:
     return s if _EMBED_RE.match(s) else ""
 
 
+def nembien_embed_urls(row: dict, limit: int = 6) -> list:
+    """Khung nhúng của trận Ném Biên: khung «trận» trước, rồi từng kênh (embed/channel/<số>). Kênh bận («This channel is busy
+    right now») thì chuyển sang khung khác. Chỉ giữ URL hợp lệ (safe_embed_url), bỏ trùng."""
+    out: list = []
+    cands = [row.get("embed_url")] + [c.get("embed_url") for c in (row.get("channels") or []) if isinstance(c, dict)]
+    for u in cands:
+        v = safe_embed_url(u)
+        if v and v not in out:
+            out.append(v)
+        if len(out) >= limit:
+            break
+    return out
+
+
 def drop_shadowed_vsc(items: list) -> list:
     """Vua Sân Cỏ xuất hiện hai lần: từ API riêng (có match_id, link ký sẵn dùng được) và từ playlist tổng hợp (không match_id,
     link thuần .../live/vsc-channel-N.m3u8 bị CORS chặn). Cùng kênh (đuôi URL) → bỏ bản tổng hợp. Sửa tại chỗ, trả về các mục đã bỏ."""

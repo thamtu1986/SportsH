@@ -157,12 +157,13 @@ def test_safe_embed_url_only_matchora_embed():
         assert L.safe_embed_url(bad) == "", bad
 
 
-def test_client_embed_player_is_sandboxed_and_reset():
+def test_client_embed_player_has_no_sandbox_and_resets():
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert 'id="embedFrame"' in html and 'sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"' in html
-    assert "allow-popups" not in html.split('id="embedFrame"')[1].split(">")[0] and "allow-top-navigation" not in html.split('id="embedFrame"')[1].split(">")[0]
+    tag = html.split('id="embedFrame"')[1].split(">")[0]
+    assert "sandbox" not in tag  # trình phát matchora từ chối chạy trong iframe sandbox
     assert html.count('classList.remove("embed")') >= 3  # openPlayer, playUrl, closePlayer
-    assert "function openEmbed(m)" in html and "_embedUrl: safeEmbedUrl(ch.embed_url)" in html
+    assert "function openEmbed(m, startIdx)" in html and "_embedUrl: safeEmbedUrl(ch.embed_url)" in html
+    assert '"Khung chính"' in html and "_embedUrls:" in html
 
 
 def test_embed_only_live_match_counts_as_linked():
@@ -184,3 +185,14 @@ def test_drop_shadowed_vsc_keeps_signed_api_link():
     dropped = L.drop_shadowed_vsc(items)
     assert len(dropped) == 1 and dropped[0]["url"].endswith("/live/vsc-channel-17.m3u8") and "match_id" not in dropped[0]
     assert len(items) == 3 and any(i.get("match_id") for i in items)
+
+
+def test_nembien_embed_urls_match_first_then_channels():
+    import sportsh_lib as L
+
+    row = {"embed_url": "https://matchora.pro/embed/match/2583744",
+           "channels": [{"embed_url": "https://matchora.pro/embed/channel/2030981"}, {"embed_url": "https://matchora.pro/embed/channel/646973"},
+                        {"embed_url": "https://evil.example.com/x"}, {"embed_url": "https://matchora.pro/embed/channel/2030981"}, "rác"]}
+    assert L.nembien_embed_urls(row) == ["https://matchora.pro/embed/match/2583744", "https://matchora.pro/embed/channel/2030981",
+                                          "https://matchora.pro/embed/channel/646973"]
+    assert L.nembien_embed_urls({}) == [] and len(L.nembien_embed_urls({"channels": [{"embed_url": f"https://matchora.pro/embed/channel/{i}"} for i in range(20)]})) == 6

@@ -1,3 +1,11 @@
+SportsH v2.3.104
+- Mặc định chỉ hiện trận có link (ô «Chỉ trận có link» bật sẵn, giữ nguyên khi đổi tab); bỏ tick để xem thêm trận NO LINK
+SportsH v2.3.103
+- Giảm lag trên điện thoại yếu / TV box (Onn 4K, BrowseHere): (1) vẽ thẻ theo đợt (36, máy yếu 18) + «Xem thêm»/tự tải khi cuộn thay vì dựng cả trăm thẻ; (2) chế độ nhẹ tự bật trên máy ≤4 nhân / ≤3GB RAM / UA TV: bỏ backdrop-blur, bóng đổ, hiệu ứng; ép bằng ?lite=1 hoặc tắt bằng ?lite=0 (nhớ lại); (3) content-visibility cho thẻ
+SportsH v2.3.102
+- Ném Biên khung nhúng lỗi ở một số trận: (1) «This player does not play inside a sandboxed iframe» → bỏ thuộc tính sandbox của khung nhúng (trình phát matchora từ chối chạy trong sandbox; đổi lại khung không còn chặn popup quảng cáo); (2) «This channel is busy right now» → pipeline giữ embed_urls (khung trận + từng kênh embed/channel/<số>), overlay có nút «Khung chính / Kênh 1…» để chuyển khi một kênh bận
+SportsH v2.3.101
+- MultiView: 6 ô hiện 3 ô cùng «South East Melbourne vs Sydney» và 3 ô cùng «Khánh Hòa vs Văn Hiến» (mỗi nguồn/BLV là một thẻ khác nhau nên «trận chưa có ô» tính theo thẻ). Nay tính theo nhóm cùng một trận (clusterFixtures): ô mới ưu tiên trận khác nhau, hết trận mới mới lấy BLV/nguồn khác của trận đã có (mvPickOptions)
 SportsH v2.3.100
 - Vua Sân Cỏ hiện hai nút «Tôn Quyền · Vua Sân Cỏ» cho cùng một trận: một từ API riêng (link ký sẵn .../<chữ ký>/<hạn>/live/vsc-channel-17.m3u8, phát được) và một từ playlist tổng hợp thtt (link thuần .../live/vsc-channel-17.m3u8, không match_id, bị CORS chặn). Bỏ bản playlist khi cùng kênh (đuôi URL) đã có bản API (drop_shadowed_vsc)
 SportsH v2.3.99

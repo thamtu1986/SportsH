@@ -704,6 +704,20 @@
       .dot { animation: none; }
     }
 
+    /* Chế độ nhẹ (máy yếu / TV box): bỏ blur, bóng đổ, hiệu ứng động */
+    #grid > .card { content-visibility: auto; contain-intrinsic-size: auto 210px; }
+    .load-more {
+      grid-column: 1 / -1; padding: 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card); color: inherit; font-size: 1rem; font-weight: 700; cursor: pointer;
+    }
+    .load-more:focus { outline: 2px solid rgba(0,230,118,.7); }
+    body.lite .header, body.lite .filter-bar, body.lite .fab-back { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    body.lite .header { background: #0d131b; }
+    body.lite .filter-bar { background: #0b0f14; }
+    body.lite .card, body.lite .watch-btn { box-shadow: none !important; transition: none; text-shadow: none; }
+    body.lite .dot, body.lite .badge { animation: none !important; }
+    body.lite * { scroll-behavior: auto !important; }
+
     /* Match grid */
     .grid {
       display: grid;
@@ -1231,7 +1245,7 @@
       </div>
       <div class="filter-tools">
         <label class="chip-toggle" id="toggleHasLink" title="Chỉ hiện trận bấm xem được (ẩn NO LINK)">
-          <input type="checkbox" id="onlyHasLink" />
+          <input type="checkbox" id="onlyHasLink" checked />
           Chỉ trận có link
         </label>
         <label class="chip-toggle" id="toggleOnlyFav" title="Chỉ hiện trận có đội đang theo dõi">
@@ -1265,7 +1279,7 @@
       <button class="fab-back" id="btnFabBack" type="button">← Quay lại</button>
       <video id="video" controls playsinline autoplay></video>
       <iframe id="embedFrame" title="Trình phát nhúng" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen
-              sandbox="allow-scripts allow-same-origin allow-presentation allow-forms" referrerpolicy="origin"></iframe>
+              referrerpolicy="origin"></iframe>
       <div class="blv-picker" id="blvPicker">
         <div class="blv-picker-title">Chọn BLV / kênh xem</div>
         <div id="blvPickerList"></div>
@@ -1342,7 +1356,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.100";
+    const APP_VERSION = "2.3.104";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1355,7 +1369,7 @@
     let currentTab = "live";
     let currentSport = "all";
     let currentSource = "all";
-    let onlyHasLink = false;
+    let onlyHasLink = true;   // mặc định chỉ hiện trận có link; bỏ tick để xem cả trận NO LINK
     let onlyFav = false;
     const FAV_KEY = "sportsh_fav_teams";
     function loadFavs() {
@@ -1427,6 +1441,7 @@
     const MV_MAX = 6, MV_LAYOUT_KEY = "sportsh.mvLayout";
     const mvState = Array.from({ length: MV_MAX }, () => ({ token: 0, hls: null, match: null, rec: 0, streams: null, sIdx: 0 }));
     let mvN = 2, mvAudio = 0, mvCands = [], mvOpts = [];
+    let mvFx = new Map();   // thẻ trận → số nhóm «cùng một trận» (nhiều nguồn/BLV khai cùng trận)
     // Số ô tối đa theo cấu hình máy; thông số không xác định (vd. deviceMemory trên Firefox) → xử lý thận trọng
     let mvForced = false;   // người dùng chủ động chọn "Vẫn mở 2 ô" trên thiết bị nhỏ/yếu
     function mvBaseCells() {
@@ -1459,11 +1474,31 @@
         .sort((x, y) => (rank[x.c] ?? 1) - (rank[y.c] ?? 1));
       // Trong từng nhóm trạng thái: các thẻ cùng một trận (khác nguồn/BLV/cách viết tên) nằm sát nhau
       const out = [];
+      mvFx = new Map();
+      let gid = 0;
       for (const state of ["live", "soon", "done"]) {
         const part = sorted.filter((x) => (x.c || "soon") === state).map((x) => x.m);
-        for (const grp of clusterFixtures(part)) out.push(...grp);
+        for (const grp of clusterFixtures(part)) { gid++; grp.forEach((m) => mvFx.set(m, gid)); out.push(...grp); }
       }
       return out;
+    }
+    /** Chọn luồng cho n ô: giữ ô cũ, ô mới ưu tiên TRẬN KHÁC NHAU (trận = nhóm cùng một trận ở nhiều nguồn, không phải từng thẻ);
+        hết trận mới mới lấy luồng/BLV khác của trận đã có ô. fxOf(opt) → khoá của trận. */
+    function mvPickOptions(opts, prev, n, fxOf) {
+      const used = new Set(prev.filter((k) => k != null && opts[k]).map((k) => fxOf(opts[k])));
+      const picks = [];
+      for (let i = 0; i < n; i++) {
+        let k = prev[i];
+        if (k == null || !opts[k]) {
+          const taken = (idx) => picks.includes(idx) || prev.includes(idx);
+          k = opts.findIndex((o, idx) => !used.has(fxOf(o)) && !taken(idx));
+          if (k < 0) k = opts.findIndex((o, idx) => !taken(idx));
+          if (k < 0) k = i % opts.length;
+        }
+        picks.push(k);
+        used.add(fxOf(opts[k]));
+      }
+      return picks;
     }
     // Mỗi lựa chọn = một luồng cụ thể: "Trận · BLV · Trang nguồn" (một trận nhiều BLV/nguồn → nhiều dòng)
     function mvOptLabel(m, s, state) {
@@ -1613,19 +1648,9 @@
       grid.textContent = "";
       grid.dataset.n = String(n);
       for (let i = 0; i < n; i++) grid.appendChild(mvMakeCell(i));
-      const usedMatches = new Set(prev.filter((k) => k != null && mvOpts[k]).map((k) => mvOpts[k].m));
-      const picks = [];
+      const picks = mvPickOptions(mvOpts, prev, n, (o) => (mvFx.has(o.m) ? mvFx.get(o.m) : o.m));
       for (let i = 0; i < n; i++) {
-        let k = prev[i];
-        if (k == null || !mvOpts[k]) {
-          // ưu tiên luồng của trận chưa có ô nào; hết trận mới (ô nhiều hơn số trận) thì lấy luồng khác chưa dùng
-          const taken = (idx) => picks.includes(idx) || prev.includes(idx);
-          k = mvOpts.findIndex((o, idx) => !usedMatches.has(o.m) && !taken(idx));
-          if (k < 0) k = mvOpts.findIndex((o, idx) => !taken(idx));
-          if (k < 0) k = i % mvOpts.length;
-        }
-        picks.push(k);
-        usedMatches.add(mvOpts[k].m);
+        const k = picks[i];
         const sel = document.getElementById("mvMatch" + i);
         mvFillMatchSelect(sel);
         sel.value = String(k);
@@ -2894,7 +2919,8 @@
         _soopGame: src === "soop_bida" ? ((String(ch.url || "").match(/schedule\/(\d+)/) || [])[1] || "") : "",
         _soopNo: src === "soop_bida" ? String(ch.match_id || "") : "",
         _matchId: String(ch.match_id || ""),
-        _embedUrl: safeEmbedUrl(ch.embed_url)
+        _embedUrl: safeEmbedUrl(ch.embed_url),
+        _embedUrls: (Array.isArray(ch.embed_urls) ? ch.embed_urls : []).map(safeEmbedUrl).filter(Boolean).slice(0, 6)
       };
     }
 
@@ -3467,6 +3493,8 @@
       return decorated.map((d) => d.m);
     }
 
+    let _renderToken = 0, _moreObs = null;
+    function isLite() { return document.body.classList.contains("lite"); }
     function render() {
       const list = sortMatches(filtered());
       grid.innerHTML = "";
@@ -3488,7 +3516,7 @@
       state.style.display = "none";
 
       const frag = document.createDocumentFragment();
-      list.forEach(m => {
+      const buildCard = (m) => {
         const cat = classify(m);
         const home = fixTeamName(m.home_team?.name || m.home_team_name || "?");
         const away = fixTeamName(m.away_team?.name || m.away_team_name || "?");
@@ -3672,9 +3700,36 @@
             }
           });
         }
-        frag.appendChild(card);
-      });
-      grid.appendChild(frag);
+        return card;
+      };
+      // Vẽ từng đợt: máy yếu/TV box không phải dựng cả trăm thẻ một lúc.
+      const token = ++_renderToken;
+      if (_moreObs) { try { _moreObs.disconnect(); } catch {} _moreObs = null; }
+      const first = isLite() ? 18 : 36, step = isLite() ? 18 : 36;
+      let shown = 0;
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "load-more";
+      const paint = (n) => {
+        const f = document.createDocumentFragment();
+        const end = Math.min(list.length, shown + n);
+        for (; shown < end; shown++) f.appendChild(buildCard(list[shown]));
+        if (more.parentNode) more.remove();
+        grid.appendChild(f);
+        if (shown < list.length) {
+          more.textContent = `Xem thêm (${list.length - shown} trận)`;
+          grid.appendChild(more);
+          if (typeof IntersectionObserver === "function" && !document.body.classList.contains("tv")) {
+            _moreObs = new IntersectionObserver((es) => {
+              if (token !== _renderToken) return;
+              if (es.some(e => e.isIntersecting)) { try { _moreObs.disconnect(); } catch {} paint(step); }
+            }, { rootMargin: "600px 0px" });
+            _moreObs.observe(more);
+          }
+        }
+      };
+      more.addEventListener("click", () => { if (token === _renderToken) paint(step); });
+      paint(first);
     }
 
     function parseStreamUrl(raw) {
@@ -4071,8 +4126,10 @@
       const s = String(u || "").trim();
       return /^https:\/\/matchora\.pro\/embed\/(?:match|channel)\/\d{1,12}$/.test(s) ? s : "";
     }
-    function openEmbed(m) {
-      const url = safeEmbedUrl(m && m._embedUrl);
+    function openEmbed(m, startIdx) {
+      const urls = (m && Array.isArray(m._embedUrls) && m._embedUrls.length ? m._embedUrls : [safeEmbedUrl(m && m._embedUrl)]).filter(Boolean);
+      const idx0 = Math.max(0, Math.min(Number(startIdx) || 0, urls.length - 1));
+      const url = urls[idx0];
       if (!url) return;
       const session = ++playerSession;
       currentPlayMatch = m;
@@ -4082,7 +4139,25 @@
       const video = document.getElementById("video");
       const fallback = document.getElementById("playerFallback");
       document.getElementById("blvPicker").classList.remove("open");
-      document.getElementById("streamSwitch").classList.remove("open");
+      const sw = document.getElementById("streamSwitch");
+      sw.textContent = "";
+      sw.classList.remove("open");
+      if (urls.length > 1) {
+        // «This channel is busy right now» → bấm sang khung/kênh khác của cùng trận
+        urls.forEach((u, i) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = i === 0 ? "Khung chính" : "Kênh " + i;
+          b.classList.toggle("on", i === idx0);
+          b.addEventListener("click", () => {
+            sw.querySelectorAll("button").forEach((x, k) => x.classList.toggle("on", k === i));
+            document.getElementById("embedFrame").src = u;
+            logRuntime("play_embed", u);
+          });
+          sw.appendChild(b);
+        });
+        sw.classList.add("open");
+      }
       renderQualityBar(null);
       if (hls) { hls.destroy(); hls = null; }
       try { video.pause(); } catch (_) {}
@@ -4197,6 +4272,8 @@
     const onlyHasLinkEl = document.getElementById("onlyHasLink");
     const toggleHasLink = document.getElementById("toggleHasLink");
     if (onlyHasLinkEl) {
+      onlyHasLinkEl.checked = onlyHasLink;
+      toggleHasLink.classList.toggle("active", onlyHasLink);
       onlyHasLinkEl.addEventListener("change", () => {
         onlyHasLink = !!onlyHasLinkEl.checked;
         toggleHasLink.classList.toggle("active", onlyHasLink);
@@ -4245,7 +4322,11 @@
         const score = main + cross * 3;
         if (score < bestScore) { bestScore = score; best = c; }
       }
-      if (best) { best.focus(); best.scrollIntoView({ block: "center", behavior: "smooth" }); }
+      if (best) { best.focus(); best.scrollIntoView({ block: "center", behavior: isLite() ? "auto" : "smooth" }); }
+      else if (dir === "down") {
+        const mb = document.querySelector("#grid .load-more");
+        if (mb) { mb.click(); setTimeout(() => moveFocus("down"), 60); }
+      }
     }
     new MutationObserver(() => {
       if (document.body.classList.contains("tv") && (!document.activeElement || document.activeElement === document.body)) focusFirstCard();
@@ -4272,6 +4353,16 @@
       if (!p.hidden && !p.contains(e.target)) closeHistoryPanel();
     });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeHistoryPanel(); });
+    try {
+      const q = new URLSearchParams(location.search).get("lite");
+      let saved = null; try { saved = localStorage.getItem("sportsh.lite"); } catch {}
+      if (q === "0" || q === "1") { try { localStorage.setItem("sportsh.lite", q); } catch {} saved = q; }
+      const ua = navigator.userAgent || "";
+      const weak = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 3) ||
+        /BrowseHere|AFTT|AFTM|AFTN|Android TV|SMART-TV|SmartTV|\bTV\b|onn\./i.test(ua);
+      if (saved === "1" || (saved !== "0" && weak)) document.body.classList.add("lite");
+    } catch {}
     try {
       if (new URLSearchParams(location.search).get("tv") === "1" || localStorage.getItem("sportsh.tv") === "1") document.body.classList.add("tv");
     } catch {}
