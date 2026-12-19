@@ -1311,10 +1311,10 @@
       return __hlsLoading;
     }
 
-    const API = "https://xoiche.live/api/matches/?ordering=smart&page_size=100&site=xoiche";
+    const API = "https://xoiche.live/api/matches/?ordering=smart&page_size=100"; // bỏ site=xoiche: tổ hợp 3 tham số cũ bị WAF xoiche chặn qua proxy
     const BASE = "https://xoiche.live";
     // Xoiche (Cloudflare) chặn IP GitHub và có thể chặn CORS từ github.io → đặt URL Worker (worker/xoiche-proxy.js) để đi vòng.
-    const XOICHE_PROXY = "https://xoiche-proxy.thamtulungdanh1986.workers.dev/"; // ví dụ: "https://sportsh-xoiche.<tên>.workers.dev"
+    const XOICHE_PROXY = "https://xoiche-proxy.thamtulungdanh1986.workers.dev"; // ví dụ: "https://sportsh-xoiche.<tên>.workers.dev"
     const viaXoicheProxy = (u) => {
       if (!XOICHE_PROXY) return u;
       try { const p = new URL(u); return /^(www\.)?xoiche\.live$/.test(p.hostname) ? XOICHE_PROXY.replace(/\/$/, "") + p.pathname + p.search : u; }
@@ -1336,7 +1336,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.92";
+    const APP_VERSION = "2.3.94";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);

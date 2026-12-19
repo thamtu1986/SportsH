@@ -21,7 +21,7 @@ export default {
     });
     return new Response(r.body, {
       status: r.status,
-      headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=30" },
+      headers: { ...cors, "X-SportsH-Proxy": "xoiche", "X-Upstream-Status": String(r.status), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=30" },
     });
   },
 };

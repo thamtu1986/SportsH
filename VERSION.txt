@@ -1,3 +1,7 @@
+SportsH v2.3.94
+- Xoiche: Worker proxy nhận trang «Sorry, you have been blocked» của WAF xoiche.live chỉ với đúng tổ hợp ordering=smart&page_size=100&site=xoiche (từng tham số riêng lẻ thì ra JSON) → pipeline thử lần lượt: ordering=smart&page_size=100, ordering=smart&page_size=50&site=xoiche, rồi query cũ (chỉ chuyển khi 403, log «query dùng được»); client bỏ site=xoiche khỏi URL API
+SportsH v2.3.93
+- Worker xoiche: trình duyệt gọi Worker ra JSON bình thường nhưng pipeline vẫn nhận 403 → in chẩn đoán khi proxy lỗi (ai trả 403: header x-sportsh-proxy/x-upstream-status/server/cf-ray/cf-mitigated + đầu nội dung); Worker thêm hai header đó; gọi proxy với Accept-Language như trình duyệt. CẦN triển khai lại worker/xoiche-proxy.js
 SportsH v2.3.92
 - Snapshot đứng: bước lấy trận từ xoiche nhận 403 từ IP GitHub với cả hai bộ header (log 19/12) → matches.json giữ nguyên từ 17:10 18/12 trong khi job vẫn xanh; trình duyệt cũng không gọi được API (NetworkError). Thêm đường đi vòng qua Cloudflare Worker (worker/xoiche-proxy.js; biến repo XOICHE_PROXY cho pipeline, hằng XOICHE_PROXY trong index.html cho trình duyệt) và báo lỗi thành cảnh báo vàng + tóm tắt job thay vì chỉ một dòng WARN
 - Vua Sân Cỏ: trang chủ vscvn.com nhúng sẵn phản hồi đầy đủ (info + relation) trong data-gwd-state → khi API chỉ trả {"id"} thì đọc từ đó (thay cho dòng "vsc probe")

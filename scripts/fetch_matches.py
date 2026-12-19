@@ -74,12 +74,33 @@ def proxy_url(url, base):
     return base + p.path + ("?" + p.query if p.query else "")
 
 
+def describe_http_error(e):
+    """Một dòng chẩn đoán cho HTTPError: ai trả 403 (Worker hay Cloudflare phía trước) + đầu nội dung trả về."""
+    h = getattr(e, "headers", None) or {}
+    try:
+        body = (e.read() or b"")[:160].decode("utf-8", "replace").replace("\n", " ")
+    except Exception:
+        body = ""
+    keys = ("x-sportsh-proxy", "x-upstream-status", "server", "cf-ray", "cf-mitigated", "content-type")
+    got = {k: h.get(k) for k in keys if h.get(k)}
+    return f"HTTP {getattr(e, 'code', '?')} headers={got} body={body!r}"
+
+
 def _get_proxy(url, base):
     req = urllib.request.Request(
-        proxy_url(url, base), headers={"User-Agent": HEADER_PROFILES[0]["User-Agent"], "Accept": "application/json"}
+        proxy_url(url, base),
+        headers={
+            "User-Agent": HEADER_PROFILES[0]["User-Agent"],
+            "Accept": "application/json, text/plain, */*",
+            "Accept-Language": "vi-VN,vi;q=0.9,en;q=0.8",
+        },
     )
-    with opener.open(req, timeout=40) as r:
-        return json.load(r)
+    try:
+        with opener.open(req, timeout=40) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        print("WARN: proxy", proxy_url(url, base).replace(base, "<proxy>"), "->", describe_http_error(e))
+        raise
 
 
 def get(url):
@@ -207,11 +228,37 @@ def fetch_all_pages(get_fn, base, first_url, max_pages=MAX_PAGES, sleep=time.sle
     return results, bool(url), pages
 
 
+# WAF của xoiche chặn (trang "Sorry, you have been blocked") đúng tổ hợp ordering=smart&page_size=100&site=xoiche —
+# URL giao diện web của chính họ — còn từng tham số riêng lẻ thì qua (thử 19/12/2026). Thử lần lượt các biến thể gần
+# nhất; giữ ordering=smart vì API có >58000 trận và chỉ lấy 2000 trận đầu.
+QUERY_VARIANTS = (
+    f"ordering=smart&page_size={PAGE_SIZE}",
+    f"ordering=smart&page_size={PAGE_SIZE // 2}&site=xoiche",
+    f"ordering=smart&page_size={PAGE_SIZE}&site=xoiche",
+)
+
+
+def fetch_with_variants(get_fn, base, max_pages=MAX_PAGES):
+    """Thử từng biến thể query; chỉ chuyển biến thể khi gặp 403. → (results, truncated, pages)."""
+    last = None
+    for q in QUERY_VARIANTS:
+        try:
+            out = fetch_all_pages(get_fn, base, base + "/api/matches/?" + q, max_pages=max_pages)
+        except urllib.error.HTTPError as e:
+            if e.code != 403:
+                raise
+            print("WARN: xoiche 403 với query", q, "— thử biến thể khác")
+            last = e
+            continue
+        print("NOTE: query dùng được:", q)
+        return out
+    raise last
+
+
 def main() -> int:
     try:
         base = "https://xoiche.live"
-        url = base + f"/api/matches/?ordering=smart&page_size={PAGE_SIZE}&site=xoiche"
-        results, truncated, pages = fetch_all_pages(get, base, url)
+        results, truncated, pages = fetch_with_variants(get, base)
         if truncated:
             msg = f"đạt trần {MAX_PAGES} trang ({len(results)} trận) nhưng API vẫn còn trang tiếp — dữ liệu bị cắt, hãy nâng MAX_MATCH_PAGES"
             print("::warning title=fetch_matches truncated::" + msg)

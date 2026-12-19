@@ -83,3 +83,49 @@ def test_vsc_embedded_state_is_parsed():
     assert items[0]["home"] == "Guangdong Technical Normal University" and items[0]["league"] == "Giải ĐH Quảng Đông"
     assert vsc_tv.extract_embedded("<html>không có gì</html>") is None
     assert vsc_tv.extract_embedded('data-gwd-state="{không phải json"') is None
+
+
+def test_describe_http_error_reports_origin_headers():
+    import email.message
+
+    h = email.message.Message()
+    h["X-SportsH-Proxy"] = "xoiche"
+    h["X-Upstream-Status"] = "403"
+    e = urllib.error.HTTPError("https://x", 403, "Forbidden", h, io.BytesIO(b"<title>Just a moment</title>"))
+    d = fm.describe_http_error(e)
+    assert "403" in d and "x-sportsh-proxy" in d and "Just a moment" in d
+
+
+def test_query_variants_skip_blocked_combo():
+    calls = []
+
+    def fake(url):
+        calls.append(url)
+        if "site=xoiche" in url:
+            raise urllib.error.HTTPError(url, 403, "x", {}, None)
+        return {"results": [{"id": 1}], "next": None}
+
+    res, trunc, pages = fm.fetch_with_variants(fake, "https://xoiche.live")
+    assert res == [{"id": 1}] and not trunc
+    assert calls == ["https://xoiche.live/api/matches/?ordering=smart&page_size=100"]
+    calls.clear()
+
+    def only_last(url):
+        calls.append(url)
+        if url.endswith("page_size=100&site=xoiche"):
+            return {"results": [{"id": 2}], "next": None}
+        raise urllib.error.HTTPError(url, 403, "x", {}, None)
+
+    assert fm.fetch_with_variants(only_last, "https://xoiche.live")[0] == [{"id": 2}]
+    assert len(calls) == 3
+
+
+def test_query_variants_do_not_mask_other_errors():
+    def boom(url):
+        raise urllib.error.HTTPError(url, 500, "x", {}, None)
+
+    try:
+        fm.fetch_with_variants(boom, "https://xoiche.live")
+        raise AssertionError("500 phải được ném")
+    except urllib.error.HTTPError as e:
+        assert e.code == 500
