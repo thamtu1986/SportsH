@@ -52,4 +52,4 @@ def test_multiview_single_select_lists_match_blv_and_source():
     assert "parts.push(blv);" in HTML and "SRC_LABELS[m._source || \"\"]" in HTML
     seg = HTML[HTML.index("function mvMakeCell"):HTML.index("function mvLayout")]
     assert '"mvStream"' not in seg and "bar.append(selM, bA, bR);" in seg   # không còn hộp BLV riêng
-    assert "selM.addEventListener(\"change\", () => mvPlay(i, Number(selM.value)));" in seg
+    assert "mvPlay(i, Number(selM.value));" in seg and "selM.addEventListener(\"change\"" in seg

@@ -1,3 +1,5 @@
+SportsH v2.3.107
+- MultiView ưu tiên luồng phát được: luồng (nguồn+host CDN) vừa lỗi được nhớ 30 phút và bị xếp sau khi tự chọn; ô lỗi hẳn tự đổi sang luồng khác (tối đa 3 lần/ô), luồng phát được thì xoá khỏi danh sách lỗi
 SportsH v2.3.106
 - Điền XOICHE_PROXY (Worker) cho trình duyệt; MultiView tự chọn: nguồn hay lỗi 403 (Gà Vàng) chỉ được chọn khi hết luồng khác
 SportsH v2.3.105

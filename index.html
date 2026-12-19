@@ -1355,7 +1355,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.106";
+    const APP_VERSION = "2.3.107";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1485,7 +1485,51 @@
         hết trận mới mới lấy luồng/BLV khác của trận đã có ô. fxOf(opt) → khoá của trận. */
     // Nguồn hay trả HTTP 403 khi phát ngoài trang gốc → chỉ chọn khi hết lựa chọn khác
     const MV_LOW_PRIO_SRC = new Set(["gavang"]);
-    function mvIsLowPrio(o) { return !!(o && o.m && MV_LOW_PRIO_SRC.has(o.m._source || "")); }
+    // Luồng (nguồn + host CDN) vừa lỗi trong 30 phút gần đây: lần mở MultiView sau tránh chọn lại
+    const MV_BAD_KEY = "sportsh.mvbad", MV_BAD_TTL = 30 * 60 * 1000;
+    function mvOptKey(o) {
+      let h = "";
+      try { h = new URL(o.s.url).hostname; } catch (_) {}
+      return (o.m._source || "xoiche") + "|" + h;
+    }
+    function mvBadLoad() {
+      let d = {};
+      try { d = JSON.parse(localStorage.getItem(MV_BAD_KEY) || "{}") || {}; } catch (_) {}
+      const now = Date.now(), out = {};
+      for (const k of Object.keys(d)) if (now - d[k] < MV_BAD_TTL) out[k] = d[k];
+      return out;
+    }
+    function mvMarkBad(o) {
+      if (!o) return;
+      const d = mvBadLoad();
+      d[mvOptKey(o)] = Date.now();
+      try { localStorage.setItem(MV_BAD_KEY, JSON.stringify(d)); } catch (_) {}
+    }
+    function mvMarkGood(o) {
+      if (!o) return;
+      const d = mvBadLoad(), k = mvOptKey(o);
+      if (k in d) { delete d[k]; try { localStorage.setItem(MV_BAD_KEY, JSON.stringify(d)); } catch (_) {} }
+    }
+    function mvIsLowPrio(o) {
+      if (!o || !o.m) return false;
+      if (MV_LOW_PRIO_SRC.has(o.m._source || "")) return true;
+      return mvOptKey(o) in mvBadLoad();
+    }
+    // Ô lỗi hẳn → tự đổi sang luồng khác (ưu tiên trận khác, không phải nguồn lỗi), tối đa 3 lần/ô
+    function mvFailover(i) {
+      const st = mvState[i];
+      if ((st.auto || 0) >= 3 || mvOpts.length < 2) return false;
+      mvMarkBad(mvOpts[st.opt]);
+      const prev = [];
+      for (let j = 0; j < mvN; j++) prev.push(j === i ? null : mvState[j].opt);
+      const k = mvPickOptions(mvOpts, prev, mvN, (o) => (mvFx.has(o.m) ? mvFx.get(o.m) : o.m), mvIsLowPrio)[i];
+      if (k == null || k === st.opt || mvIsLowPrio(mvOpts[k])) return false;
+      st.auto = (st.auto || 0) + 1;
+      const sel = document.getElementById("mvMatch" + i);
+      if (sel) sel.value = String(k);
+      mvPlay(i, k);
+      return true;
+    }
     function mvPickOptions(opts, prev, n, fxOf, lowOf) {
       lowOf = lowOf || (() => false);
       const used = new Set(prev.filter((k) => k != null && opts[k]).map((k) => fxOf(opts[k])));
@@ -1588,6 +1632,7 @@
         inst.on(Hls.Events.MANIFEST_PARSED, () => {
           if (st.hls !== inst || my !== st.token) return;
           mvStatus(i, "");
+          mvMarkGood(mvOpts[st.opt]);
           if (document.visibilityState !== "hidden") video.play().catch(() => {});
         });
         inst.on(Hls.Events.ERROR, (_, d) => {
@@ -1599,6 +1644,7 @@
           const retriable = d.type !== "mediaError" && (!code || code === 404 || code === 410 || code >= 500);
           const alt = retriable ? nextCdnHost(url, tried) : "";
           if (alt) { try { inst.destroy(); } catch (_) {} st.hls = null; mvAttach(i, alt, tried, my); return; }
+          if (mvFailover(i)) return;
           const origin = originSiteFor(st.match);
           const log = [{ host, code, what: String(d.details || d.type || ""), media: d.type === "mediaError",
                          tokenBound: /wsSession=|wsBindIP=|wsIPSercert=|wsSecret=/i.test(url) }];
@@ -1638,16 +1684,16 @@
       v.controls = true; v.playsInline = true; v.muted = true;
       const status = mk("div", "mv-status", "mvStatus" + i);
       cell.append(bar, v, status);
-      selM.addEventListener("change", () => mvPlay(i, Number(selM.value)));
+      selM.addEventListener("change", () => { mvState[i].auto = 0; mvPlay(i, Number(selM.value)); });
       bA.addEventListener("click", () => { mvAudio = i; mvApplyAudio(); });
-      bR.addEventListener("click", () => { const st = mvState[i]; if (st.opt != null) mvPlay(i, st.opt); });
+      bR.addEventListener("click", () => { const st = mvState[i]; st.auto = 0; if (st.opt != null) mvPlay(i, st.opt); });
       return cell;
     }
     // Chọn layout n ô; giữ lại trận đang xem ở các ô còn tồn tại, ô mới lấy trận kế tiếp chưa dùng
     function mvLayout(n) {
       const prev = [];
       for (let i = 0; i < Math.min(mvN, n); i++) prev.push(mvState[i].opt != null ? mvState[i].opt : null);
-      for (let i = 0; i < MV_MAX; i++) { mvState[i].token++; mvDestroy(i); }
+      for (let i = 0; i < MV_MAX; i++) { mvState[i].token++; mvState[i].auto = 0; mvDestroy(i); }
       mvN = n;
       const grid = document.getElementById("mvGrid");
       grid.textContent = "";

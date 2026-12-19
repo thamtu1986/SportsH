@@ -62,3 +62,9 @@ def test_low_priority_source_picked_last():
 def test_proxy_filled_and_lowprio_wired():
     assert 'const XOICHE_PROXY = "https://xoiche-proxy.thamtulungdanh1986.workers.dev"' in HTML
     assert "mvIsLowPrio);" in HTML
+
+
+def test_failover_wired():
+    assert "if (mvFailover(i)) return;" in HTML
+    assert "mvMarkGood(mvOpts[st.opt]);" in HTML
+    assert "sportsh.mvbad" in HTML
