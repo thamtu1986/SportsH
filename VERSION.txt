@@ -1,3 +1,5 @@
+SportsH v2.3.105
+- Bỏ nút «Actions» khỏi giao diện
 SportsH v2.3.104
 - Mặc định chỉ hiện trận có link (ô «Chỉ trận có link» bật sẵn, giữ nguyên khi đổi tab); bỏ tick để xem thêm trận NO LINK
 SportsH v2.3.103
