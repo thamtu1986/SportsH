@@ -1,3 +1,5 @@
+SportsH v2.3.108
+- MultiView: bỏ chữ «2 trận» khỏi tiêu đề/nút (còn 4, 6 ô)
 SportsH v2.3.107
 - MultiView ưu tiên luồng phát được: luồng (nguồn+host CDN) vừa lỗi được nhớ 30 phút và bị xếp sau khi tự chọn; ô lỗi hẳn tự đổi sang luồng khác (tối đa 3 lần/ô), luồng phát được thì xoá khỏi danh sách lỗi
 SportsH v2.3.106

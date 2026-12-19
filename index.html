@@ -1201,7 +1201,7 @@
       <div class="header-actions">
         <button class="icon-btn" id="btnRefresh" title="Làm mới">⟳</button>
         <button class="icon-btn" id="btnHistory" title="Xem gần đây" aria-haspopup="true" aria-expanded="false">🕘</button>
-        <button class="icon-btn" id="btnMulti" title="Xem 2 trận cùng lúc (MultiView)" style="width:auto;padding:0 10px;font-size:0.75rem">⊞ 2</button>
+        <button class="icon-btn" id="btnMulti" title="Xem nhiều trận cùng lúc (MultiView)" style="width:auto;padding:0 10px;font-size:0.75rem">⊞ Multi</button>
         <button class="icon-btn" id="btnTv" title="Chế độ TV (phím T)" style="width:auto;padding:0 10px;font-size:0.75rem">TV</button>
       </div>
     </div>
@@ -1291,9 +1291,9 @@
     </div>
   </div>
 
-  <div class="mv-overlay" id="mvOverlay" hidden role="dialog" aria-label="MultiView 2 trận">
+  <div class="mv-overlay" id="mvOverlay" hidden role="dialog" aria-label="MultiView">
     <div class="mv-top">
-      <strong>MultiView · 2 trận</strong>
+      <strong>MultiView</strong>
       <span class="mv-note">Mỗi dòng là một luồng: Trận · BLV · Nguồn; chỉ ô có 🔊 phát tiếng</span>
       <div class="mv-layouts" id="mvLayouts" role="group" aria-label="Số ô">
         <button type="button" data-n="2">2 ô</button><button type="button" data-n="4">4 ô</button><button type="button" data-n="6">6 ô</button>
@@ -1355,7 +1355,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.107";
+    const APP_VERSION = "2.3.108";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1745,7 +1745,7 @@
       const ok = mvOpts.length >= 2 && mvAllowed();
       const weak = mvOpts.length >= 2 && !mvAllowed();
       document.getElementById("mvEmptyText").textContent = weak
-        ? "Màn hình nhỏ hoặc thiết bị ít tài nguyên: xem 2 trận cùng lúc có thể giật, nóng máy và tốn pin/dữ liệu di động."
+        ? "Màn hình nhỏ hoặc thiết bị ít tài nguyên: xem nhiều trận cùng lúc có thể giật, nóng máy và tốn pin/dữ liệu di động."
         : "Cần ít nhất 2 luồng (trận/BLV) đã có link xem để dùng MultiView.";
       document.getElementById("mvForce").hidden = !weak;
       document.getElementById("mvEmpty").hidden = ok;
