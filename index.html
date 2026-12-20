@@ -1355,7 +1355,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.108";
+    const APP_VERSION = "2.3.113";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1872,18 +1872,18 @@
     // Trang gốc từng nguồn: mirror đầu tiên là link chính, các mirror sau để thay khi domain chết (mirror xoay thường xuyên).
     // Chỉ dùng địa chỉ do chủ dự án cung cấp; không suy đoán URL, không dùng tên miền nhà cái/casino đi kèm danh sách.
     const ORIGIN_SITES = {
-      gavang:     ["Gà Vàng",      ["https://gavango.com/", "https://dagavang.net/", "https://gavang33.gg/", "https://gavangtv333.cc/"]],
+      gavang:     ["Gà Vàng",      ["https://gavangtv338.cc/", "https://gavango.com/", "https://media-gavang.tech/", "https://gavang33.ag/", "https://gavang33.gg/", "https://dagavang.net/"]],
       giovang:    ["Giờ Vàng",     ["https://giovang.cash/"]],
       cola:       ["Cola",         ["https://colatv555.live/", "https://cola-tv.cam/", "https://colatv.it.com/", "https://colatv50.live/"]],
       chuoichien: ["Chuối Chiên",  ["https://live14.chuoichientv.me/", "https://chuoichientvplus.com/"]],   // tên miền con hay đổi: cập nhật theo site gốc
       saoke:      ["Sao Kê",       ["https://saoketv1.one/", "https://saoke34.xyz/"]],
       nembien:    ["Ném Biên",     ["https://nembientv.com/"]],
-      biaom:      ["Bia Ôm",       ["https://biaomtv.design/", "https://biaomtv.live/", "https://biaomtv.fit/"]],   // .vin/.tech đang chuyển hướng sang .design; pipeline thử lần lượt (xem BIAOM_DOMAINS)
+      biaom:      ["Bia Ôm",       ["https://biaomtv.one/", "https://biaomtv.design/", "https://biaomtv.live/", "https://biaomtv.fit/"]],   // .vin đang chuyển hướng sang .one; pipeline thử lần lượt (xem BIAOM_DOMAINS)
       phalang:    ["PhaLang",      ["https://phalang.com/trang-chu", "https://phalang5.tv/"]],
       vuasan:     ["Vua Sân Cỏ",   ["https://vscvn.com/"]],
       xoilac:     ["Xôi Lạc",      ["https://xoilac11.top/", "https://xoilac6.tech/", "https://xoilac-net.net/", "https://xoilac7net.org/", "https://xoilactv.blue/",
                                     "https://xoilac-365.link/", "https://xoilac-bongda.ltd/", "https://xoilac1com.live/", "https://xoilac-xembongda.ac/"]],
-      sutbong:    ["Sút Bóng",     ["https://sutbong-tv.ink/"]],
+      sutbong:    ["Sút Bóng",     ["https://sutbong.live/", "https://sutbong-tv.ink/", "https://sutbongtv.com/"]],
       choang:     ["Choáng TV",    ["https://choangtv25.com/"]],
       s8tv:       ["S8 TV",        ["https://s8tv012.com/lich-truc-tiep", "https://s8tv027.com/lich-truc-tiep"]]
     };
@@ -1895,10 +1895,14 @@
         const deep = src === "choang" && m && m._matchId ? "https://choangtv25.com/match/" + encodeURIComponent(m._matchId) : "";
         // Bia Ôm: thẻ không có HLS mang link trang trận (tên miền đang sống do pipeline chọn)
         const pu = src === "biaom" && m && /^https:\/\/(?:www\.)?biaomtv\.[a-z]+\/live\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
+        // Gà Vàng: API webType=gavang chính là dữ liệu của gavangtv338.cc → mở thẳng trang trận (CDN luồng chỉ cho phép origin này)
+        const gv = src === "gavang" && m && /^[a-z0-9][a-z0-9-]{3,200}$/i.test(m._matchId || "") ? "https://gavangtv338.cc/truc-tiep/" + m._matchId : "";
+        // Sút Bóng: thẻ mang link trang trận thật (tên miền đang sống do pipeline chọn)
+        const sb = src === "sutbong" && m && /^https:\/\/(?:www\.)?(?:sutbong\.live|sutbong-tv\.ink|sutbongtv\.com)\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
         const nb = src === "nembien" && m && m._matchId ? "https://nembientv.com/truc-tiep/" + encodeURIComponent(m._matchId) : "";
         // Vua Sân Cỏ: thẻ không có HLS mang link trang trận thật (vscvn.com/truc-tiep/<đội>-vs-<đội>-<id>/)
         const vs = src === "vuasan" && m && /^https:\/\/vscvn\.com\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
-        return { label: site[0], url: deep || pu || nb || vs || site[1][0], mirrors: site[1].slice(1) };
+        return { label: site[0], url: deep || pu || sb || nb || vs || gv || site[1][0], mirrors: site[1].slice(1) };
       }
       if (src === "soop_bida") {
         const u = m && m.primary_stream_url;
@@ -2169,7 +2173,7 @@
         return !!validateStreamUrl(ch && ch.url);
       }) : [];
       // Thẻ không có HLS (lịch / đã xong kèm tỷ số) của các nguồn tự đọc API: SOOP, Choáng TV, Vua Sân Cỏ
-      const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || ch.source === "choang" || ch.source === "vuasan" || ch.source === "biaom" || ch.source === "nembien" || (ch.url || "").includes("billiards.sooplive")));
+      const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || ch.source === "choang" || ch.source === "vuasan" || ch.source === "biaom" || ch.source === "sutbong" || ch.source === "nembien" || (ch.url || "").includes("billiards.sooplive")));
       return streams.concat(ev);
     }
 
@@ -2959,7 +2963,7 @@
         tournament_name: cleanLeagueLabel(league, srcLabel) || "Thể thao",
         sport_slug,
         sport_name: sport_slug,
-        primary_stream_url: streamUrl || ((src === "soop_bida" || src === "biaom") ? (ch.url || "") : ""),
+        primary_stream_url: streamUrl || ((src === "soop_bida" || src === "biaom" || src === "sutbong") ? (ch.url || "") : ""),
         commentators: blv ? [{ name: blv, stream_url: streamUrl }] : (srcLabel ? [{ name: srcLabel, stream_url: streamUrl }] : []),
         views_count: 0,
         start_time: startIso,

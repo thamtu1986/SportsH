@@ -1,3 +1,13 @@
+SportsH v2.3.113
+- Sút Bóng có luồng phát: pull.niues.live trả CORS * (xác nhận) → pipeline đọc biz.vnres.co/api/live/livingRoom, ghép luồng BLV vào trận đang live (BLV nằm ở nhiều trận live cùng lúc thì bỏ vì không rõ luồng thuộc trận nào)
+SportsH v2.3.112
+- Cola: luồng wecile.app/yefpwmc.app xác nhận phát được từ github.io (CORS ok); bản M3U (_tsc) thiếu trạng thái/giờ/giải được bổ sung từ bản API cùng mã (vd. Wellington live không còn rỗng match_status)
+SportsH v2.3.111
+- Sút Bóng (sutbong.live): collector mới đọc HTML trang chủ → lịch, trạng thái LIVE, tỷ số, logo, môn (bóng đá/bóng rổ); trận huỷ bị bỏ; thẻ có nút «Xem trên Sút Bóng» mở thẳng trang trận. Chưa có luồng m3u8 (nạp bằng JS từ biz.vnres.co khi có trận live)
+SportsH v2.3.110
+- Gà Vàng: API webType=gavang chính là dữ liệu của gavangtv338.cc (logo GAVANG33.TV; luồng live2.zktsva.app chỉ cho CORS origin này) → pipeline giữ slug trận, nút «Xem trên Gà Vàng» mở thẳng gavangtv338.cc/truc-tiep/<slug>; mirror: gavangtv338.cc, gavango.com, media-gavang.tech, gavang33.ag/.gg; bỏ gavangtv333.cc (không truy cập được)
+SportsH v2.3.109
+- Cập nhật domain (kiểm 20/12): Bia Ôm thêm biaomtv.one (đích redirect của .vin) vào pipeline + nút gốc; Sút Bóng: sutbong.live → sutbong-tv.ink → sutbongtv.com; Gà Vàng: gavango.com → media-gavang.tech (bỏ gavang33.gg vì là thương hiệu khác)
 SportsH v2.3.108
 - MultiView: bỏ chữ «2 trận» khỏi tiêu đề/nút (còn 4, 6 ô)
 SportsH v2.3.107

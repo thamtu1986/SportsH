@@ -31,6 +31,15 @@ ALLOWED_HOSTS = {
     "nembientv.com",
     "www.nembientv.com",
     "play.saigon8386.live",
+    "biz.vnres.co",
+    "sutbong.live",
+    "www.sutbong.live",
+    "sutbong-tv.ink",
+    "www.sutbong-tv.ink",
+    "sutbongtv.com",
+    "www.sutbongtv.com",
+    "biaomtv.one",
+    "www.biaomtv.one",
     "biaomtv.vin",
     "www.biaomtv.vin",
     "biaomtv.design",
@@ -45,8 +54,8 @@ ALLOWED_HOSTS = {
 
 # Bia Ôm: thử lần lượt (tên miền chính hiện tại trước). .vin/.tech đang chuyển hướng sang .design —
 # redirect chỉ đi được khi host đích nằm trong ALLOWED_HOSTS (ở trên).
-BIAOM_DOMAINS = ("biaomtv.design", "biaomtv.live", "biaomtv.fit", "biaomtv.vin", "biaomtv.tech")
-_BIAOM_RX = re.compile(r"^(?:www\.)?biaomtv\.(?:design|live|fit|vin|tech)$", re.I)
+BIAOM_DOMAINS = ("biaomtv.one", "biaomtv.design", "biaomtv.live", "biaomtv.fit", "biaomtv.vin", "biaomtv.tech")
+_BIAOM_RX = re.compile(r"^(?:www\.)?biaomtv\.(?:one|design|live|fit|vin|tech)$", re.I)
 
 
 def is_biaom_url(u: str) -> bool:
@@ -948,6 +957,35 @@ def nembien_embed_urls(row: dict, limit: int = 6) -> list:
         if len(out) >= limit:
             break
     return out
+
+
+def fill_cola_twins(items: list) -> int:
+    """Cola có hai bản của cùng một luồng: API (…/live/<id>.m3u8, đủ trạng thái/giờ/giải) và M3U (…/live/<id>_tsc.m3u8, thiếu
+    trạng thái/giải). Cùng <id> → bản thiếu mượn match_status/start_time/league từ bản kia. Giữ cả hai (bản _tsc là luồng dự phòng).
+    Sửa tại chỗ, trả về số trường đã bổ sung."""
+    def sid(u):
+        m = re.search(r"/live/(\d+)(?:_tsc)?\.m3u8", str(u or ""))
+        return m.group(1) if m else ""
+
+    best = {}
+    for it in items:
+        if it.get("source") == "cola" and sid(it.get("url")):
+            best.setdefault(sid(it["url"]), []).append(it)
+    n = 0
+    for group in best.values():
+        if len(group) < 2:
+            continue
+        for key in ("match_status", "start_time", "league"):
+            val = next((g.get(key) for g in group if g.get(key)), None)
+            if not val:
+                continue
+            for g in group:
+                if not g.get(key):
+                    g[key] = val
+                    if key == "match_status":
+                        g["status"] = val
+                    n += 1
+    return n
 
 
 def drop_shadowed_vsc(items: list) -> list:

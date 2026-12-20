@@ -18,7 +18,9 @@ def test_every_listed_source_has_an_origin_site():
         assert key in t and t[key][1], key
     assert t["vuasan"][1][0] == "https://vscvn.com/"
     assert t["xoilac"][1][0] == "https://xoilac11.top/" and len(t["xoilac"][1]) >= 5   # mirror xoay: giữ danh sách
-    assert t["sutbong"][1][0] == "https://sutbong-tv.ink/"
+    assert t["sutbong"][1][:2] == ["https://sutbong.live/", "https://sutbong-tv.ink/"]
+    assert t["gavang"][1][0] == "https://gavangtv338.cc/" and "gavangtv333" not in " ".join(t["gavang"][1])
+    assert t["biaom"][1][0] == "https://biaomtv.one/"
 
 
 def test_origin_urls_are_https_and_exclude_betting_domains():
@@ -74,3 +76,9 @@ def test_add_items_keeps_nembien_card_when_stream_url_already_seen():
     ns["add_items"]([{"url": u, "source": "gavang"}], "t")       # nguồn thường vẫn loại trùng toàn cục
     assert [c["source"] for c in ns["all_ch"]] == ["cola", "nembien"]
     assert _re
+
+
+def test_gavang_deep_link_and_slug_kept():
+    assert "https://gavangtv338.cc/truc-tiep/" in HTML and "|| gv ||" in HTML
+    src = (Path(__file__).resolve().parent.parent / "scripts" / "fetch_channels.py").read_text(encoding="utf-8")
+    assert 'row["match_id"] = slug' in src

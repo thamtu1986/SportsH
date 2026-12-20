@@ -26,6 +26,7 @@ try:
         safe_embed_url,
         nembien_embed_urls,
         drop_shadowed_vsc,
+        fill_cola_twins,
         find_stream_ids,
         saigon_hls_url,
     )
@@ -56,6 +57,7 @@ except ImportError:
         safe_embed_url,
         nembien_embed_urls,
         drop_shadowed_vsc,
+        fill_cola_twins,
         find_stream_ids,
         saigon_hls_url,
     )
@@ -63,6 +65,7 @@ except ImportError:
 from soop_billiards import build_items, choose_games, infer_tz_hours, map_match_status, schedule_bounds  # noqa: E402
 import choang_tv  # noqa: E402
 import vsc_tv  # noqa: E402
+import sutbong_tv  # noqa: E402
 
 # Xác minh TLS đầy đủ (không tắt CERT)
 CTX = ssl.create_default_context()
@@ -714,13 +717,18 @@ def parse_gavang_style(data, source, label):
             name = f"{name} | {blv}"
         if league and league != label:
             name = name.replace(title, f"{title} ({league})", 1)
-        out.append({
+        row = {
             "name": name,
             "group": league or label,
             "logo": logo if isinstance(logo, str) else "",
             "source": source,
             "url": stream_url,
-        })
+        }
+        # slug trận → client dựng link trang trận thật (gavangtv338.cc/truc-tiep/<slug>) khi luồng bị CDN khoá CORS
+        slug = str(item.get("slug") or "").strip().lower()
+        if source == "gavang" and re.fullmatch(r"[a-z0-9][a-z0-9-]{3,200}", slug):
+            row["match_id"] = slug
+        out.append(row)
     return out
 
 # Ưu tiên adviceme (đúng cặp đội). gvapi.cc đôi khi sai tên (vd Bình Phước thay Đồng Nai).
@@ -1159,6 +1167,48 @@ def fetch_biaom_events():
 fetch_biaom_events()
 
 
+# --- Sút Bóng (sutbong.live): lịch + trạng thái + tỷ số từ HTML trang chủ; không có m3u8 → chỉ event_link ---
+def fetch_sutbong_events():
+    global SOURCE_OK, SOURCE_ERR
+    try:
+        now = datetime.now(timezone.utc)
+        items = []
+        for dom in sutbong_tv.SUTBONG_DOMAINS:       # tên miền sống đầu tiên có trận
+            try:
+                html = get_text(f"https://{dom}/")
+            except Exception as e:
+                print("WARN sutbong", dom, e)
+                continue
+            found = sutbong_tv.parse_home(html, now, base=f"https://{dom}")
+            print("sutbong", dom, "->", len(found), "trận")
+            if found:
+                items = found
+                break
+        if not items:
+            raise RuntimeError("không tên miền Sút Bóng nào trả về trận")
+        # Luồng: danh sách phòng đang phát của nhà cung cấp (CORS *, link ký auth_key ~1 giờ); lỗi → vẫn giữ lịch
+        try:
+            rooms = sutbong_tv.parse_living_room(get_json(
+                "https://biz.vnres.co/api/live/livingRoom",
+                headers={"Referer": "https://sutbong.live/", "Origin": "https://sutbong.live"}))
+            live_streams, ambiguous = sutbong_tv.build_streams(items, rooms)
+            add_items(live_streams, "sutbong-streams")
+            print("OK sutbong-streams", len(live_streams), "| phòng:", len(rooms), "| BLV trùng nhiều trận live (bỏ):", ambiguous)
+        except Exception as e:
+            print("WARN sutbong-streams", e)
+        for it in items:
+            it.pop("blvs", None)
+        add_items(items, "sutbong-events")
+        print("OK sutbong-events", len(items), "(live:", sum(1 for i in items if i["status"] == "live"), ")")
+        SOURCE_OK += 1
+    except Exception as e:
+        print("ERR sutbong-events", e)
+        SOURCE_ERR += 1
+
+
+fetch_sutbong_events()
+
+
 # SH-16/SH-17/SH-26: validate_stream_url from sportsh_lib
 
 # SH-22: tách stream vs event_link (không trộn upcoming page vào channels)
@@ -1179,6 +1229,9 @@ for ch in all_ch:
         item["type"] = "event_link"
         event_links.append(item)
     elif item.get("source") == "vuasan" and u.startswith("https://vscvn.com/"):
+        item["type"] = "event_link"
+        event_links.append(item)
+    elif item.get("source") == "sutbong" and host_allowed(u):
         item["type"] = "event_link"
         event_links.append(item)
     elif item.get("source") in ("nembien", "biaom") or (
@@ -1257,7 +1310,7 @@ hf = should_hard_fail_stale(
     source_total=src_total,
 )
 _per_src = Counter((it.get("source"), it.get("type")) for it in streams + event_links
-                   if it.get("source") in ("vuasan", "nembien", "biaom", "choang"))
+                   if it.get("source") in ("vuasan", "nembien", "biaom", "choang", "sutbong"))
 _vsc_api = sum(1 for it in streams + event_links if it.get("source") == "vuasan" and it.get("sport_basis") == "source")
 print("per-source (source,type)->n:", dict(_per_src), "| vuasan từ API:", _vsc_api)
 with open(summary_path, "a", encoding="utf-8") as sm:
@@ -1323,6 +1376,7 @@ def _enrich_structured(items):
 _enrich_structured(streams)
 _enrich_structured(event_links)
 print("vsc trùng playlist tổng hợp (bỏ):", len(drop_shadowed_vsc(streams)))
+print("cola bổ sung trường từ bản song sinh:", fill_cola_twins(streams))
 # Giờ Vàng live.json: trạng thái + tỷ số thật (playlist m3u không có). Lỗi → bỏ qua, vẫn còn cờ " LIVE" ở tên BLV.
 try:
     from giovang_live import GV_LIVE_URL, apply_live as _gv_apply, parse_live as _gv_parse
