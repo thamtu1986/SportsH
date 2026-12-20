@@ -1,3 +1,6 @@
+SportsH v2.3.114
+- Sút Bóng: API livingRoom trả 403 cho IP GitHub Actions nhưng trình duyệt gọi được (CORS ok, host pull.niur.live phát được từ github.io) → client tự lấy livingRoom và ghép luồng BLV vào trận LIVE (pipeline giữ danh sách BLV của trận live; 403 chỉ ghi NOTE)
+- Dọn log: bỏ nguồn chết hoiquan/thiendinh/vongcam (DNS lỗi); live-hub chỉ in một dòng tổng
 SportsH v2.3.113
 - Sút Bóng có luồng phát: pull.niues.live trả CORS * (xác nhận) → pipeline đọc biz.vnres.co/api/live/livingRoom, ghép luồng BLV vào trận đang live (BLV nằm ở nhiều trận live cùng lúc thì bỏ vì không rõ luồng thuộc trận nào)
 SportsH v2.3.112

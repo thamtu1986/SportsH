@@ -1355,7 +1355,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.113";
+    const APP_VERSION = "2.3.114";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -2174,7 +2174,53 @@
       }) : [];
       // Thẻ không có HLS (lịch / đã xong kèm tỷ số) của các nguồn tự đọc API: SOOP, Choáng TV, Vua Sân Cỏ
       const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || ch.source === "choang" || ch.source === "vuasan" || ch.source === "biaom" || ch.source === "sutbong" || ch.source === "nembien" || (ch.url || "").includes("billiards.sooplive")));
-      return streams.concat(ev);
+      const extra = await sutbongClientStreams(ev, streams);
+      return streams.concat(extra, ev);
+    }
+
+    // Sút Bóng: API livingRoom chặn IP GitHub Actions (403) nhưng trình duyệt gọi được → ghép luồng BLV vào trận LIVE ngay trên máy người xem
+    const SUTBONG_ROOMS_URL = "https://biz.vnres.co/api/live/livingRoom";
+    async function sutbongClientStreams(events, streams) {
+      try {
+        const live = events.filter((e) => e && e.source === "sutbong" && e.match_status === "live" && Array.isArray(e.blvs) && e.blvs.length);
+        if (!live.length) return [];
+        const ctl = new AbortController();
+        const tm = setTimeout(() => ctl.abort(), 8000);
+        let j;
+        try {
+          const r = await fetch(SUTBONG_ROOMS_URL, { signal: ctl.signal, cache: "no-store" });
+          if (!r.ok) return [];
+          j = await r.json();
+        } finally { clearTimeout(tm); }
+        const rows = Array.isArray(j) ? j : (j && Array.isArray(j.data) ? j.data : []);
+        const rooms = {};
+        for (const r of rows) {
+          if (!r || !r.stream) continue;
+          const u = validateStreamUrl(String(r.stream).trim()
+            .replace(/^https:\/\/pull[0-9]+\.scstream\.net\//i, "https://pull.niues.live/")
+            .replace(/\.flv(?=([?#]|$))/i, ".m3u8"));
+          if (u) rooms[String(r.id)] = u;
+        }
+        const pathOf = (u) => { try { return new URL(u).pathname; } catch (_) { return u; } };
+        const have = new Set(streams.filter((c) => c && c.source === "sutbong").map((c) => pathOf(c.url)));
+        const cnt = {};
+        live.forEach((e) => e.blvs.forEach((b) => { cnt[b.uid] = (cnt[b.uid] || 0) + 1; }));
+        const out = [];
+        for (const e of live) {
+          for (const b of e.blvs) {
+            const url = rooms[b.uid];
+            if (!url || cnt[b.uid] > 1 || have.has(pathOf(url))) continue;   // BLV ở >1 trận live: không rõ luồng thuộc trận nào
+            const row = Object.assign({}, e);
+            delete row.blvs;
+            row.url = url; row.blv = b.name; row.name = e.name + " | " + b.name; row.match_id = e.match_id;
+            out.push(row);
+          }
+        }
+        return out;
+      } catch (err) {
+        console.warn("[SportsH] sutbong livingRoom:", err && err.message || err);
+        return [];
+      }
     }
 
     const SPORT_LABELS = {

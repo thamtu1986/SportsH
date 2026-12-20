@@ -255,7 +255,7 @@ def _dedupe_key(ch, u):
     return (src, u) if src in SHARED_STREAM_SOURCES else u
 
 
-def add_items(items, tag):
+def add_items(items, tag, quiet=False):
     n = 0
     for ch in items:
         u = ch.get("url") or ""
@@ -277,7 +277,8 @@ def add_items(items, tag):
         seen.add(key)
         all_ch.append(ch)
         n += 1
-    print(tag, n)
+    if not quiet:
+        print(tag, n)
 
 # 1) M3U từ bongda-1
 m3u_sources = {
@@ -408,7 +409,7 @@ try:
                 "logo": cur_logo,
                 "source": src,
                 "url": url,
-            }], "live-hub")
+            }], "live-hub", quiet=True)
             if len(seen) > before:
                 extra_n += 1
             cur_name = None
@@ -606,11 +607,8 @@ except Exception as e:
     SOURCE_ERR += 1
 
 # 2) API Hội Quán / Thiên Đình / Vòng Cấm
-json_sources = [
-    ("hoiquan", "https://sv.hoiquantv.xyz/api/v1/external/fixtures/unfinished", "Hội Quán"),
-    ("thiendinh", "https://sv.thiendinhtv.xyz/api/v1/external/fixtures/unfinished", "Thiên Đình"),
-    ("vongcam", "https://sv.bugiotv.xyz/internal/api/matches", "Vòng Cấm"),
-]
+# v2.3.114: hoiquan / thiendinh / vongcam báo lỗi DNS ở mọi lần chạy (domain chết) → tạm bỏ; muốn thử lại thì thêm tuple vào đây
+json_sources = []
 for key, url, label in json_sources:
     try:
         data = get_json(url)
@@ -1195,9 +1193,13 @@ def fetch_sutbong_events():
             add_items(live_streams, "sutbong-streams")
             print("OK sutbong-streams", len(live_streams), "| phòng:", len(rooms), "| BLV trùng nhiều trận live (bỏ):", ambiguous)
         except Exception as e:
-            print("WARN sutbong-streams", e)
-        for it in items:
-            it.pop("blvs", None)
+            if "403" in str(e):
+                print("NOTE sutbong-streams: API chặn IP máy chủ (403) → trình duyệt tự lấy luồng (client)")
+            else:
+                print("WARN sutbong-streams", e)
+        for it in items:            # trận LIVE giữ danh sách BLV để client ghép luồng; trận khác bỏ cho nhẹ
+            if it.get("status") != "live":
+                it.pop("blvs", None)
         add_items(items, "sutbong-events")
         print("OK sutbong-events", len(items), "(live:", sum(1 for i in items if i["status"] == "live"), ")")
         SOURCE_OK += 1
