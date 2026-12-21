@@ -248,7 +248,7 @@ seen = set()
 
 # Nguồn tổng hợp dùng chung luồng với nguồn khác (vd. Ném Biên phát qua play.saigon8386.live như Cola/Gà Vàng):
 # khoá loại trùng là (nguồn, URL) để thẻ của họ không bị nuốt khi URL đã có ở nguồn khác (client sẽ gom thẻ cùng trận).
-SHARED_STREAM_SOURCES = ("nembien",)
+SHARED_STREAM_SOURCES = ("nembien", "hoiquan")   # hoiquan: link m3u8 cùng CDN có thể đã có trong playlist tổng hợp
 
 
 def _dedupe_key(ch, u):

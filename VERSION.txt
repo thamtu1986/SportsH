@@ -1,3 +1,5 @@
+SportsH v2.3.117
+- Hội Quán: sửa lỗi chỉ ghi được 1/15 trận (loại trùng theo URL; mỗi trận nay có URL riêng) và không để luồng cùng link bị nuốt bởi nguồn khác
 SportsH v2.3.116
 - Hội Quán: collector mới scripts/hoiquan_tv.py đọc JSON của hoiquantv.tv (lịch, trạng thái, tỷ số, luồng BLV; giải mã link m3u8 từ /api/proxy). Nếu Cloudflare chặn IP máy chủ chỉ ghi NOTE
 SportsH v2.3.115

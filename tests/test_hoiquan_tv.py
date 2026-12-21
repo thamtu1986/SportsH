@@ -59,3 +59,8 @@ def test_pipeline_and_client_wiring():
     assert 'ch.source === "hoiquan"' in html and 'hoiquan:    ["Hội Quán"' in html
     from sportsh_lib import host_allowed
     assert host_allowed("https://hoiquantv.tv/")
+
+
+def test_each_match_has_unique_event_url():
+    ev, _ = hoiquan_tv.parse_matches({"matches": [_match(id=1), _match(id=2), _match(id=3)]})
+    assert len({e["url"] for e in ev}) == 3 and all(e["url"].startswith("https://hoiquantv.tv/#") for e in ev)

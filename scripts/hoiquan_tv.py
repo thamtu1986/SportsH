@@ -74,7 +74,8 @@ def parse_matches(data, base: str = "https://hoiquantv.tv") -> tuple[list, list]
         title = f"{home} VS {away}"
         row = {
             "name": f"{time_label} | {title}" if time_label else title,
-            "url": base + "/",
+            # add_items loại trùng theo URL → mỗi trận cần URL riêng; #<id> không đổi trang đích (vẫn là trang chủ)
+            "url": f"{base}/#{m.get('id') or len(events) + 1}",
             "logo": (ht.get("logo") or "") if isinstance(ht.get("logo"), str) else "",
             "source": "hoiquan",
             "group": league,
