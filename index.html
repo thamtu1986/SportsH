@@ -1355,7 +1355,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.114";
+    const APP_VERSION = "2.3.116";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1882,7 +1882,8 @@
       phalang:    ["PhaLang",      ["https://phalang.com/trang-chu", "https://phalang5.tv/"]],
       vuasan:     ["Vua Sân Cỏ",   ["https://vscvn.com/"]],
       xoilac:     ["Xôi Lạc",      ["https://xoilac11.top/", "https://xoilac6.tech/", "https://xoilac-net.net/", "https://xoilac7net.org/", "https://xoilactv.blue/",
-                                    "https://xoilac-365.link/", "https://xoilac-bongda.ltd/", "https://xoilac1com.live/", "https://xoilac-xembongda.ac/"]],
+                                    "https://xoilac-365.link/", "https://xoilac-bongda.in/", "https://xoilac365z82.live/", "https://xoilac-bongda.ltd/", "https://xoilac1com.live/", "https://xoilac-xembongda.ac/"]],
+      hoiquan:    ["Hội Quán",     ["https://hoiquantv.tv/"]],
       sutbong:    ["Sút Bóng",     ["https://sutbong.live/", "https://sutbong-tv.ink/", "https://sutbongtv.com/"]],
       choang:     ["Choáng TV",    ["https://choangtv25.com/"]],
       s8tv:       ["S8 TV",        ["https://s8tv012.com/lich-truc-tiep", "https://s8tv027.com/lich-truc-tiep"]]
@@ -1902,6 +1903,11 @@
         const nb = src === "nembien" && m && m._matchId ? "https://nembientv.com/truc-tiep/" + encodeURIComponent(m._matchId) : "";
         // Vua Sân Cỏ: thẻ không có HLS mang link trang trận thật (vscvn.com/truc-tiep/<đội>-vs-<đội>-<id>/)
         const vs = src === "vuasan" && m && /^https:\/\/vscvn\.com\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
+        // Cola: API cltvlv trùng dữ liệu api.gvapi.cc của Bugio (87/87 trận, 24/24 BLV) → slug trận mở thẳng trang trận bugiobongda.com/truc-tiep/<slug>
+        if (src === "cola" && m && /^[a-z0-9][a-z0-9-]{3,200}$/i.test(m._matchId || "")) {
+          return { label: "Bugio", url: "https://bugiobongda.com/truc-tiep/" + m._matchId,
+                   mirrors: ["https://bugiotv.click/truc-tiep/" + m._matchId, "https://bugiotv.fun/truc-tiep/" + m._matchId, "https://bugiotv.cc/truc-tiep/" + m._matchId] };
+        }
         return { label: site[0], url: deep || pu || sb || nb || vs || gv || site[1][0], mirrors: site[1].slice(1) };
       }
       if (src === "soop_bida") {
@@ -2173,7 +2179,7 @@
         return !!validateStreamUrl(ch && ch.url);
       }) : [];
       // Thẻ không có HLS (lịch / đã xong kèm tỷ số) của các nguồn tự đọc API: SOOP, Choáng TV, Vua Sân Cỏ
-      const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || ch.source === "choang" || ch.source === "vuasan" || ch.source === "biaom" || ch.source === "sutbong" || ch.source === "nembien" || (ch.url || "").includes("billiards.sooplive")));
+      const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || ch.source === "choang" || ch.source === "vuasan" || ch.source === "biaom" || ch.source === "sutbong" || ch.source === "hoiquan" || ch.source === "nembien" || (ch.url || "").includes("billiards.sooplive")));
       const extra = await sutbongClientStreams(ev, streams);
       return streams.concat(extra, ev);
     }
@@ -3009,7 +3015,7 @@
         tournament_name: cleanLeagueLabel(league, srcLabel) || "Thể thao",
         sport_slug,
         sport_name: sport_slug,
-        primary_stream_url: streamUrl || ((src === "soop_bida" || src === "biaom" || src === "sutbong") ? (ch.url || "") : ""),
+        primary_stream_url: streamUrl || ((src === "soop_bida" || src === "biaom" || src === "sutbong" || src === "hoiquan") ? (ch.url || "") : ""),
         commentators: blv ? [{ name: blv, stream_url: streamUrl }] : (srcLabel ? [{ name: srcLabel, stream_url: streamUrl }] : []),
         views_count: 0,
         start_time: startIso,

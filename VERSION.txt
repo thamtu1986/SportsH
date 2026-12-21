@@ -1,3 +1,8 @@
+SportsH v2.3.116
+- Hội Quán: collector mới scripts/hoiquan_tv.py đọc JSON của hoiquantv.tv (lịch, trạng thái, tỷ số, luồng BLV; giải mã link m3u8 từ /api/proxy). Nếu Cloudflare chặn IP máy chủ chỉ ghi NOTE
+SportsH v2.3.115
+- Cola: dữ liệu API trùng api.gvapi.cc của Bugio → pipeline giữ slug trận (match_id); nút trận của Cola mở bugiobongda.com/truc-tiep/<slug> (domain dự phòng bugiotv.click/.fun/.cc)
+- Xôi Lạc: thêm xoilac-bongda.in, xoilac365z82.live vào danh sách trang gốc
 SportsH v2.3.114
 - Sút Bóng: API livingRoom trả 403 cho IP GitHub Actions nhưng trình duyệt gọi được (CORS ok, host pull.niur.live phát được từ github.io) → client tự lấy livingRoom và ghép luồng BLV vào trận LIVE (pipeline giữ danh sách BLV của trận live; 403 chỉ ghi NOTE)
 - Dọn log: bỏ nguồn chết hoiquan/thiendinh/vongcam (DNS lỗi); live-hub chỉ in một dòng tổng

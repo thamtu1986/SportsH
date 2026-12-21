@@ -66,6 +66,7 @@ from soop_billiards import build_items, choose_games, infer_tz_hours, map_match_
 import choang_tv  # noqa: E402
 import vsc_tv  # noqa: E402
 import sutbong_tv  # noqa: E402
+import hoiquan_tv  # noqa: E402
 
 # Xác minh TLS đầy đủ (không tắt CERT)
 CTX = ssl.create_default_context()
@@ -424,7 +425,12 @@ try:
     blob = data.get("data") if isinstance(data, dict) else data
     items = []
     if isinstance(blob, dict):
-        rows = list(blob.values())
+        rows = []
+        for k, v in blob.items():   # khoá dict chính là slug trận (…-luc-1500-ngay-21-12-2026-<matchId>) = đường dẫn /truc-tiep/<slug> trên Bugio
+            if isinstance(v, dict):
+                v = dict(v)
+                v.setdefault("_slug", str(k))
+                rows.append(v)
     elif isinstance(blob, list):
         rows = blob
     else:
@@ -445,6 +451,9 @@ try:
         home = row.get("homeTeamName") or "?"
         away = row.get("awayTeamName") or "?"
         league = row.get("competitionName") or "Cola"
+        slug = str(row.get("_slug") or row.get("slug") or "").strip().lower()
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{3,200}", slug):
+            slug = ""
         logo = row.get("homeTeamLogo") or row.get("competitionLogo") or ""
         hs = cola_score(row.get("homeScore"))
         aws = cola_score(row.get("awayScore"))
@@ -503,6 +512,7 @@ try:
                 "away_score": aws,
                 "match_status": mstatus,
                 "start_time": start_iso,
+                **({"match_id": slug} if slug else {}),
             })
     add_items(items, "cola-api-cltvlv")
     print("OK cola-api-cltvlv", len(items))
@@ -1211,6 +1221,25 @@ def fetch_sutbong_events():
 fetch_sutbong_events()
 
 
+# --- Hội Quán (hoiquantv.tv): JSON cùng origin (lịch + trạng thái + tỷ số + luồng BLV, link m3u8 giải mã từ /api/proxy) ---
+def fetch_hoiquan():
+    try:
+        hdrs = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0) Gecko/20100101 Firefox/162.0",
+            "Referer": "https://hoiquantv.tv/",
+        }
+        data = get_json("https://hoiquantv.tv" + hoiquan_tv.API_QUERY + str(int(time.time() * 1000)), headers=hdrs)
+        events, streams_ = hoiquan_tv.parse_matches(data)
+        add_items(events, "hoiquan-events")
+        add_items(streams_, "hoiquan-streams")
+        print("OK hoiquan", len(events), "trận |", len(streams_), "luồng | live:", sum(1 for e in events if e["status"] == "live"))
+    except Exception as e:     # Cloudflare có thể chặn IP máy chủ (403/503/trang kiểm tra) → nguồn tuỳ chọn, không tính lỗi
+        print("NOTE hoiquan:", e)
+
+
+fetch_hoiquan()
+
+
 # SH-16/SH-17/SH-26: validate_stream_url from sportsh_lib
 
 # SH-22: tách stream vs event_link (không trộn upcoming page vào channels)
@@ -1233,7 +1262,7 @@ for ch in all_ch:
     elif item.get("source") == "vuasan" and u.startswith("https://vscvn.com/"):
         item["type"] = "event_link"
         event_links.append(item)
-    elif item.get("source") == "sutbong" and host_allowed(u):
+    elif item.get("source") in ("sutbong", "hoiquan") and host_allowed(u):
         item["type"] = "event_link"
         event_links.append(item)
     elif item.get("source") in ("nembien", "biaom") or (
@@ -1312,7 +1341,7 @@ hf = should_hard_fail_stale(
     source_total=src_total,
 )
 _per_src = Counter((it.get("source"), it.get("type")) for it in streams + event_links
-                   if it.get("source") in ("vuasan", "nembien", "biaom", "choang", "sutbong"))
+                   if it.get("source") in ("vuasan", "nembien", "biaom", "choang", "sutbong", "hoiquan"))
 _vsc_api = sum(1 for it in streams + event_links if it.get("source") == "vuasan" and it.get("sport_basis") == "source")
 print("per-source (source,type)->n:", dict(_per_src), "| vuasan từ API:", _vsc_api)
 with open(summary_path, "a", encoding="utf-8") as sm:

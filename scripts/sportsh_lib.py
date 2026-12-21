@@ -16,6 +16,8 @@ ALLOWED_HOSTS = {
     "api.cltvlv.com",
     "live-api.keonhacaitp.one",
     "sv.hoiquantv.xyz",
+    "hoiquantv.tv",
+    "www.hoiquantv.tv",
     "sv.thiendinhtv.xyz",
     "sv.bugiotv.xyz",
     "api.plapi202624081158.com",
@@ -975,7 +977,7 @@ def fill_cola_twins(items: list) -> int:
     for group in best.values():
         if len(group) < 2:
             continue
-        for key in ("match_status", "start_time", "league"):
+        for key in ("match_status", "start_time", "league", "match_id"):
             val = next((g.get(key) for g in group if g.get(key)), None)
             if not val:
                 continue
