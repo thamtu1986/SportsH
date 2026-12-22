@@ -64,3 +64,10 @@ def test_pipeline_and_client_wiring():
 def test_each_match_has_unique_event_url():
     ev, _ = hoiquan_tv.parse_matches({"matches": [_match(id=1), _match(id=2), _match(id=3)]})
     assert len({e["url"] for e in ev}) == 3 and all(e["url"].startswith("https://hoiquantv.tv/#") for e in ev)
+
+
+def test_client_plays_hoiquan_through_cors_open_proxy():
+    html = (Path(__file__).resolve().parent.parent / "index.html").read_text(encoding="utf-8")
+    assert "validateStreamUrl(aliasCdnHost(viaHoiquanProxy(url)))" in html
+    assert "validateStreamUrl(ch.url) ? viaHoiquanProxy(ch.url)" in html
+    assert 'x.hostname === "streamgate.101livestream.com" && x.pathname === "/api/proxy"' in html

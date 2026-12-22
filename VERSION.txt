@@ -1,3 +1,9 @@
+SportsH v2.3.120
+- Link CDN *.cdnfastter.xyz (Hội Quán, Xoiche… dùng chung) phát qua streamgate.101livestream.com/api/proxy cho mọi nguồn (thử thật: trực tiếp lỗi CORS, qua proxy 200)
+SportsH v2.3.119
+- Hội Quán: phát qua streamgate.101livestream.com/api/proxy (CORS *) giống trình phát của họ, vì host CDN livecdn321 bị lỗi CORS khi gọi từ github.io
+SportsH v2.3.118
+- PhaLang: nút mở thẳng trang trận phalang.com/truc-tiep/<đội>-vs-<đội>-<mã> (mã 15 ký tự mượn từ Gà Vàng/Cola/Sút Bóng cùng cặp đội; không khớp thì giữ nút trang chủ)
 SportsH v2.3.117
 - Hội Quán: sửa lỗi chỉ ghi được 1/15 trận (loại trùng theo URL; mỗi trận nay có URL riêng) và không để luồng cùng link bị nuốt bởi nguồn khác
 SportsH v2.3.116

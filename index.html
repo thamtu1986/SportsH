@@ -1355,7 +1355,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.117";
+    const APP_VERSION = "2.3.120";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1617,7 +1617,7 @@
     function mvAttach(i, rawUrl, tried, my) {
       const st = mvState[i], video = document.getElementById("mvVideo" + i);
       if (my !== st.token || !video) return;
-      const url = validateStreamUrl(parseStreamUrl(rawUrl).url);
+      const url = validateStreamUrl(viaHoiquanProxy(parseStreamUrl(rawUrl).url));
       if (!url) { mvStatus(i, "Link stream không hợp lệ."); return; }
       let host = "";
       try { host = new URL(url).hostname; tried.add(host); } catch (_) {}
@@ -1908,7 +1908,11 @@
           return { label: "Bugio", url: "https://bugiobongda.com/truc-tiep/" + m._matchId,
                    mirrors: ["https://bugiotv.click/truc-tiep/" + m._matchId, "https://bugiotv.fun/truc-tiep/" + m._matchId, "https://bugiotv.cc/truc-tiep/" + m._matchId] };
         }
-        return { label: site[0], url: deep || pu || sb || nb || vs || gv || site[1][0], mirrors: site[1].slice(1) };
+        // PhaLang: trang trận /truc-tiep/<tên>-<mã 15 ký tự>; site chỉ dùng mã cuối URL (thử 21/12/2026: a-vs-b-k82rekhg7p3jrep mở đúng trận)
+        const slugOf = (t) => String(t || "").toLowerCase().replace(/đ/g, "d").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        const pl = src === "phalang" && m && /^[a-z0-9]{15}$/.test(m._matchId || "")
+          ? "https://phalang.com/truc-tiep/" + (slugOf(m.home_team_name) || "a") + "-vs-" + (slugOf(m.away_team_name) || "b") + "-" + m._matchId : "";
+        return { label: site[0], url: deep || pu || sb || nb || vs || gv || pl || site[1][0], mirrors: site[1].slice(1) };
       }
       if (src === "soop_bida") {
         const u = m && m.primary_stream_url;
@@ -2328,6 +2332,15 @@
     // Luồng "chờ"/"đang kết nối lại" của nhà cung cấp (không phải trận) — đồng bộ _PLACEHOLDER_STREAM_RX trong sportsh_lib.py.
     // Chặn ở client để snapshot cũ (đã có URL này) cũng không hiện "Xem ngay" cho một màn hình chờ.
     // (regex viết thẳng trong hàm — test trích riêng hàm này để chạy bằng Node)
+    // Link CDN «*.cdnfastter.xyz» (Hội Quán, Xoiche… dùng chung) không cho CORS từ github.io (đã thử 22/12/2026: host hai chữ t và một chữ t đều lỗi);
+    // trình phát Hội Quán tải qua streamgate.101livestream.com/api/proxy?url=<link CDN> (access-control-allow-origin: *, thử trả 200) → bọc mọi link CDN này.
+    function viaHoiquanProxy(u) {
+      const s = String(u || "");
+      try {
+        if (!/(^|\.)cdnfastter\.xyz$/i.test(new URL(s).hostname)) return u;
+      } catch (_) { return u; }
+      return "https://streamgate.101livestream.com/api/proxy?url=" + encodeURIComponent(s);
+    }
     function validateStreamUrl(u) {
       const s = String(u || "").trim();
       if (!s) return "";
@@ -2336,6 +2349,10 @@
         const x = new URL(s);
         if (x.protocol !== "https:") return "";
         if (!x.hostname || x.username || x.password) return "";
+        if (x.hostname === "streamgate.101livestream.com" && x.pathname === "/api/proxy") {   // = HOIQUAN_PROXY_HOST (hàm này được test trích riêng nên không tham chiếu biến ngoài)
+          // proxy của Hội Quán (CORS *): hợp lệ khi link m3u8 bên trong hợp lệ
+          return validateStreamUrl(x.searchParams.get("url") || "") ? x.href : "";
+        }
         const path = (x.pathname || "").toLowerCase();
         if (!path.endsWith(".m3u8")) return "";
         if (isPrivateOrLiteralHost(x.hostname)) return "";
@@ -2575,7 +2592,7 @@
       const list = [];
       const seen = new Set();
       const add = (name, url) => {
-        const ok = validateStreamUrl(aliasCdnHost(url));
+        const ok = validateStreamUrl(aliasCdnHost(viaHoiquanProxy(url)));
         if (!ok) return;
         if (seen.has(ok)) return;
         seen.add(ok);
@@ -2798,6 +2815,25 @@
       return h < a ? h + "||" + a : a + "||" + h;
     }
 
+    /** PhaLang không có mã trận trong playlist → mượn mã 15 ký tự (cuối slug) của Gà Vàng/Cola/Sút Bóng cùng cặp đội để mở thẳng trang trận. Tên đội khác nhau giữa nguồn thì không khớp, giữ nút trang chủ. */
+    function fillPhalangMatchIds(list) {
+      const ID = /(?:^|-)([a-z0-9]{15})$/;
+      const byPair = new Map();
+      for (const m of list) {
+        const src = String(m._source || "").toLowerCase();
+        if (src !== "gavang" && src !== "cola" && src !== "sutbong") continue;
+        const mm = ID.exec(String(m._matchId || "").toLowerCase());
+        const k = teamPairKey(m.home_team_name, m.away_team_name);
+        if (mm && k && !byPair.has(k)) byPair.set(k, mm[1]);
+      }
+      for (const m of list) {
+        if (String(m._source || "").toLowerCase() !== "phalang" || m._matchId) continue;
+        const id = byPair.get(teamPairKey(m.home_team_name, m.away_team_name));
+        if (id) m._matchId = id;
+      }
+      return list;
+    }
+
     function mergeExternalScores(list) {
       const donors = [];
       for (const m of list) {
@@ -2998,7 +3034,7 @@
       else if (liveFlag === false && status === "live") status = "scheduled";
       if (ch.start_time && !startIso) startIso = ch.start_time;
 
-      const streamUrl = validateStreamUrl(ch.url) ? ch.url : "";
+      const streamUrl = validateStreamUrl(ch.url) ? viaHoiquanProxy(ch.url) : "";
       return {
         id: "ch-" + src + "-" + idx,
         _external: true,
@@ -3114,6 +3150,7 @@
           }
           let extra = (extraRaw || []).map((ch, i) => channelToMatch(ch, i)).filter(Boolean);
           extra = mergeExternalScores(extra);
+          extra = fillPhalangMatchIds(extra);
           const nowMs = Date.now();
           extra = extra.filter((m) => {
             if (m._statusDetail === "postponed" || m._statusDetail === "cancelled") return false;
@@ -3949,7 +3986,7 @@
 
       if (matchCtx) currentPlayMatch = matchCtx;
       const parsed = parseStreamUrl(rawUrl);
-      const url = validateStreamUrl(parsed.url);
+      const url = validateStreamUrl(viaHoiquanProxy(parsed.url));
       const tried = triedHosts || new Set();
       try { if (url) tried.add(new URL(url).hostname); } catch (_) {}
       document.getElementById("playerTitle").textContent = title || "Đang phát";
