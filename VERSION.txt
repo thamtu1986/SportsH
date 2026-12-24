@@ -1,3 +1,5 @@
+SportsH v2.3.122
+- Cola đổi tên miền colatv555.live → colatv777.live; thêm trang gốc dự phòng colatva.io
 SportsH v2.3.121
 - Khô Gà (khoga.live / khoga.tv): nguồn mới scripts/khoga_tv.py — cùng nền tảng/API với Xoiche; pipeline đọc lịch, trạng thái, tỷ số và luồng BLV; tab «Khô Gà» và nút mở trang trận. WAF chặn IP máy chủ thì chỉ ghi NOTE
 SportsH v2.3.120
