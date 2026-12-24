@@ -1,3 +1,5 @@
+SportsH v2.3.121
+- Khô Gà (khoga.live / khoga.tv): nguồn mới scripts/khoga_tv.py — cùng nền tảng/API với Xoiche; pipeline đọc lịch, trạng thái, tỷ số và luồng BLV; tab «Khô Gà» và nút mở trang trận. WAF chặn IP máy chủ thì chỉ ghi NOTE
 SportsH v2.3.120
 - Link CDN *.cdnfastter.xyz (Hội Quán, Xoiche… dùng chung) phát qua streamgate.101livestream.com/api/proxy cho mọi nguồn (thử thật: trực tiếp lỗi CORS, qua proxy 200)
 SportsH v2.3.119

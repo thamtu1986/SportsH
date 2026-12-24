@@ -38,7 +38,7 @@ def test_sport_mapping_and_garbage():
 def test_pipeline_and_client_wiring():
     fc = (ROOT / "scripts" / "fetch_channels.py").read_text(encoding="utf-8")
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert "fetch_sutbong_events()" in fc and 'item.get("source") in ("sutbong", "hoiquan") and host_allowed(u)' in fc
+    assert "fetch_sutbong_events()" in fc and 'item.get("source") in ("sutbong", "hoiquan", "khoga") and host_allowed(u)' in fc
     assert 'ch.source === "sutbong"' in html and "|| sb ||" in html
     from sportsh_lib import host_allowed
     assert host_allowed("https://sutbong.live/") and host_allowed("https://sutbongtv.com/")

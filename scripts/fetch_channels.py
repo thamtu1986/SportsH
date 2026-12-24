@@ -67,6 +67,7 @@ import choang_tv  # noqa: E402
 import vsc_tv  # noqa: E402
 import sutbong_tv  # noqa: E402
 import hoiquan_tv  # noqa: E402
+import khoga_tv  # noqa: E402
 
 # Xác minh TLS đầy đủ (không tắt CERT)
 CTX = ssl.create_default_context()
@@ -248,7 +249,7 @@ seen = set()
 
 # Nguồn tổng hợp dùng chung luồng với nguồn khác (vd. Ném Biên phát qua play.saigon8386.live như Cola/Gà Vàng):
 # khoá loại trùng là (nguồn, URL) để thẻ của họ không bị nuốt khi URL đã có ở nguồn khác (client sẽ gom thẻ cùng trận).
-SHARED_STREAM_SOURCES = ("nembien", "hoiquan")   # hoiquan: link m3u8 cùng CDN có thể đã có trong playlist tổng hợp
+SHARED_STREAM_SOURCES = ("nembien", "hoiquan", "khoga")   # hoiquan: link m3u8 cùng CDN có thể đã có trong playlist tổng hợp
 
 
 def _dedupe_key(ch, u):
@@ -1240,6 +1241,42 @@ def fetch_hoiquan():
 fetch_hoiquan()
 
 
+# --- Khô Gà (khoga.live): cùng nền tảng với Xoiche; trình duyệt github.io bị CORS chặn nên đọc ở pipeline ---
+def fetch_khoga():
+    hdrs = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:162.0) Gecko/20100101 Firefox/162.0",
+        "Referer": "https://khoga.live/",
+        "Origin": "https://khoga.live",
+    }
+    base = "https://khoga.live"
+    results, pages = [], 0
+    try:
+        url = base + khoga_tv.API_QUERY
+        seen = set()
+        while url and pages < khoga_tv.MAX_PAGES:
+            data = get_json(url, headers=hdrs)
+            pages += 1
+            fresh = [m for m in (data.get("results") or []) if isinstance(m, dict) and m.get("id") not in seen]
+            seen.update(m.get("id") for m in fresh)
+            results.extend(fresh)
+            nxt = str(data.get("next") or "")
+            url = (nxt if nxt.startswith("http") else base + nxt) if nxt and fresh else ""
+            if url and not host_allowed(url):
+                url = ""
+            if url:
+                time.sleep(0.2)
+        events, streams_ = khoga_tv.parse_results(results, base=base)
+        add_items(events, "khoga-events")
+        add_items(streams_, "khoga-streams")
+        print("OK khoga", len(results), "trận API /", pages, "trang ->", len(events), "trận |", len(streams_), "luồng | live:",
+              sum(1 for e in events if e["status"] == "live"))
+    except Exception as e:     # WAF/Cloudflare có thể chặn IP máy chủ → nguồn tuỳ chọn, không tính lỗi
+        print("NOTE khoga:", e)
+
+
+fetch_khoga()
+
+
 # SH-16/SH-17/SH-26: validate_stream_url from sportsh_lib
 
 # SH-22: tách stream vs event_link (không trộn upcoming page vào channels)
@@ -1262,7 +1299,7 @@ for ch in all_ch:
     elif item.get("source") == "vuasan" and u.startswith("https://vscvn.com/"):
         item["type"] = "event_link"
         event_links.append(item)
-    elif item.get("source") in ("sutbong", "hoiquan") and host_allowed(u):
+    elif item.get("source") in ("sutbong", "hoiquan", "khoga") and host_allowed(u):
         item["type"] = "event_link"
         event_links.append(item)
     elif item.get("source") in ("nembien", "biaom") or (
@@ -1341,7 +1378,7 @@ hf = should_hard_fail_stale(
     source_total=src_total,
 )
 _per_src = Counter((it.get("source"), it.get("type")) for it in streams + event_links
-                   if it.get("source") in ("vuasan", "nembien", "biaom", "choang", "sutbong", "hoiquan"))
+                   if it.get("source") in ("vuasan", "nembien", "biaom", "choang", "sutbong", "hoiquan", "khoga"))
 _vsc_api = sum(1 for it in streams + event_links if it.get("source") == "vuasan" and it.get("sport_basis") == "source")
 print("per-source (source,type)->n:", dict(_per_src), "| vuasan từ API:", _vsc_api)
 with open(summary_path, "a", encoding="utf-8") as sm:
