@@ -1361,7 +1361,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.122";
+    const APP_VERSION = "2.3.124";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -2194,7 +2194,76 @@
       // Thẻ không có HLS (lịch / đã xong kèm tỷ số) của các nguồn tự đọc API: SOOP, Choáng TV, Vua Sân Cỏ
       const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || ch.source === "choang" || ch.source === "vuasan" || ch.source === "biaom" || ch.source === "sutbong" || ch.source === "hoiquan" || ch.source === "khoga" || ch.source === "nembien" || (ch.url || "").includes("billiards.sooplive")));
       const extra = await sutbongClientStreams(ev, streams);
-      return streams.concat(extra, ev);
+      const vsc = await vscClientLive(ev, streams);
+      return vsc.streams.concat(extra, vsc.events);
+    }
+
+    // Vua Sân Cỏ: cron GitHub hay trễ → trang tự lấy trận đang đá + link qua Worker (vscvn.com không cho CORS).
+    // Worker chưa triển khai lại hoặc bị chặn thì giữ nguyên snapshot.
+    async function vscClientLive(events, streams) {
+      const same = { events, streams };
+      if (!XOICHE_PROXY) return same;
+      try {
+        const ctl = new AbortController();
+        const tm = setTimeout(() => ctl.abort(), 6000);
+        let j;
+        try {
+          const r = await fetch(XOICHE_PROXY.replace(/\/$/, "") + "/vsc/live", { signal: ctl.signal, cache: "no-store" });
+          if (!r.ok) return same;
+          j = await r.json();
+        } finally { clearTimeout(tm); }
+        return mergeVscLive(j, events, streams);
+      } catch (err) {
+        console.warn("[SportsH] vsc live:", err && err.message || err);
+        return same;
+      }
+    }
+
+    function mergeVscLive(j, events, streams) {
+      const data = (j && j.data) || {};
+      const rel = data.relation || {};
+      const byId = (list) => new Map((list || []).map((x) => [String(x.id), x]));
+      const teams = byId(rel.teams), comps = byId(rel.competitions);
+      const slug = (t) => String(t || "").normalize("NFD").toLowerCase().replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      const goals = (a) => (Array.isArray(a) && Number.isFinite(a[0]) ? a[0] : null);
+      let ev = events.slice(), st = streams.slice();
+      for (const m of data.matches || []) {
+        const info = (m && m.info) || {};
+        const id = String((m && m.id) || "");
+        const home = teams.get(String(info.homeTeamId)), away = teams.get(String(info.awayTeamId));
+        const start = new Date(info.matchTime || "");
+        if (!/^[a-z0-9]+$/i.test(id) || !home || !away || !home.name || !away.name || isNaN(start)) continue;
+        if (![2, 3, 4, 5, 6, 7, 10].includes(Number(info.statusId))) continue;
+        const vn = new Date(start.getTime() + 7 * 3600000).toISOString();
+        const label = vn.slice(11, 16) + " - " + vn.slice(8, 10) + "/" + vn.slice(5, 7);
+        const base = {
+          name: label + " | " + home.name + " VS " + away.name, group: "Vua Sân Cỏ",
+          league: (comps.get(String(info.competitionId)) || {}).name || "",
+          home: home.name, away: away.name, logo: home.logo || "", home_logo: home.logo || "", away_logo: away.logo || "",
+          source: "vuasan", home_score: goals(info.homeScores), away_score: goals(info.awayScores),
+          match_status: "live", status: "live", live_flag: true,
+          start_time: start.toISOString().replace(/\.\d{3}Z$/, "Z"), time_label: label,
+          sport_slug: "football", sport_basis: "source", match_id: id,
+        };
+        const rows = [];
+        for (const lk of ((m.livestreams && m.livestreams.links) || [])) {
+          if (!lk || !lk.isStreaming) continue;
+          const keys = String(lk.url || "").includes("losartang.org") ? [lk.linkHls, lk.url] : [lk.url, lk.linkHls];
+          const url = keys.map((u) => validateStreamUrl(u)).find(Boolean);
+          if (url && !rows.some((x) => x.url === url)) rows.push(Object.assign({}, base, { type: "stream", url, blv: String(lk.commentator || "").trim() }));
+          if (rows.length >= 4) break;
+        }
+        const mine = (c) => c && c.source === "vuasan" && String(c.match_id || "") === id;
+        if (!rows.length && st.some(mine)) continue;   // snapshot đã có link, lần này nguồn không trả → giữ
+        ev = ev.filter((c) => !mine(c));
+        if (rows.length) {
+          st = st.filter((c) => !mine(c)).concat(rows);
+        } else {
+          const page = "https://vscvn.com/truc-tiep/" + slug(home.name) + "-vs-" + slug(away.name) + "-" + id + "/";
+          ev.push(Object.assign({}, base, { type: "event_link", url: page, blv: "" }));
+        }
+      }
+      return { events: ev, streams: st };
     }
 
     // Sút Bóng: API livingRoom chặn IP GitHub Actions (403) nhưng trình duyệt gọi được → ghép luồng BLV vào trận LIVE ngay trên máy người xem

@@ -906,6 +906,12 @@ def fetch_vsc():
                         total = pg[3] or total
             except Exception as e:
                 print("WARN vsc embed", e)
+        try:
+            live_pg = vsc_tv.extract(get_json(vsc_tv.LIVE_API, headers=hdrs))
+            matches, teams, comps = vsc_tv.merge_live(live_pg, matches, teams, comps)
+            print("vsc livestream:", len(live_pg[0]), "trận đang đá")
+        except Exception as e:
+            print("WARN vsc livestream", e)
         if not matches:
             print("WARN vsc: không có trận nào (đổi cấu trúc API / bị chặn?)")
         items, st = vsc_tv.build_items(matches, teams, comps, now)

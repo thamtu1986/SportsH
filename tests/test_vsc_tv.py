@@ -146,3 +146,16 @@ def test_slug_matches_site_and_has_teams():
 def test_live_only_query_has_no_dates_or_upcoming():
     q = vsc_tv.build_query(NOW_LIVE, 1, live_only=True)
     assert "statuses=LIVE" in q and "UPCOMING" not in q and "fromDate" not in q and "isIncludedRelation=true" in q
+
+
+def test_merge_live_adds_links_and_keeps_existing_ones():
+    link = {"available": True, "links": [{"url": "https://station1-global.ebaclofen.org/hls/a.m3u8"}]}
+    old = [{"id": "1", "info": {"statusId": 1}, "livestreams": None},
+           {"id": "2", "info": {"statusId": 1}, "livestreams": link}]
+    live = ([{"id": "1", "info": {"statusId": 2}, "livestreams": link},
+             {"id": "2", "info": {"statusId": 2}, "livestreams": None},
+             {"id": "3", "info": {"statusId": 2}}], {"t": {}}, {}, 3)
+    ms, teams, _ = vsc_tv.merge_live(live, old, {}, {})
+    assert [m["id"] for m in ms] == ["1", "2", "3"]
+    assert ms[0]["info"]["statusId"] == 2 and ms[0]["livestreams"] == link
+    assert ms[1]["livestreams"] == link and "t" in teams

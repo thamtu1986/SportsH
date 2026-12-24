@@ -1,3 +1,7 @@
+SportsH v2.3.124
+- Vua Sân Cỏ: trang tự lấy trận đang đá + link qua Worker (/vsc/live), không phải chờ cron. CẦN triển khai lại worker/xoiche-proxy.js
+SportsH v2.3.123
+- Vua Sân Cỏ: đọc thêm /api/livestream/matches/?statuses=LIVE (API trang chủ vscvn.com dùng) để trận đang đá có link phát
 SportsH v2.3.122
 - Cola đổi tên miền colatv555.live → colatv777.live; thêm trang gốc dự phòng colatva.io
 SportsH v2.3.121

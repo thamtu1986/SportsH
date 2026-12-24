@@ -24,6 +24,8 @@ except ImportError:  # chạy dưới dạng package
 
 SITE = "https://vscvn.com"
 API = SITE + "/api/matches/"
+# Trang chủ vscvn.com lấy trận đang đá kèm link phát từ API này (file phản hồi thật 24/12/2026)
+LIVE_API = SITE + "/api/livestream/matches/?sortCompetition=desc&statuses=LIVE"
 VN = timezone(timedelta(hours=7))
 
 PAGE_LIMIT = 50
@@ -128,6 +130,17 @@ def merge_relations(pages: list[tuple[list[dict], dict, dict, int]]) -> tuple[li
         teams.update(t)
         comps.update(c)
     return ms, teams, comps
+
+
+def merge_live(live: tuple, matches: list[dict], teams: dict, comps: dict) -> tuple[list[dict], dict, dict]:
+    """Gộp phản hồi LIVE_API vào lịch: cùng id thì trạng thái/tỷ số theo LIVE_API (mới hơn), link phát không bị
+    bản null ghi đè; trận chỉ có ở LIVE_API được thêm vào."""
+    live_ms, live_teams, live_comps, _ = live
+    by_id = {str(m.get("id")): m for m in matches}
+    for m in live_ms:
+        old = by_id.get(str(m.get("id"))) or {}
+        by_id[str(m.get("id"))] = {**old, **m, "livestreams": m.get("livestreams") or old.get("livestreams")}
+    return list(by_id.values()), {**teams, **live_teams}, {**comps, **live_comps}
 
 
 def slugify(name: str) -> str:
