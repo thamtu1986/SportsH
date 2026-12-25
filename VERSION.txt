@@ -1,3 +1,5 @@
+SportsH v2.3.125
+- Thẻ gộp nhiều nguồn: BLV của thẻ gốc cũng ghi tên nguồn (vd. «Cận · Sao Kê»); MultiView không lặp tên nguồn
 SportsH v2.3.124
 - Vua Sân Cỏ: trang tự lấy trận đang đá + link qua Worker (/vsc/live), không phải chờ cron. CẦN triển khai lại worker/xoiche-proxy.js
 SportsH v2.3.123

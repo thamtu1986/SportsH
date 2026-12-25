@@ -1361,7 +1361,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.124";
+    const APP_VERSION = "2.3.125";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1566,7 +1566,7 @@
       const blv = String(s.name || "").trim();
       const src = SRC_LABELS[m._source || ""] || (m._external ? "" : "Xoiche");
       if (blv) parts.push(blv);
-      if (src && src !== blv) parts.push(src);
+      if (src && src !== blv && !blv.includes(" · ")) parts.push(src);   // BLV của thẻ gộp đã kèm nguồn
       return parts.join(" · ");
     }
     function mvBuildOptions() {
@@ -3629,7 +3629,8 @@
           if (b._source === "soop_bida" || b._session || !_sameFixture(a, b)) continue;
           if (!base) {
             base = Object.assign({}, a);
-            base.commentators = (a.commentators || []).slice();
+            const own = SRC_LABELS[a._source || "xoiche"] || a._source || "Xoiche";   // luồng của thẻ gốc cũng phải ghi nguồn
+            base.commentators = (a.commentators || []).map((c) => (c.name === own ? c : Object.assign({}, c, { name: c.name + " · " + own })));
             base._sources = [a._source || "xoiche"];
           }
           used[j] = true;
