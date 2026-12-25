@@ -1361,7 +1361,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.125";
+    const APP_VERSION = "2.3.126";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1878,7 +1878,7 @@
     // Trang gốc từng nguồn: mirror đầu tiên là link chính, các mirror sau để thay khi domain chết (mirror xoay thường xuyên).
     // Chỉ dùng địa chỉ do chủ dự án cung cấp; không suy đoán URL, không dùng tên miền nhà cái/casino đi kèm danh sách.
     const ORIGIN_SITES = {
-      gavang:     ["Gà Vàng",      ["https://gavangtv338.cc/", "https://gavango.com/", "https://media-gavang.tech/", "https://gavang33.ag/", "https://gavang33.gg/", "https://dagavang.net/"]],
+      gavang:     ["Gà Vàng",      ["https://gavangtv338.cc/", "https://gavango.com/", "https://media-gavang.tech/", "https://gavang33.ag/", "https://gavang33.gg/", "https://dagavang.net/", "https://gavanglive.tech/"]],
       giovang:    ["Giờ Vàng",     ["https://giovang.cash/"]],
       cola:       ["Cola",         ["https://colatv777.live/", "https://colatva.io/", "https://cola-tv.cam/", "https://colatv.it.com/", "https://colatv50.live/"]],
       chuoichien: ["Chuối Chiên",  ["https://live14.chuoichientv.me/", "https://chuoichientvplus.com/"]],   // tên miền con hay đổi: cập nhật theo site gốc
@@ -1904,7 +1904,8 @@
         // Bia Ôm: thẻ không có HLS mang link trang trận (tên miền đang sống do pipeline chọn)
         const pu = src === "biaom" && m && /^https:\/\/(?:www\.)?biaomtv\.[a-z]+\/live\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
         // Gà Vàng: API webType=gavang chính là dữ liệu của gavangtv338.cc → mở thẳng trang trận (CDN luồng chỉ cho phép origin này)
-        const gv = src === "gavang" && m && /^[a-z0-9][a-z0-9-]{3,200}$/i.test(m._matchId || "") ? "https://gavangtv338.cc/truc-tiep/" + m._matchId : "";
+        const gv = src !== "gavang" || !m ? "" : /^[a-z0-9]{15}$/.test(m._matchId || "") ? "https://gavanglive.tech/"   // luồng từ gavanglive: không có slug trang trận
+          : /^[a-z0-9][a-z0-9-]{3,200}$/i.test(m._matchId || "") ? "https://gavangtv338.cc/truc-tiep/" + m._matchId : "";
         // Sút Bóng: thẻ mang link trang trận thật (tên miền đang sống do pipeline chọn)
         const sb = src === "sutbong" && m && /^https:\/\/(?:www\.)?(?:sutbong\.live|sutbong-tv\.ink|sutbongtv\.com)\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
         // Khô Gà: thẻ mang link trang trận thật (khoga.live/truc-tiep/<slug>)
@@ -2195,7 +2196,54 @@
       const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || ch.source === "choang" || ch.source === "vuasan" || ch.source === "biaom" || ch.source === "sutbong" || ch.source === "hoiquan" || ch.source === "khoga" || ch.source === "nembien" || (ch.url || "").includes("billiards.sooplive")));
       const extra = await sutbongClientStreams(ev, streams);
       const vsc = await vscClientLive(ev, streams);
-      return vsc.streams.concat(extra, vsc.events);
+      const gv = await gavangLiveStreams(vsc.events, vsc.streams.concat(extra));
+      return vsc.streams.concat(extra, gv, vsc.events);
+    }
+
+    // Gà Vàng (gavanglive.tech): API match-streams (CORS mở) trả BLV + streamId; mã trận 15 ký tự trùng kiểu mã của Vua Sân Cỏ.
+    // Link .m3u8 ghép từ streamId (thử thật trên github.io 25/12/2026: 200).
+    const GAVANG_STREAMS_API = "https://seo.alpro-api-service.com/v2/match-streams";
+    function gavangRows(j, card) {
+      const out = [];
+      for (const s of (j && Array.isArray(j.sources) ? j.sources : [])) {
+        if (!s) continue;
+        const id = String(s.streamId || "");
+        const raw = /^[a-f0-9]{24}$/i.test(id) ? "https://playback.livetl004.com/live/" + id + ".m3u8" : String(s.hls || "");
+        const url = /\/promo\//i.test(raw) ? "" : validateStreamUrl(raw);   // /promo/ = video quảng cáo
+        if (!url || out.some((x) => x.url === url)) continue;
+        const row = Object.assign({}, card, {
+          type: "stream", source: "gavang", group: "Gà Vàng", url, blv: String(s.name || "").trim(),
+          match_status: "live", status: "live", live_flag: true,
+        });
+        row.name = String(card.name || "").split(" | ").slice(0, 2).join(" | ");
+        delete row.blvs;
+        out.push(row);
+      }
+      return out;
+    }
+
+    async function gavangLiveStreams(events, streams) {
+      const now = Date.now();
+      const cards = new Map();
+      for (const c of streams.concat(events)) {
+        const id = String((c && c.match_id) || "");
+        if (!/^[a-z0-9]{15}$/.test(id) || cards.has(id) || (c.sport_slug && c.sport_slug !== "football")) continue;
+        const age = now - Date.parse(c.start_time || "");
+        // đang đá, hoặc snapshot cũ còn ghi «chưa đá» nhưng đã quá giờ khai cuộc
+        if (c.match_status === "live" || (c.match_status === "scheduled" && age >= 0 && age < 150 * 60000)) cards.set(id, c);
+      }
+      const results = await Promise.all(Array.from(cards).slice(0, 30).map(async ([id, card]) => {
+        const ctl = new AbortController();
+        const tm = setTimeout(() => ctl.abort(), 5000);
+        try {
+          const r = await fetch(GAVANG_STREAMS_API + "?match=" + id + "&sport=football&b=gavanglive.tech", { signal: ctl.signal, cache: "no-store" });
+          return r.ok ? gavangRows(await r.json(), card) : [];
+        } catch (_) {
+          return [];
+        } finally { clearTimeout(tm); }
+      }));
+      const have = new Set(streams.map((s) => s.url));
+      return [].concat(...results).filter((r) => !have.has(r.url));
     }
 
     // Vua Sân Cỏ: cron GitHub hay trễ → trang tự lấy trận đang đá + link qua Worker (vscvn.com không cho CORS).

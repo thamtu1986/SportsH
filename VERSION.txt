@@ -1,3 +1,5 @@
+SportsH v2.3.126
+- Gà Vàng: trang tự lấy link BLV đang phát từ gavanglive.tech (match-streams theo mã trận 15 ký tự mượn từ thẻ cùng trận), phát HLS playback.livetl004.com
 SportsH v2.3.125
 - Thẻ gộp nhiều nguồn: BLV của thẻ gốc cũng ghi tên nguồn (vd. «Cận · Sao Kê»); MultiView không lặp tên nguồn
 SportsH v2.3.124
