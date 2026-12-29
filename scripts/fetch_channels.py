@@ -68,6 +68,7 @@ import vsc_tv  # noqa: E402
 import sutbong_tv  # noqa: E402
 import hoiquan_tv  # noqa: E402
 import khoga_tv  # noqa: E402
+import thovang_tv  # noqa: E402
 
 # Xác minh TLS đầy đủ (không tắt CERT)
 CTX = ssl.create_default_context()
@@ -104,6 +105,21 @@ def get_text(url):
 
 def get_json(url, headers=None):
     return json.loads(get_bytes(url, headers=headers).decode("utf-8", "replace"))
+
+def post_json(url, body, headers=None, timeout=25):
+    """POST JSON qua cùng opener an toàn (allowlist host + chặn redirect sang host lạ + xác minh TLS)."""
+    if not host_allowed(url):
+        raise ValueError("host not allowed: " + url[:80])
+    hdrs = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SportsH-Bot",
+        "Accept": "application/json, text/plain, */*",
+        "Content-Type": "application/json",
+    }
+    if headers:
+        hdrs.update(headers)
+    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=hdrs, method="POST")
+    with opener.open(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8", "replace"))
 
 def parse_m3u(text, source):
     out = []
@@ -249,7 +265,7 @@ seen = set()
 
 # Nguồn tổng hợp dùng chung luồng với nguồn khác (vd. Ném Biên phát qua play.saigon8386.live như Cola/Gà Vàng):
 # khoá loại trùng là (nguồn, URL) để thẻ của họ không bị nuốt khi URL đã có ở nguồn khác (client sẽ gom thẻ cùng trận).
-SHARED_STREAM_SOURCES = ("nembien", "hoiquan", "khoga")   # hoiquan: link m3u8 cùng CDN có thể đã có trong playlist tổng hợp
+SHARED_STREAM_SOURCES = ("nembien", "hoiquan", "khoga", "thovang")   # hoiquan: link m3u8 cùng CDN có thể đã có trong playlist tổng hợp
 
 
 def _dedupe_key(ch, u):
@@ -632,13 +648,14 @@ for key, url, label in json_sources:
 def parse_gavang_style(data, source, label):
     out = []
     root = data.get("data") if isinstance(data, dict) else data
+    # API trả dict {slug: match} — giữ key để không mất slug nếu field slug trống
     if isinstance(root, dict):
-        items = list(root.values())
+        pairs = list(root.items())
     elif isinstance(root, list):
-        items = root
+        pairs = [(None, x) for x in root]
     else:
-        items = []
-    for item in items:
+        pairs = []
+    for key, item in pairs:
         if not isinstance(item, dict):
             continue
         # API Gà Vàng: homeTeam/awayTeam là object {name, logo}
@@ -733,10 +750,39 @@ def parse_gavang_style(data, source, label):
             "source": source,
             "url": stream_url,
         }
-        # slug trận → client dựng link trang trận thật (gavangtv338.cc/truc-tiep/<slug>) khi luồng bị CDN khoá CORS
-        slug = str(item.get("slug") or "").strip().lower()
-        if source == "gavang" and re.fullmatch(r"[a-z0-9][a-z0-9-]{3,200}", slug):
-            row["match_id"] = slug
+        # Trạng thái + giờ bắt đầu (client gavangLiveStreams cần để biết trận đang đá)
+        ms_raw = str(item.get("matchStatus") or item.get("match_status") or "").strip().lower()
+        if ms_raw in ("live", "playing", "inplay", "in_play"):
+            row["match_status"] = "live"
+            row["status"] = "live"
+            row["live_flag"] = True
+        elif ms_raw in ("finished", "ft", "ended", "done"):
+            row["match_status"] = "finished"
+            row["status"] = "finished"
+        else:
+            row["match_status"] = "scheduled"
+            row["status"] = "scheduled"
+        ts = item.get("matchTime") or item.get("startTime")
+        if isinstance(ts, (int, float)) and ts > 1e9:
+            try:
+                tsv = ts if ts < 1e12 else ts / 1000
+                row["start_time"] = datetime.fromtimestamp(tsv, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            except Exception:
+                pass
+        # slug trận → client dựng link trang trận (gavangtv338.cc/truc-tiep/<slug>).
+        # Mã 15 ký tự (matchId / đuôi slug) dùng cho gavanglive match-streams + PhaLang.
+        slug = str(item.get("slug") or key or "").strip().lower()
+        mid15 = str(item.get("matchId") or item.get("match_id") or "").strip().lower()
+        if not re.fullmatch(r"[a-z0-9]{15}", mid15):
+            mm = re.search(r"(?:^|-)([a-z0-9]{15})$", slug)
+            mid15 = mm.group(1) if mm else ""
+        if source in ("gavang", "cola") and re.fullmatch(r"[a-z0-9][a-z0-9-]{3,200}", slug):
+            row["match_id"] = slug          # deep link trang trận
+            if mid15:
+                row["match_code"] = mid15   # mã ngắn cho match-streams (client ưu tiên)
+        elif source in ("gavang", "cola") and mid15:
+            row["match_id"] = mid15
+            row["match_code"] = mid15
         out.append(row)
     return out
 
@@ -1283,6 +1329,57 @@ def fetch_khoga():
 fetch_khoga()
 
 
+# --- Thỏ Vàng TV (sv1.thexxyz.uk): lịch + BLV; luồng qua watching-live khi đang đá ---
+THOVANG_MAX_WATCH = 30        # tối đa số lần gọi watching-live mỗi lần chạy
+THOVANG_WATCH_BUDGET_S = 60   # và tổng thời gian cho các lần gọi đó
+
+
+def fetch_thovang():
+    try:
+        hdrs = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Referer": thovang_tv.BASE + "/",
+            "Origin": thovang_tv.BASE,
+            "Product": "Admin",
+        }
+        data = post_json(thovang_tv.BASE + thovang_tv.API_LIST, thovang_tv.list_body(page=1, page_size=50), headers=hdrs)
+        t0 = time.monotonic()
+        calls = [0]
+
+        def _fetch_stream(idol_id):
+            if calls[0] >= THOVANG_MAX_WATCH or time.monotonic() - t0 > THOVANG_WATCH_BUDGET_S:
+                return ""
+            calls[0] += 1
+            try:
+                resp = post_json(thovang_tv.BASE + thovang_tv.API_WATCH, thovang_tv.watch_body(idol_id), headers=hdrs, timeout=12)
+                return thovang_tv.extract_stream_from_watch(resp)
+            except Exception:
+                return ""
+
+        events, streams_ = thovang_tv.parse_list(data, fetch_stream=_fetch_stream)
+        add_items(events, "thovang-events")
+        add_items(streams_, "thovang-streams")
+        print(
+            "OK thovang",
+            len(data.get("dataList") or []),
+            "API ->",
+            len(events),
+            "trận |",
+            len(streams_),
+            "luồng (watching-live:",
+            calls[0],
+            "lần) | live:",
+            sum(1 for e in events if e.get("status") == "live"),
+        )
+    except Exception as e:     # nguồn tuỳ chọn: lỗi/WAF chỉ ghi NOTE
+        print("NOTE thovang:", e)
+
+
+fetch_thovang()
+
+
+
+
 # SH-16/SH-17/SH-26: validate_stream_url from sportsh_lib
 
 # SH-22: tách stream vs event_link (không trộn upcoming page vào channels)
@@ -1305,7 +1402,7 @@ for ch in all_ch:
     elif item.get("source") == "vuasan" and u.startswith("https://vscvn.com/"):
         item["type"] = "event_link"
         event_links.append(item)
-    elif item.get("source") in ("sutbong", "hoiquan", "khoga") and host_allowed(u):
+    elif item.get("source") in ("sutbong", "hoiquan", "khoga", "thovang") and host_allowed(u):
         item["type"] = "event_link"
         event_links.append(item)
     elif item.get("source") in ("nembien", "biaom") or (

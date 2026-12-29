@@ -1,3 +1,10 @@
+SportsH v2.3.128
+- Thỏ Vàng: pipeline gọi API qua opener an toàn chung (post_json: allowlist host, chặn redirect lạ, TLS) thay urlopen trần; watching-live tối đa 30 lần/60 giây; luồng không bị nuốt vì trùng link (nhóm nguồn dùng chung); giao diện có nhãn «Thỏ Vàng», màu tab và nút mở thẳng trang xem của BLV
+- Test dây nối nguồn không còn so khớp nguyên văn tuple nguồn
+SportsH v2.3.127
+- Thỏ Vàng TV: nguồn mới scripts/thovang_tv.py — API sport-list (keyCert MD5), lịch + BLV, event_link trang trận sv1.thexxyz.uk; luồng watching-live khi đang đá; tab «Thỏ Vàng»
+- Gà Vàng: sửa tách mã trận 15 ký tự từ slug (match_code / gavangMatchCode) để match-streams luôn gọi được, không phụ thuộc thẻ VSC; ghi match_status + start_time từ API
+- Cho phép host sv1.thexxyz.uk, thovangtvus.net trong allowlist
 SportsH v2.3.126
 - Gà Vàng: trang tự lấy link BLV đang phát từ gavanglive.tech (match-streams theo mã trận 15 ký tự mượn từ thẻ cùng trận), phát HLS playback.livetl004.com
 SportsH v2.3.125

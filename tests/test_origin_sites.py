@@ -82,3 +82,14 @@ def test_gavang_deep_link_and_slug_kept():
     assert "https://gavangtv338.cc/truc-tiep/" in HTML and "|| gv ||" in HTML
     src = (Path(__file__).resolve().parent.parent / "scripts" / "fetch_channels.py").read_text(encoding="utf-8")
     assert 'row["match_id"] = slug' in src
+
+
+def test_gavang_match_code_extraction():
+    """Slug đầy đủ giữ cho deep link; match_code / đuôi 15 ký tự cho match-streams."""
+    src = (Path(__file__).resolve().parent.parent / "scripts" / "fetch_channels.py").read_text(encoding="utf-8")
+    assert 'row["match_code"] = mid15' in src
+    assert 'item.get("matchId")' in src
+    html = HTML
+    assert "function gavangMatchCode" in html
+    assert "gavangMatchCode(c)" in html
+    assert r"(?:^|-)([a-z0-9]{15})$" in html

@@ -56,7 +56,8 @@ def test_primary_backup_and_bad_urls():
 def test_pipeline_and_client_wiring():
     fc = (ROOT / "scripts" / "fetch_channels.py").read_text(encoding="utf-8")
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert "fetch_khoga()" in fc and "\"khoga\")" in fc
+    from test_sutbong_tv import _validation_line_allows
+    assert "fetch_khoga()" in fc and _validation_line_allows(fc, "khoga")
     assert 'data-source="khoga"' in html and 'ch.source === "khoga"' in html and "|| kg ||" in html
     from sportsh_lib import host_allowed
     assert host_allowed("https://khoga.live/") and host_allowed("https://khoga.tv/")

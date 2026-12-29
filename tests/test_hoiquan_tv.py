@@ -52,10 +52,11 @@ def test_cancelled_and_bad_rows_dropped():
 
 
 def test_pipeline_and_client_wiring():
+    from test_sutbong_tv import _validation_line_allows
     root = Path(__file__).resolve().parent.parent
     fc = (root / "scripts" / "fetch_channels.py").read_text(encoding="utf-8")
     html = (root / "index.html").read_text(encoding="utf-8")
-    assert "fetch_hoiquan()" in fc and 'in ("sutbong", "hoiquan", "khoga") and host_allowed(u)' in fc
+    assert "fetch_hoiquan()" in fc and _validation_line_allows(fc, "hoiquan")
     assert 'ch.source === "hoiquan"' in html and 'hoiquan:    ["Hội Quán"' in html
     from sportsh_lib import host_allowed
     assert host_allowed("https://hoiquantv.tv/")

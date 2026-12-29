@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,10 +36,19 @@ def test_sport_mapping_and_garbage():
     assert sutbong_tv.parse_home("", NOW) == []
 
 
+def _validation_line_allows(fc: str, source: str) -> bool:
+    """Dòng kiểm tra host trong fetch_channels.py: item.get("source") in (...) and host_allowed(u) — không phụ thuộc thứ tự/số nguồn trong tuple."""
+    for line in fc.splitlines():
+        m = re.search(r'item\.get\("source"\) in \(([^)]*)\) and host_allowed\(u\)', line)
+        if m and f'"{source}"' in m.group(1):
+            return True
+    return False
+
+
 def test_pipeline_and_client_wiring():
     fc = (ROOT / "scripts" / "fetch_channels.py").read_text(encoding="utf-8")
     html = (ROOT / "index.html").read_text(encoding="utf-8")
-    assert "fetch_sutbong_events()" in fc and 'item.get("source") in ("sutbong", "hoiquan", "khoga") and host_allowed(u)' in fc
+    assert "fetch_sutbong_events()" in fc and _validation_line_allows(fc, "sutbong")
     assert 'ch.source === "sutbong"' in html and "|| sb ||" in html
     from sportsh_lib import host_allowed
     assert host_allowed("https://sutbong.live/") and host_allowed("https://sutbongtv.com/")

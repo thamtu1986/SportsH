@@ -56,6 +56,9 @@ ALLOWED_HOSTS = {
     "www.biaomtv.fit",
     "biaomtv.tech",
     "www.biaomtv.tech",
+    "sv1.thexxyz.uk",
+    "thovangtvus.net",
+    "www.thovangtvus.net",
 }
 
 # Bia Ôm: thử lần lượt (tên miền chính hiện tại trước). .vin/.tech đang chuyển hướng sang .design —

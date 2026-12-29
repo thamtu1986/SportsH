@@ -540,6 +540,11 @@
       color: #fff;
       box-shadow: 0 4px 16px rgba(142,36,170,.3);
     }
+    .tab[data-source="thovang"].active {
+      background: linear-gradient(135deg, #f9a825, #fdd835);
+      border-color: transparent;
+      color: #1a1a1a;
+    }
     .tab[data-source="khoga"].active {
       background: linear-gradient(135deg, #e65100, #ffb74d);
       border-color: transparent;
@@ -1241,6 +1246,7 @@
       <button class="tab" data-source="phalang">PhaLang</button>
       <button class="tab" data-source="hoiquan">Hội Quán</button>
       <button class="tab" data-source="khoga">Khô Gà</button>
+      <button class="tab" data-source="thovang">Thỏ Vàng</button>
       <button class="tab" data-source="thiendinh">Thiên Đình</button>
       <button class="tab" data-source="vongcam">Vòng Cấm</button>
     </div>
@@ -1361,7 +1367,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.126";
+    const APP_VERSION = "2.3.128";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1891,6 +1897,7 @@
                                     "https://xoilac-365.link/", "https://xoilac-bongda.in/", "https://xoilac365z82.live/", "https://xoilac-bongda.ltd/", "https://xoilac1com.live/", "https://xoilac-xembongda.ac/"]],
       hoiquan:    ["Hội Quán",     ["https://hoiquantv.tv/"]],
       khoga:      ["Khô Gà",       ["https://khoga.live/", "https://khoga.tv/"]],
+      thovang:    ["Thỏ Vàng",     ["https://sv1.thexxyz.uk/", "https://thovangtvus.net/"]],
       sutbong:    ["Sút Bóng",     ["https://sutbong.live/", "https://sutbong-tv.ink/", "https://sutbongtv.com/"]],
       choang:     ["Choáng TV",    ["https://choangtv25.com/"]],
       s8tv:       ["S8 TV",        ["https://s8tv012.com/lich-truc-tiep", "https://s8tv027.com/lich-truc-tiep"]]
@@ -1910,6 +1917,8 @@
         const sb = src === "sutbong" && m && /^https:\/\/(?:www\.)?(?:sutbong\.live|sutbong-tv\.ink|sutbongtv\.com)\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
         // Khô Gà: thẻ mang link trang trận thật (khoga.live/truc-tiep/<slug>)
         const kg = src === "khoga" && m && /^https:\/\/khoga\.(?:live|tv)\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
+        // Thỏ Vàng: event_link mang link trang xem của BLV (sv1.thexxyz.uk/vi/live/<tên>-<id>)
+        const tv = src === "thovang" && m && /^https:\/\/sv1\.thexxyz\.uk\/vi\/live\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
         const nb = src === "nembien" && m && m._matchId ? "https://nembientv.com/truc-tiep/" + encodeURIComponent(m._matchId) : "";
         // Vua Sân Cỏ: thẻ không có HLS mang link trang trận thật (vscvn.com/truc-tiep/<đội>-vs-<đội>-<id>/)
         const vs = src === "vuasan" && m && /^https:\/\/vscvn\.com\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
@@ -1922,7 +1931,7 @@
         const slugOf = (t) => String(t || "").toLowerCase().replace(/đ/g, "d").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
         const pl = src === "phalang" && m && /^[a-z0-9]{15}$/.test(m._matchId || "")
           ? "https://phalang.com/truc-tiep/" + (slugOf(m.home_team_name) || "a") + "-vs-" + (slugOf(m.away_team_name) || "b") + "-" + m._matchId : "";
-        return { label: site[0], url: deep || pu || sb || kg || nb || vs || gv || pl || site[1][0], mirrors: site[1].slice(1) };
+        return { label: site[0], url: deep || pu || sb || kg || tv || nb || vs || gv || pl || site[1][0], mirrors: site[1].slice(1) };
       }
       if (src === "soop_bida") {
         const u = m && m.primary_stream_url;
@@ -2193,7 +2202,7 @@
         return !!validateStreamUrl(ch && ch.url);
       }) : [];
       // Thẻ không có HLS (lịch / đã xong kèm tỷ số) của các nguồn tự đọc API: SOOP, Choáng TV, Vua Sân Cỏ
-      const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || ch.source === "choang" || ch.source === "vuasan" || ch.source === "biaom" || ch.source === "sutbong" || ch.source === "hoiquan" || ch.source === "khoga" || ch.source === "nembien" || (ch.url || "").includes("billiards.sooplive")));
+      const ev = events.filter((ch) => ch && (ch.source === "soop_bida" || ch.source === "choang" || ch.source === "vuasan" || ch.source === "biaom" || ch.source === "sutbong" || ch.source === "hoiquan" || ch.source === "khoga" || ch.source === "thovang" || ch.source === "nembien" || (ch.url || "").includes("billiards.sooplive")));
       const extra = await sutbongClientStreams(ev, streams);
       const vsc = await vscClientLive(ev, streams);
       const gv = await gavangLiveStreams(vsc.events, vsc.streams.concat(extra));
@@ -2202,7 +2211,17 @@
 
     // Gà Vàng (gavanglive.tech): API match-streams (CORS mở) trả BLV + streamId; mã trận 15 ký tự trùng kiểu mã của Vua Sân Cỏ.
     // Link .m3u8 ghép từ streamId (thử thật trên github.io 25/12/2026: 200).
+    // match_id pipeline thường là slug đầy đủ (…-pxwrxlhy4g5yryk) — tách 15 ký tự cuối; ưu tiên match_code nếu có.
     const GAVANG_STREAMS_API = "https://seo.alpro-api-service.com/v2/match-streams";
+    function gavangMatchCode(c) {
+      if (!c) return "";
+      const direct = String(c.match_code || "").toLowerCase();
+      if (/^[a-z0-9]{15}$/.test(direct)) return direct;
+      const s = String(c.match_id || "").toLowerCase();
+      if (/^[a-z0-9]{15}$/.test(s)) return s;
+      const m = /(?:^|-)([a-z0-9]{15})$/.exec(s);
+      return m ? m[1] : "";
+    }
     function gavangRows(j, card) {
       const out = [];
       for (const s of (j && Array.isArray(j.sources) ? j.sources : [])) {
@@ -2226,8 +2245,8 @@
       const now = Date.now();
       const cards = new Map();
       for (const c of streams.concat(events)) {
-        const id = String((c && c.match_id) || "");
-        if (!/^[a-z0-9]{15}$/.test(id) || cards.has(id) || (c.sport_slug && c.sport_slug !== "football")) continue;
+        const id = gavangMatchCode(c);
+        if (!id || cards.has(id) || (c.sport_slug && c.sport_slug !== "football")) continue;
         const age = now - Date.parse(c.start_time || "");
         // đang đá, hoặc snapshot cũ còn ghi «chưa đá» nhưng đã quá giờ khai cuộc
         if (c.match_status === "live" || (c.match_status === "scheduled" && age >= 0 && age < 150 * 60000)) cards.set(id, c);
@@ -2380,7 +2399,7 @@
     };
     const SRC_LABELS = {
       giovang: "Giờ Vàng", gavang: "Gà Vàng", cola: "Cola", phalang: "PhaLang",
-      hoiquan: "Hội Quán", khoga: "Khô Gà", thiendinh: "Thiên Đình", vongcam: "Vòng Cấm", xoiche: "Xoiche",
+      hoiquan: "Hội Quán", khoga: "Khô Gà", thovang: "Thỏ Vàng", thiendinh: "Thiên Đình", vongcam: "Vòng Cấm", xoiche: "Xoiche",
       soop_bida: "SOOP Bida",
       xoilac: "Xôi Lạc", chuoichien: "Chuối Chiên", saoke: "Sao Kê",
       sutbong: "Sút Bóng", biaom: "Bia Ôm", vuasan: "Vua Sân Cỏ", s8tv: "S8 TV",
@@ -3177,7 +3196,7 @@
         tournament_name: cleanLeagueLabel(league, srcLabel) || "Thể thao",
         sport_slug,
         sport_name: sport_slug,
-        primary_stream_url: streamUrl || ((src === "soop_bida" || src === "biaom" || src === "sutbong" || src === "hoiquan" || src === "khoga") ? (ch.url || "") : ""),
+        primary_stream_url: streamUrl || ((src === "soop_bida" || src === "biaom" || src === "sutbong" || src === "hoiquan" || src === "khoga" || src === "thovang") ? (ch.url || "") : ""),
         commentators: blv ? [{ name: blv, stream_url: streamUrl }] : (srcLabel ? [{ name: srcLabel, stream_url: streamUrl }] : []),
         views_count: 0,
         start_time: startIso,
