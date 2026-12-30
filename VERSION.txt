@@ -1,3 +1,5 @@
+SportsH v2.3.133
+- Đội không có logo (vd Giờ Vàng) mượn logo cùng đội, cùng môn từ nguồn khác
 SportsH v2.3.132
 - Nút «↗ Khô Gà» trên thẻ có luồng mở đúng trang trận (dựng từ slug trận) thay vì trang chủ
 SportsH v2.3.131

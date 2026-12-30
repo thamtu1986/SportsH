@@ -1367,7 +1367,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.132";
+    const APP_VERSION = "2.3.133";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -2445,6 +2445,24 @@
     // Ảnh emoji Twemoji do vài nguồn dùng làm "logo" (⚽ cho cả bóng rổ/cầu lông...) → coi như không có logo
     function realLogo(u) {
       return /twemoji@[^/]+\/assets\/|\/twemoji\//i.test(String(u || "")) ? "" : (u || "");
+    }
+    // Nguồn không có logo (vd Giờ Vàng) mượn của nguồn khác: khớp tên đội (nới lỏng, giữ U19/W/B) trong cùng môn
+    let _logoIdx = null, _logoSrc = null;
+    function borrowedLogo(sport, name) {
+      if (_logoSrc !== allMatches) {
+        _logoSrc = allMatches;
+        _logoIdx = new Map();
+        for (const m of allMatches) {
+          const sl = sportSlug(m);
+          for (const side of ["home", "away"]) {
+            const logo = realLogo((m[side + "_team"] && m[side + "_team"].logo) || m[side + "_team_logo"]);
+            const key = looseTeamKey((m[side + "_team"] && m[side + "_team"].name) || m[side + "_team_name"]);
+            if (logo && key && !_logoIdx.has(sl + "|" + key)) _logoIdx.set(sl + "|" + key, logo);
+          }
+        }
+      }
+      const key = looseTeamKey(name);
+      return (key && _logoIdx.get(sport + "|" + key)) || "";
     }
     function safeUrl(u) {
       const s = String(u || "").trim();
@@ -3861,8 +3879,8 @@
         const _lab = SPORT_LABELS[_sl] || SPORT_LABELS.other;
         const sportIco = _lab.split(" ")[0];
         const sportName = _lab.replace(/^\S+\s+/, "");
-        const logoHome = realLogo(absUrl(m.home_team?.logo || m.home_team_logo));
-        const logoAway = realLogo(absUrl(m.away_team?.logo || m.away_team_logo));
+        const logoHome = absUrl(realLogo(m.home_team?.logo || m.home_team_logo) || borrowedLogo(_sl, m.home_team?.name || m.home_team_name));
+        const logoAway = absUrl(realLogo(m.away_team?.logo || m.away_team_logo) || borrowedLogo(_sl, m.away_team?.name || m.away_team_name));
         const thumb = absUrl(m.thumbnail);
         // Đội không có logo (hoặc ảnh lỗi): hiện biểu tượng của môn thể thao của trận
         const sportBadge = (name) =>
