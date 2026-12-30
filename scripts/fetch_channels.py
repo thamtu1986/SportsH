@@ -320,7 +320,9 @@ def source_from_group(group, name=""):
         return "giovang"
     if "phá làng" in g or "phalang" in g or "pha lang" in g:
         return "phalang"
-    if "gà vàng" in g or "ga vang" in g or "khô gà" in g or "kho ga" in g:
+    if "khô gà" in g or "kho ga" in g or "khoga" in g:
+        return "khoga"   # v2.3.130: có nguồn Khô Gà riêng (khoga.live) → không gộp vào Gà Vàng nữa
+    if "gà vàng" in g or "ga vang" in g:
         return "gavang"
     if "xôi lạc" in g or "xoi lac" in g or "xôi gấc" in g:
         return "xoilac"

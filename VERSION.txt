@@ -1,3 +1,5 @@
+SportsH v2.3.130
+- Nhóm «Khô Gà» trong playlist tổng hợp xếp vào nguồn Khô Gà (khoga) thay vì Gà Vàng: tab Gà Vàng chỉ còn luồng Gà Vàng, nút mở site đúng «↗ Khô Gà»
 SportsH v2.3.129
 - Thỏ Vàng: sửa link trang xem BLV theo URL thật quan sát được (sv1.thexxyz.uk/live/Truc-tiep-Bong-chuyen-GS-Caltex-Heungkuk-348714): bỏ tiền tố /vi, giữ chữ hoa/thường của tiêu đề, id là mã BLV
 SportsH v2.3.128
