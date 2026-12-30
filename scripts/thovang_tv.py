@@ -92,18 +92,18 @@ def watch_body(idol_id: str | int, *, now: Optional[datetime] = None) -> dict:
 
 
 def _slugify(s: str) -> str:
-    s = unicodedata.normalize("NFD", s or "")
+    """Bỏ dấu, giữ nguyên chữ hoa/thường, ký tự lạ → '-' (đúng dạng trang gốc: Truc-tiep-Bong-chuyen-GS-Caltex-Heungkuk)."""
+    s = (s or "").replace("đ", "d").replace("Đ", "D")
+    s = unicodedata.normalize("NFD", s)
     s = "".join(c for c in s if unicodedata.category(c) != "Mn")
-    s = s.lower()
-    s = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
-    return s[:80] or "tran"
+    s = re.sub(r"[^A-Za-z0-9]+", "-", s).strip("-")
+    return s[:90].strip("-") or "Truc-tiep"
 
 
 def _match_path(title: str, idol_id: str | int) -> str:
-    """/vi/live/<slug>-<idolId> như trang gốc."""
-    base = _slugify(title) or "truc-tiep"
-    # Trang gốc dùng tiền tố "Truc-tiep-..." — giữ idol id để unique
-    return f"/vi/live/{base}-{idol_id}"
+    """/live/<Tiêu-đề-không-dấu>-<idolId>. Ví dụ quan sát được (29/12/2026):
+    https://sv1.thexxyz.uk/live/Truc-tiep-Bong-chuyen-GS-Caltex-Heungkuk-348714 (tiêu đề 'Trực tiếp Bóng chuyền: GS Caltex - Heungkuk')."""
+    return f"/live/{_slugify(title)}-{idol_id}"
 
 
 def _start(begin: Any) -> tuple[Optional[datetime], str, str]:

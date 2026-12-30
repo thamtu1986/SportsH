@@ -1367,7 +1367,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.128";
+    const APP_VERSION = "2.3.129";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1917,8 +1917,8 @@
         const sb = src === "sutbong" && m && /^https:\/\/(?:www\.)?(?:sutbong\.live|sutbong-tv\.ink|sutbongtv\.com)\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
         // Khô Gà: thẻ mang link trang trận thật (khoga.live/truc-tiep/<slug>)
         const kg = src === "khoga" && m && /^https:\/\/khoga\.(?:live|tv)\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
-        // Thỏ Vàng: event_link mang link trang xem của BLV (sv1.thexxyz.uk/vi/live/<tên>-<id>)
-        const tv = src === "thovang" && m && /^https:\/\/sv1\.thexxyz\.uk\/vi\/live\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
+        // Thỏ Vàng: event_link mang link trang xem của BLV (sv1.thexxyz.uk/live/<Tiêu-đề>-<id>)
+        const tv = src === "thovang" && m && /^https:\/\/sv1\.thexxyz\.uk\/(?:vi\/)?live\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
         const nb = src === "nembien" && m && m._matchId ? "https://nembientv.com/truc-tiep/" + encodeURIComponent(m._matchId) : "";
         // Vua Sân Cỏ: thẻ không có HLS mang link trang trận thật (vscvn.com/truc-tiep/<đội>-vs-<đội>-<id>/)
         const vs = src === "vuasan" && m && /^https:\/\/vscvn\.com\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";

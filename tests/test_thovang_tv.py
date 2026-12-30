@@ -70,7 +70,7 @@ def test_scheduled_event_link():
     assert e["league"] == "Premier League"
     assert e["sport_slug"] == "football"
     assert "348615" in e["url"]
-    assert e["url"].startswith("https://sv1.thexxyz.uk/vi/live/")
+    assert e["url"].startswith("https://sv1.thexxyz.uk/live/")
     assert e["match_id"] == "348615"
 
 
@@ -118,3 +118,10 @@ def test_pipeline_uses_safe_http_and_client_labels():
     assert "post_json(" in body and "urlopen" not in body
     assert "THOVANG_MAX_WATCH" in fc and '"thovang")' in fc.split("SHARED_STREAM_SOURCES =")[1].split("\n")[0]
     assert 'thovang: "Thỏ Vàng"' in html and '.tab[data-source="thovang"].active' in html and "|| tv ||" in html
+
+
+def test_match_path_matches_real_site_url():
+    # URL thật quan sát được: https://sv1.thexxyz.uk/live/Truc-tiep-Bong-chuyen-GS-Caltex-Heungkuk-348714
+    assert thovang_tv._match_path("Trực tiếp Bóng chuyền: GS Caltex - Heungkuk", 348714) == "/live/Truc-tiep-Bong-chuyen-GS-Caltex-Heungkuk-348714"
+    assert thovang_tv._match_path("Trực tiếp bóng đá: Đà Nẵng - Hà Nội", 5) == "/live/Truc-tiep-bong-da-Da-Nang-Ha-Noi-5"
+    assert thovang_tv._match_path("", 7) == "/live/Truc-tiep-7"

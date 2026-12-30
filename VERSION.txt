@@ -1,3 +1,5 @@
+SportsH v2.3.129
+- Thỏ Vàng: sửa link trang xem BLV theo URL thật quan sát được (sv1.thexxyz.uk/live/Truc-tiep-Bong-chuyen-GS-Caltex-Heungkuk-348714): bỏ tiền tố /vi, giữ chữ hoa/thường của tiêu đề, id là mã BLV
 SportsH v2.3.128
 - Thỏ Vàng: pipeline gọi API qua opener an toàn chung (post_json: allowlist host, chặn redirect lạ, TLS) thay urlopen trần; watching-live tối đa 30 lần/60 giây; luồng không bị nuốt vì trùng link (nhóm nguồn dùng chung); giao diện có nhãn «Thỏ Vàng», màu tab và nút mở thẳng trang xem của BLV
 - Test dây nối nguồn không còn so khớp nguyên văn tuple nguồn
