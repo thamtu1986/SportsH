@@ -1367,7 +1367,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.130";
+    const APP_VERSION = "2.3.131";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -2949,7 +2949,15 @@
           if (x.home_score != null) s += 30;
           return s;
         };
-        if (score(m) > score(prev)) map.set(key2, m);
+        // Dòng được giữ (thường là dòng có luồng, từ playlist, không có trạng thái) nhận lại trạng thái/tỷ số rõ ràng của dòng bị bỏ
+        // (vd dòng lịch của API báo "finished") — trước đây trận đã hết vẫn hiện LIVE tới hết 150 phút
+        const adopt = (w, l) => {
+          if (!w._statusExplicit && l._statusExplicit) { w.status = l.status; w._statusExplicit = true; }
+          if ((w.home_score == null || w.away_score == null) && l.home_score != null && l.away_score != null) {
+            w.home_score = l.home_score; w.away_score = l.away_score;
+          }
+        };
+        if (score(m) > score(prev)) { adopt(m, prev); map.set(key2, m); } else { adopt(prev, m); }
       }
       return Array.from(map.values());
     }
@@ -3185,6 +3193,8 @@
         _external: true,
         _source: src,
         status,
+        // true khi nguồn ghi trạng thái/cờ live rõ ràng (khác trạng thái do client đoán theo giờ) — dedupeExternalMatches dùng để không mất «đã kết thúc»
+        _statusExplicit: !!ch.match_status || ch.live_flag === true || ch.live_flag === false,
         home_team_name: home,
         away_team_name: away || "—",
         // SOOP Bida có ảnh riêng từng cơ thủ (home_logo/away_logo); nguồn khác chỉ có một logo chung
