@@ -1,3 +1,5 @@
+SportsH v2.3.132
+- Nút «↗ Khô Gà» trên thẻ có luồng mở đúng trang trận (dựng từ slug trận) thay vì trang chủ
 SportsH v2.3.131
 - Sửa trận đã kết thúc vẫn hiện LIVE (vd Kuching City – Penang): khi gộp các dòng cùng nguồn/giờ/cặp đội, dòng có luồng (từ playlist, không có trạng thái) được giữ nhưng nay nhận lại trạng thái «finished» và tỷ số của dòng lịch API bị bỏ
 SportsH v2.3.130

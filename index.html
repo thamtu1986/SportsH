@@ -1367,7 +1367,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.131";
+    const APP_VERSION = "2.3.132";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1916,7 +1916,9 @@
         // Sút Bóng: thẻ mang link trang trận thật (tên miền đang sống do pipeline chọn)
         const sb = src === "sutbong" && m && /^https:\/\/(?:www\.)?(?:sutbong\.live|sutbong-tv\.ink|sutbongtv\.com)\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
         // Khô Gà: thẻ mang link trang trận thật (khoga.live/truc-tiep/<slug>)
-        const kg = src === "khoga" && m && /^https:\/\/khoga\.(?:live|tv)\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
+        const kg = src === "khoga" && m && /^https:\/\/khoga\.(?:live|tv)\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url
+          // thẻ có luồng: primary_stream_url là .m3u8 → dựng từ slug trận (match_id)
+          : src === "khoga" && m && /^[a-z0-9-]+-vs-[a-z0-9-]+$/.test(m._matchId || "") ? "https://khoga.live/truc-tiep/" + m._matchId : "";
         // Thỏ Vàng: event_link mang link trang xem của BLV (sv1.thexxyz.uk/live/<Tiêu-đề>-<id>)
         const tv = src === "thovang" && m && /^https:\/\/sv1\.thexxyz\.uk\/(?:vi\/)?live\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
         const nb = src === "nembien" && m && m._matchId ? "https://nembientv.com/truc-tiep/" + encodeURIComponent(m._matchId) : "";
@@ -2952,6 +2954,8 @@
         // Dòng được giữ (thường là dòng có luồng, từ playlist, không có trạng thái) nhận lại trạng thái/tỷ số rõ ràng của dòng bị bỏ
         // (vd dòng lịch của API báo "finished") — trước đây trận đã hết vẫn hiện LIVE tới hết 150 phút
         const adopt = (w, l) => {
+          // Khô Gà: slug trang trận nằm ở dòng lịch; dòng luồng playlist không có → nhận lại để nút «↗ Khô Gà» mở đúng trận
+          if (w._source === "khoga" && !/-vs-/.test(w._matchId || "") && /-vs-/.test(l._matchId || "")) w._matchId = l._matchId;
           if (!w._statusExplicit && l._statusExplicit) { w.status = l.status; w._statusExplicit = true; }
           if ((w.home_score == null || w.away_score == null) && l.home_score != null && l.away_score != null) {
             w.home_score = l.home_score; w.away_score = l.away_score;
