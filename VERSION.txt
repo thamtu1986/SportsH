@@ -1,3 +1,5 @@
+SportsH v2.3.139
+- Cập nhật trang gốc: Sao Kê → saoketv.cc, S8 → s8tv034.com, Xôi Lạc → xoilactv-bongdatructiep.cc; thêm link dự phòng Gà Vàng, Bia Ôm, Khô Gà
 SportsH v2.3.138
 - Gắn lại nút «↗ Giờ Vàng», trỏ tới giovang.wine
 SportsH v2.3.137

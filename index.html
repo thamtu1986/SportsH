@@ -1367,7 +1367,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.138";
+    const APP_VERSION = "2.3.139";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1885,22 +1885,22 @@
     // Chỉ dùng địa chỉ do chủ dự án cung cấp; không suy đoán URL, không dùng tên miền nhà cái/casino đi kèm danh sách.
     const ORIGIN_SITES = {
       giovang:    ["Giờ Vàng",     ["https://giovang.wine/"]],
-      gavang:     ["Gà Vàng",      ["https://gavangtv338.cc/", "https://gavango.com/", "https://media-gavang.tech/", "https://gavang33.ag/", "https://gavang33.gg/", "https://dagavang.net/", "https://gavanglive.tech/"]],
+      gavang:     ["Gà Vàng",      ["https://gavangtv338.cc/", "https://gavango.com/", "https://media-gavang.tech/", "https://gavang33.ag/", "https://gavang33.gg/", "https://dagavang.net/", "https://gavanglive.tech/", "https://gavangi.com/", "https://gavangtv33.ink/"]],
       cola:       ["Cola",         ["https://colatv777.live/", "https://colatva.io/", "https://cola-tv.cam/", "https://colatv.it.com/", "https://colatv50.live/"]],
       chuoichien: ["Chuối Chiên",  ["https://live14.chuoichientv.me/", "https://chuoichientvplus.com/"]],   // tên miền con hay đổi: cập nhật theo site gốc
-      saoke:      ["Sao Kê",       ["https://saoketv1.one/", "https://saoke34.xyz/"]],
+      saoke:      ["Sao Kê",       ["https://saoketv.cc/", "https://saoke-tv.top/", "https://saoke34.xyz/", "https://saoketv1.one/"]],
       nembien:    ["Ném Biên",     ["https://nembientv.com/"]],
-      biaom:      ["Bia Ôm",       ["https://biaomtv.one/", "https://biaomtv.design/", "https://biaomtv.live/", "https://biaomtv.fit/"]],   // .vin đang chuyển hướng sang .one; pipeline thử lần lượt (xem BIAOM_DOMAINS)
+      biaom:      ["Bia Ôm",       ["https://biaomtv.one/", "https://biaomtv.design/", "https://biaomtv.live/", "https://biaomtv.fit/", "https://biaomtv.link/"]],   // .vin đang chuyển hướng sang .one; pipeline thử lần lượt (xem BIAOM_DOMAINS)
       phalang:    ["PhaLang",      ["https://phalang.com/trang-chu", "https://phalang5.tv/"]],
       vuasan:     ["Vua Sân Cỏ",   ["https://vscvn.com/"]],
-      xoilac:     ["Xôi Lạc",      ["https://xoilac11.top/", "https://xoilac6.tech/", "https://xoilac-net.net/", "https://xoilac7net.org/", "https://xoilactv.blue/",
+      xoilac:     ["Xôi Lạc",      ["https://xoilactv-bongdatructiep.cc/", "https://xoilac-bongdatructiep.com/", "https://xoilac11.top/", "https://xoilac6.tech/", "https://xoilac-net.net/", "https://xoilac7net.org/", "https://xoilactv.blue/",
                                     "https://xoilac-365.link/", "https://xoilac-bongda.in/", "https://xoilac365z82.live/", "https://xoilac-bongda.ltd/", "https://xoilac1com.live/", "https://xoilac-xembongda.ac/"]],
       hoiquan:    ["Hội Quán",     ["https://hoiquantv.tv/"]],
-      khoga:      ["Khô Gà",       ["https://khoga.live/", "https://khoga.tv/"]],
+      khoga:      ["Khô Gà",       ["https://khoga.live/", "https://khoga1.live/", "https://khoga.tv/"]],
       thovang:    ["Thỏ Vàng",     ["https://sv1.thexxyz.uk/", "https://thovangtvus.net/"]],
       sutbong:    ["Sút Bóng",     ["https://sutbong.live/", "https://sutbong-tv.ink/", "https://sutbongtv.com/"]],
       choang:     ["Choáng TV",    ["https://choangtv25.com/"]],
-      s8tv:       ["S8 TV",        ["https://s8tv012.com/lich-truc-tiep", "https://s8tv027.com/lich-truc-tiep"]]
+      s8tv:       ["S8 TV",        ["https://s8tv034.com/", "https://s8tvkc.top/", "https://s8tv012.com/lich-truc-tiep", "https://s8tv027.com/lich-truc-tiep"]]
     };
     function originSiteFor(m) {
       const src = (m && m._source) || "xoiche";
