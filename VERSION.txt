@@ -1,3 +1,6 @@
+SportsH v2.3.134
+- Xếp lại tab nguồn: Vua Sân Cỏ, Gà Vàng, Giờ Vàng, Thỏ Vàng, Cola, Xoiche lên đầu; PhaLang, SOOP Bida, THTT khác ở cuối
+- Sự kiện hai bên trùng tên (phi tiêu, kickstarter…) chỉ hiện một tên, không tỷ số
 SportsH v2.3.133
 - Đội không có logo (vd Giờ Vàng) mượn logo cùng đội, cùng môn từ nguồn khác
 SportsH v2.3.132

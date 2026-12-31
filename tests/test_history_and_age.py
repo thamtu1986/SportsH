@@ -5,7 +5,7 @@ HTML = (Path(__file__).resolve().parent.parent / "index.html").read_text(encodin
 
 def test_history_is_local_only_and_stores_no_links():
     assert 'const HIST_KEY = "sportsh.history", HIST_MAX = 20;' in HTML
-    assert "list.unshift({ k, t: (h || \"?\") + \" vs \" + (a || \"?\"), ts: Date.now() });" in HTML
+    assert "list.unshift({ k, t: vsTitle(h, a), ts: Date.now() });" in HTML
     assert "recordHistory(m);" in HTML
     # panel dựng bằng textContent/createElement, không innerHTML từ dữ liệu
     seg = HTML[HTML.index("function renderHistoryPanel"):HTML.index("function closeHistoryPanel")]

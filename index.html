@@ -1229,26 +1229,26 @@
     </div>
     <div class="tabs" id="sourceTabs">
       <button class="tab active" data-source="all">Mọi nguồn</button>
-      <button class="tab" data-source="xoiche">Xoiche</button>
+      <button class="tab" data-source="vuasan">Vua Sân Cỏ</button>
       <button class="tab" data-source="gavang">Gà Vàng</button>
       <button class="tab" data-source="giovang">Giờ Vàng</button>
+      <button class="tab" data-source="thovang">Thỏ Vàng</button>
       <button class="tab" data-source="cola">Cola</button>
-      <button class="tab" data-source="soop_bida">SOOP Bida</button>
+      <button class="tab" data-source="xoiche">Xoiche</button>
+      <button class="tab" data-source="khoga">Khô Gà</button>
+      <button class="tab" data-source="hoiquan">Hội Quán</button>
+      <button class="tab" data-source="sutbong">Sút Bóng</button>
+      <button class="tab" data-source="nembien">Ném Biên</button>
       <button class="tab" data-source="choang">Choáng TV</button>
       <button class="tab" data-source="biaom">Bia Ôm</button>
-      <button class="tab" data-source="nembien">Ném Biên</button>
-      <button class="tab" data-source="xoilac">Xôi Lạc</button>
-      <button class="tab" data-source="chuoichien">Chuối Chiên</button>
       <button class="tab" data-source="saoke">Sao Kê</button>
-      <button class="tab" data-source="sutbong">Sút Bóng</button>
-      <button class="tab" data-source="vuasan">Vua Sân Cỏ</button>
-      <button class="tab" data-source="thtt">THTT khác</button>
-      <button class="tab" data-source="phalang">PhaLang</button>
-      <button class="tab" data-source="hoiquan">Hội Quán</button>
-      <button class="tab" data-source="khoga">Khô Gà</button>
-      <button class="tab" data-source="thovang">Thỏ Vàng</button>
+      <button class="tab" data-source="chuoichien">Chuối Chiên</button>
+      <button class="tab" data-source="xoilac">Xôi Lạc</button>
       <button class="tab" data-source="thiendinh">Thiên Đình</button>
       <button class="tab" data-source="vongcam">Vòng Cấm</button>
+      <button class="tab" data-source="phalang">PhaLang</button>
+      <button class="tab" data-source="soop_bida">SOOP Bida</button>
+      <button class="tab" data-source="thtt">THTT khác</button>
     </div>
     <div class="search-row">
       <div class="search-wrap">
@@ -1367,7 +1367,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.133";
+    const APP_VERSION = "2.3.134";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1473,7 +1473,7 @@
         const d = new Date(m.start_time || "");
         if (!isNaN(d)) t = " · " + d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
       }
-      return (h || "?") + " vs " + (a || "?") + t;
+      return vsTitle(h, a) + t;
     }
     const MV_GROUPS = [["live", "Đang diễn ra"], ["soon", "Sắp diễn ra (đã có link)"], ["done", "Đã kết thúc"]];
     // Mọi trận đã có link đều chọn được (xếp: đang diễn ra → sắp diễn ra → đã kết thúc); trận chưa có link thì không có gì để phát
@@ -1564,7 +1564,7 @@
     // Mỗi lựa chọn = một luồng cụ thể: "Trận · BLV · Trang nguồn" (một trận nhiều BLV/nguồn → nhiều dòng)
     function mvOptLabel(m, s, state) {
       const [h, a] = histTeams(m);
-      const parts = [(h || "?") + " vs " + (a || "?")];
+      const parts = [vsTitle(h, a)];
       if (state === "soon") {
         const d = new Date(m.start_time || "");
         if (!isNaN(d)) parts.push(d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }));
@@ -1799,7 +1799,7 @@
         if (!k) return;
         const [h, a] = histTeams(m);
         const list = loadHistory().filter((x) => x.k !== k);
-        list.unshift({ k, t: (h || "?") + " vs " + (a || "?"), ts: Date.now() });
+        list.unshift({ k, t: vsTitle(h, a), ts: Date.now() });
         localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, HIST_MAX)));
       } catch (_) {}
     }
@@ -2463,6 +2463,14 @@
       }
       const key = looseTeamKey(name);
       return (key && _logoIdx.get(sport + "|" + key)) || "";
+    }
+    // Sự kiện không có hai đội (phi tiêu, kickstarter…): nguồn ghi cùng một tên cho cả hai bên
+    function isSingleEvent(home, away) {
+      const h = normScoreKey(home);
+      return !!h && h === normScoreKey(away);
+    }
+    function vsTitle(home, away) {
+      return isSingleEvent(home, away) ? home : (home || "?") + " vs " + (away || "?");
     }
     function safeUrl(u) {
       const s = String(u || "").trim();
@@ -3943,11 +3951,12 @@
         const safeHomeLogo = safeUrl(logoHome || (!m._external ? thumb : ""));
         const safeAwayLogo = safeUrl(logoAway || (!m._external ? thumb : ""));
         // Luồng theo phiên/sân: một tiêu đề thay vì hai "đội"
-        const teamsBlock = m._session
+        const single = !m._session && isSingleEvent(home, away);
+        const teamsBlock = m._session || single
           ? `<div class="teams session">
               <div class="team">
-                ${sportBadge(league)}
-                <div class="team-name">${esc(m._sessionLabel || away)}</div>
+                ${single ? teamBadge(home, safeHomeLogo) : sportBadge(league)}
+                <div class="team-name">${esc(single ? home : m._sessionLabel || away)}</div>
               </div>
               <div class="score-box"><div class="time">${esc(clock)}</div>${startSub}</div>
             </div>`
@@ -4358,7 +4367,7 @@
       recordHistory(m);
       const session = ++playerSession;
       ensureHls().catch(() => {});
-      const matchTitle = `${m.home_team?.name || m.home_team_name || "?"} vs ${m.away_team?.name || m.away_team_name || "?"}`;
+      const matchTitle = vsTitle(m.home_team?.name || m.home_team_name, m.away_team?.name || m.away_team_name);
       document.getElementById("playerTitle").textContent = "Đang lấy link xem...";
       document.getElementById("playerOverlay").classList.add("open");
       document.body.classList.add("player-open");
