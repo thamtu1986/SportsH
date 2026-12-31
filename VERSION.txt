@@ -1,3 +1,8 @@
+SportsH v2.3.136
+- Tab nguồn tự xếp theo số trận có link (Thỏ Vàng, PhaLang vẫn ở cuối)
+- Gộp trận LOVB viết khác tên giữa các nguồn («Minnesota W» = «LOVB Minnesota»)
+SportsH v2.3.135
+- Tab Thỏ Vàng chuyển xuống cuối, cạnh PhaLang (luồng bị nguồn chặn 403)
 SportsH v2.3.134
 - Xếp lại tab nguồn: Vua Sân Cỏ, Gà Vàng, Giờ Vàng, Thỏ Vàng, Cola, Xoiche lên đầu; PhaLang, SOOP Bida, THTT khác ở cuối
 - Sự kiện hai bên trùng tên (phi tiêu, kickstarter…) chỉ hiện một tên, không tỷ số

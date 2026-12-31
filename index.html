@@ -1232,7 +1232,6 @@
       <button class="tab" data-source="vuasan">Vua Sân Cỏ</button>
       <button class="tab" data-source="gavang">Gà Vàng</button>
       <button class="tab" data-source="giovang">Giờ Vàng</button>
-      <button class="tab" data-source="thovang">Thỏ Vàng</button>
       <button class="tab" data-source="cola">Cola</button>
       <button class="tab" data-source="xoiche">Xoiche</button>
       <button class="tab" data-source="khoga">Khô Gà</button>
@@ -1246,6 +1245,7 @@
       <button class="tab" data-source="xoilac">Xôi Lạc</button>
       <button class="tab" data-source="thiendinh">Thiên Đình</button>
       <button class="tab" data-source="vongcam">Vòng Cấm</button>
+      <button class="tab" data-source="thovang">Thỏ Vàng</button>
       <button class="tab" data-source="phalang">PhaLang</button>
       <button class="tab" data-source="soop_bida">SOOP Bida</button>
       <button class="tab" data-source="thtt">THTT khác</button>
@@ -1367,7 +1367,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.134";
+    const APP_VERSION = "2.3.136";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -3632,6 +3632,26 @@
       updateSourceTabs();
     }
 
+    // Nguồn nhiều trận có link (chưa kết thúc) đứng trước; bằng nhau giữ thứ tự gốc trong HTML.
+    // Thỏ Vàng, PhaLang luôn ở cuối: luồng hay bị nguồn chặn (403) khi phát ngoài trang gốc.
+    const TABS_LAST = ["thovang", "phalang"];
+    let _tabBase = null;
+    function sortSourceTabs() {
+      const box = document.getElementById("sourceTabs");
+      if (!_tabBase) _tabBase = Array.from(box.querySelectorAll(".tab"));
+      const linked = {};
+      allMatches.forEach(m => {
+        if (classify(m) === "done" || !hasWatchLink(m)) return;
+        const s = m._source || "xoiche";
+        linked[s] = (linked[s] || 0) + 1;
+      });
+      const rank = (b) => b.dataset.source === "all" ? 0 : TABS_LAST.includes(b.dataset.source) ? 2 : 1;
+      const want = _tabBase.slice().sort((a, b) => rank(a) - rank(b)
+        || (rank(a) === 1 ? (linked[b.dataset.source] || 0) - (linked[a.dataset.source] || 0) : 0));
+      // chỉ sắp lại khi thứ tự đổi, để thanh tab không giật vị trí cuộn
+      if (Array.from(box.querySelectorAll(".tab")).some((t, i) => t !== want[i])) want.forEach(t => box.appendChild(t));
+    }
+
     function updateSourceTabs() {
       const counts = {};
       const liveCounts = {};
@@ -3643,6 +3663,7 @@
         if (c === "live") liveCounts[s] = (liveCounts[s] || 0) + 1;
         if (c === "soon") soonCounts[s] = (soonCounts[s] || 0) + 1;
       });
+      sortSourceTabs();
       let activeGone = false;
       document.querySelectorAll("#sourceTabs .tab").forEach(btn => {
         const src = btn.dataset.source || "all";
@@ -3699,9 +3720,14 @@
       return short.every((w) => long.includes(w));
     }
     function _sameFixtureMatch(a, b) {
-      const ah = a.home_team_name || a.home_team?.name || "", aa = a.away_team_name || a.away_team?.name || "";
-      const bh = b.home_team_name || b.home_team?.name || "", ba = b.away_team_name || b.away_team?.name || "";
+      let ah = a.home_team_name || a.home_team?.name || "", aa = a.away_team_name || a.away_team?.name || "";
+      let bh = b.home_team_name || b.home_team?.name || "", ba = b.away_team_name || b.away_team?.name || "";
       if (!ah || !aa || !bh || !ba) return false;
+      // LOVB là giải toàn đội nữ: nguồn ghi «Minnesota W», nguồn ghi «LOVB Minnesota» → bỏ tên giải và ký hiệu nữ khi so
+      if (/\blovb\b/i.test([a.tournament_name, a.tournament?.name, b.tournament_name, b.tournament?.name].join(" "))) {
+        const bare = (s) => s.replace(/\blovb\b|\bwomen\b|\(w\)|\bw\b/gi, " ").replace(/\s+/g, " ").trim();
+        ah = bare(ah); aa = bare(aa); bh = bare(bh); ba = bare(ba);
+      }
       if (sportSlug(a) !== sportSlug(b)) return false;
       const ta = Date.parse(a.start_time || ""), tb = Date.parse(b.start_time || "");
       const both = Number.isFinite(ta) && Number.isFinite(tb);
