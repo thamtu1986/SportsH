@@ -14,7 +14,7 @@ def _table():
 
 def test_every_listed_source_has_an_origin_site():
     t = _table()
-    for key in ("phalang", "vuasan", "xoilac", "sutbong", "s8tv", "gavang", "giovang", "cola", "chuoichien", "saoke", "nembien", "biaom"):
+    for key in ("phalang", "vuasan", "xoilac", "sutbong", "s8tv", "gavang", "cola", "chuoichien", "saoke", "nembien", "biaom"):
         assert key in t and t[key][1], key
     assert t["vuasan"][1][0] == "https://vscvn.com/"
     assert t["xoilac"][1][0] == "https://xoilac11.top/" and len(t["xoilac"][1]) >= 5   # mirror xoay: giữ danh sách

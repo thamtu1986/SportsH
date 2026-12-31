@@ -1,3 +1,5 @@
+SportsH v2.3.137
+- Bỏ nút «↗ Giờ Vàng»: giovang.cash chuyển sang giovang.click, trang này bị Cloudflare chặn (403)
 SportsH v2.3.136
 - Tab nguồn tự xếp theo số trận có link (Thỏ Vàng, PhaLang vẫn ở cuối)
 - Gộp trận LOVB viết khác tên giữa các nguồn («Minnesota W» = «LOVB Minnesota»)
