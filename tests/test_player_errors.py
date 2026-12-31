@@ -12,9 +12,8 @@ def test_hls_fail_message_covers_each_cause():
     assert "Stream lỗi hoặc bị CDN chặn (403/CORS)" not in HTML
 
 
-def test_giovang_has_no_blocked_origin_site():
-    # giovang.cash chuyển sang giovang.click, bị Cloudflare chặn (31/12/2026)
-    assert "https://giovang.cash" not in HTML and "https://giovang.click" not in HTML
+def test_giovang_has_origin_site():
+    assert 'giovang:    ["Giờ Vàng",     ["https://giovang.wine/"]]' in HTML
 
 
 def test_cdn_sibling_host_failover_wired():
