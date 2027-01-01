@@ -18,7 +18,7 @@ def test_every_listed_source_has_an_origin_site():
         assert key in t and t[key][1], key
     assert t["vuasan"][1][0] == "https://vscvn.com/"
     assert t["xoilac"][1][0] == "https://xoilactv-bongdatructiep.cc/" and len(t["xoilac"][1]) >= 5   # mirror xoay: giữ danh sách
-    assert t["sutbong"][1][:2] == ["https://sutbong.live/", "https://sutbong-tv.ink/"]
+    assert t["sutbong"][1][:2] == ["https://sutbongtv.com/", "https://sutbong.live/"]
     assert t["gavang"][1][0] == "https://gavangtv338.cc/" and "gavangtv333" not in " ".join(t["gavang"][1])
     assert t["biaom"][1][0] == "https://biaomtv.one/"
 

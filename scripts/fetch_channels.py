@@ -65,6 +65,7 @@ except ImportError:
 from soop_billiards import build_items, choose_games, infer_tz_hours, map_match_status, schedule_bounds  # noqa: E402
 import choang_tv  # noqa: E402
 import vsc_tv  # noqa: E402
+import saoke_tv  # noqa: E402
 import sutbong_tv  # noqa: E402
 import hoiquan_tv  # noqa: E402
 import khoga_tv  # noqa: E402
@@ -1276,6 +1277,27 @@ def fetch_sutbong_events():
 fetch_sutbong_events()
 
 
+# --- Sao Kê (saoketv.cc): lịch + trạng thái + tỷ số + BLV từ API trang đó gọi; chỉ event_link ---
+def fetch_saoke_events():
+    global SOURCE_OK, SOURCE_ERR
+    for url in saoke_tv.API_URLS:
+        try:
+            items = saoke_tv.parse_matches(get_json(url))
+        except Exception as e:
+            print("WARN saoke", url[:40], e)
+            continue
+        if items:
+            add_items(items, "saoke-events")
+            print("OK saoke-events", len(items), "(live:", sum(1 for i in items if i["status"] == "live"), ")")
+            SOURCE_OK += 1
+            return
+    print("ERR saoke-events: không API nào trả trận")
+    SOURCE_ERR += 1
+
+
+fetch_saoke_events()
+
+
 # --- Hội Quán (hoiquantv.tv): JSON cùng origin (lịch + trạng thái + tỷ số + luồng BLV, link m3u8 giải mã từ /api/proxy) ---
 def fetch_hoiquan():
     try:
@@ -1404,7 +1426,7 @@ for ch in all_ch:
     elif item.get("source") == "vuasan" and u.startswith("https://vscvn.com/"):
         item["type"] = "event_link"
         event_links.append(item)
-    elif item.get("source") in ("sutbong", "hoiquan", "khoga", "thovang") and host_allowed(u):
+    elif item.get("source") in ("sutbong", "hoiquan", "khoga", "thovang", "saoke") and host_allowed(u):
         item["type"] = "event_link"
         event_links.append(item)
     elif item.get("source") in ("nembien", "biaom") or (
@@ -1483,7 +1505,7 @@ hf = should_hard_fail_stale(
     source_total=src_total,
 )
 _per_src = Counter((it.get("source"), it.get("type")) for it in streams + event_links
-                   if it.get("source") in ("vuasan", "nembien", "biaom", "choang", "sutbong", "hoiquan", "khoga"))
+                   if it.get("source") in ("vuasan", "nembien", "biaom", "choang", "sutbong", "saoke", "hoiquan", "khoga"))
 _vsc_api = sum(1 for it in streams + event_links if it.get("source") == "vuasan" and it.get("sport_basis") == "source")
 print("per-source (source,type)->n:", dict(_per_src), "| vuasan từ API:", _vsc_api)
 with open(summary_path, "a", encoding="utf-8") as sm:

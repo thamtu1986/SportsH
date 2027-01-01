@@ -29,6 +29,7 @@ ALLOWED_HOSTS = {
     "www.xoiche.live",
     "gavangtv-api.adviceme.io",
     "api.gvapi.cc",
+    "saoketv.cc",
     "thtt.pages.dev",
     "billiards.sooplive.com",
     "api.choangtv25.com",

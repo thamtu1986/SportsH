@@ -1,3 +1,11 @@
+SportsH v2.3.143
+- Tab nguồn: Sao Kê, Chuối Chiên chuyển xuống cuối cùng nhóm bị chặn phát ngoài trang gốc (Thỏ Vàng, PhaLang)
+SportsH v2.3.142
+- Sao Kê: thêm lịch trận từ api.gvapi.cc (API saoketv.cc đang gọi): giờ, tỷ số, BLV, nút mở đúng trang trận (scripts/saoke_tv.py)
+SportsH v2.3.141
+- Chuối Chiên: nút ↗ mở tên miền hiện tại live16.chuoichientv.me (live14 giữ làm dự phòng)
+SportsH v2.3.140
+- Sút Bóng: trang gốc chính là sutbongtv.com; thêm dự phòng sutbong1.live, tructiepbongda24h.site, tructiepus.site, bongda24.live
 SportsH v2.3.139
 - Cập nhật trang gốc: Sao Kê → saoketv.cc, S8 → s8tv034.com, Xôi Lạc → xoilactv-bongdatructiep.cc; thêm link dự phòng Gà Vàng, Bia Ôm, Khô Gà
 SportsH v2.3.138
