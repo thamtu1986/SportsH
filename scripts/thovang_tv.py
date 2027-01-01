@@ -15,7 +15,6 @@ import re
 import unicodedata
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
-from urllib.parse import quote
 
 # Domain phát chính (landing thovangtvus.net chỉ là blog)
 BASE = "https://sv1.thexxyz.uk"
