@@ -52,6 +52,9 @@ def test_pipeline_and_client_wiring():
     assert 'ch.source === "sutbong"' in html and "|| sb ||" in html
     from sportsh_lib import host_allowed
     assert host_allowed("https://sutbong.live/") and host_allowed("https://sutbongtv.com/")
+    for dom in ("sutbong1.live", "bongda24.live", "tructiepbongda24h.site", "tructiepus.site"):
+        assert host_allowed(f"https://{dom}/")
+    assert sutbong_tv.SUTBONG_DOMAINS[0] == "tructiepbongda24h.site" and "sutbong1.live" in sutbong_tv.SUTBONG_DOMAINS
 
 
 def test_fill_cola_twins():
@@ -86,3 +89,17 @@ def test_living_room_and_build_streams():
     streams2, amb2 = sutbong_tv.build_streams([live, twin], rooms)
     assert streams2 == [] and amb2 == 2
     assert sutbong_tv.parse_living_room(None) == {} and sutbong_tv.parse_living_room([1, "x"]) == {}
+
+
+def test_parse_home_on_tructiepbongda24h_sample():
+    """Mẫu thật rút gọn (5 thẻ) từ tructiepbongda24h.site ngày 01/01/2027: 2 live, 1 đã kết thúc, 1 huỷ (bỏ), 1 sắp diễn ra."""
+    html = (ROOT / "tests" / "data_samples" / "sutbong_home_24h.sample.html").read_text(encoding="utf-8")
+    now = datetime(2027, 1, 1, 9, 14, tzinfo=timezone.utc)
+    items = sutbong_tv.parse_home(html, now, base="https://tructiepbongda24h.site")
+    assert [i["status"] for i in items] == ["live", "live", "finished", "scheduled"]
+    first = items[0]
+    assert (first["home"], first["away"]) == ("Western Sydney Wanderers FC", "Macarthur FC")
+    assert (first["home_score"], first["away_score"]) == (2, 1) and first["start_time"] == "2027-01-01T08:00:00Z"
+    assert first["url"] == "https://tructiepbongda24h.site/truc-tiep/western-sydney-wanderers-fc-vs-macarthur-fc-01-01-2027/"
+    assert len(first["blvs"]) >= 3 and all(i["url"].startswith("https://tructiepbongda24h.site/truc-tiep/") for i in items)
+    assert not any("Huỷ" in i["name"] for i in items)

@@ -1367,7 +1367,7 @@
       }
     }
 
-    const APP_VERSION = "2.3.144";
+    const APP_VERSION = "2.3.147";
     try {   // hiện phiên bản ở chân trang: dễ biết máy/trình duyệt nào đang chạy bản cũ (cache)
       const f = document.querySelector(".footer");
       if (f) f.textContent = f.textContent.replace("SportsH v2", "SportsH v" + APP_VERSION);
@@ -1914,7 +1914,7 @@
         const gv = src !== "gavang" || !m ? "" : /^[a-z0-9]{15}$/.test(m._matchId || "") ? "https://gavanglive.tech/"   // luồng từ gavanglive: không có slug trang trận
           : /^[a-z0-9][a-z0-9-]{3,200}$/i.test(m._matchId || "") ? "https://gavangtv338.cc/truc-tiep/" + m._matchId : "";
         // Sút Bóng: thẻ mang link trang trận thật (tên miền đang sống do pipeline chọn)
-        const sb = src === "sutbong" && m && /^https:\/\/(?:www\.)?(?:sutbong\.live|sutbong-tv\.ink|sutbongtv\.com)\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
+        const sb = src === "sutbong" && m && /^https:\/\/(?:www\.)?(?:sutbong\.live|sutbong1\.live|sutbong-tv\.ink|sutbongtv\.com|bongda24\.live|tructiepbongda24h\.site|tructiepus\.site)\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url : "";
         // Sao Kê: link trang trận từ lịch; thẻ đã gộp luồng thì dựng lại từ slug trận
         const sk = src !== "saoke" || !m ? "" : /^https:\/\/saoketv\.cc\/truc-tiep\//i.test(m.primary_stream_url || "") ? m.primary_stream_url
           : /-ngay-\d{2}-\d{2}-\d{4}-[a-z0-9]{15}$/.test(m._matchId || "") ? "https://saoketv.cc/truc-tiep/" + m._matchId + "/" : "";
@@ -2960,16 +2960,31 @@
 
     function dedupeExternalMatches(list) {
       const map = new Map();
+      const keysBySrc = new Map();
       for (const m of list) {
         const src = (m._source || "other").toLowerCase();
         const t0 = (m.start_time || m.match_time || "").toString().slice(0, 16);
         const a = normTeamKey(m.home_team_name);
         const b = normTeamKey(m.away_team_name);
         if (!a || !b) continue;
-        const key2 = src + "|" + t0 + "|" + [a, b].sort().join("|");
-        const prev = map.get(key2);
+        let key2 = src + "|" + t0 + "|" + [a, b].sort().join("|");
+        let prev = map.get(key2);
+        if (!prev && src !== "soop_bida") {
+          // Cùng nguồn nhưng tên đội viết khác (Bashundara/Bashundhara, «Macarthur FC»/«FC Macarthur») hoặc giờ bắt đầu lệch ≤10 phút
+          // (15:40/15:41) vẫn là MỘT trận → trước đây hiện thành hai thẻ trùng trong tab của nguồn đó
+          const t1 = Date.parse(m.start_time || "");
+          if (Number.isFinite(t1)) {
+            for (const k of keysBySrc.get(src) || []) {
+              const cand = map.get(k);
+              const t2 = Date.parse(cand.start_time || "");
+              if (Number.isFinite(t2) && Math.abs(t1 - t2) <= 10 * 60e3 && _sameFixtureMatch(m, cand)) { key2 = k; prev = cand; break; }
+            }
+          }
+        }
         if (!prev) {
           map.set(key2, m);
+          if (!keysBySrc.has(src)) keysBySrc.set(src, []);
+          keysBySrc.get(src).push(key2);
           continue;
         }
         const score = (x) => {
@@ -2983,6 +2998,10 @@
         // Dòng được giữ (thường là dòng có luồng, từ playlist, không có trạng thái) nhận lại trạng thái/tỷ số rõ ràng của dòng bị bỏ
         // (vd dòng lịch của API báo "finished") — trước đây trận đã hết vẫn hiện LIVE tới hết 150 phút
         const adopt = (w, l) => {
+          // Luồng của dòng bị bỏ (BLV khác của cùng trận) được gộp vào dòng giữ lại để không mất link
+          const have = new Set((w.commentators || []).map((c) => c && c.stream_url).filter(Boolean));
+          const extraC = (l.commentators || []).filter((c) => c && c.stream_url && !have.has(c.stream_url));
+          if (extraC.length) w.commentators = (w.commentators || []).concat(extraC);
           // Khô Gà: slug trang trận nằm ở dòng lịch; dòng luồng playlist không có → nhận lại để nút «↗ Khô Gà» mở đúng trận
           if (w._source === "khoga" && !/-vs-/.test(w._matchId || "") && /-vs-/.test(l._matchId || "")) w._matchId = l._matchId;
           if (!w._statusExplicit && l._statusExplicit) { w.status = l.status; w._statusExplicit = true; }

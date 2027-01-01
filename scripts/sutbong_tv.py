@@ -8,7 +8,12 @@ import html as _html
 import re
 from datetime import datetime, timedelta, timezone
 
-SUTBONG_DOMAINS = ("sutbong.live", "sutbong-tv.ink", "sutbongtv.com")
+# Kiểm tra thực tế 01/01/2027 (đếm thẻ «<div class="match-item » trong HTML gốc):
+#   tructiepbongda24h.site  24 thẻ + link /truc-tiep/  → còn nền tảng cũ, dựng sẵn thẻ: collector đọc được (thử đầu tiên)
+#   sutbong1.live (sutbong.live chuyển về đây), sutbongtv.com  0 thẻ → trang dựng bằng script/mã hoá phía trình duyệt: HTML gốc không có trận
+#   bongda24.live, tructiepus.site  101 thẻ nhưng KHÔNG có link /truc-tiep/ (nền tảng Cola TV, dữ liệu trùng nguồn Cola) → không dùng
+# Tên miền không có trận chỉ tốn một lượt gọi; giữ các tên miền cũ để tự hoạt động lại nếu site đổi lại.
+SUTBONG_DOMAINS = ("tructiepbongda24h.site", "sutbong-tv.ink", "sutbongtv.com", "sutbong.live", "sutbong1.live")
 SPORT_BY_ID = {"1": "football", "2": "basketball"}
 MAX_ITEMS = 60
 

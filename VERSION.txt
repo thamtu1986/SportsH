@@ -1,3 +1,9 @@
+SportsH v2.3.147
+- Sửa một trận hiện hai thẻ trong tab của một nguồn (vd Gà Vàng: Bangladesh Police Club – Bashundara/Bashundhara Kings, Western Sydney – Macarthur FC/FC Macarthur, Brisbane 15:40/15:41): gộp các dòng cùng nguồn khi tên đội gần giống và giờ bắt đầu lệch ≤10 phút; luồng của dòng bị gộp được chuyển sang thẻ giữ lại (không mất link BLV)
+SportsH v2.3.146
+- Sút Bóng: kiểm tra thực tế các mirror — chỉ tructiepbongda24h.site còn HTML dựng sẵn thẻ trận (24 thẻ + link /truc-tiep/) nên được thử đầu tiên; sutbong1.live / sutbongtv.com không có thẻ trong HTML gốc; bongda24.live / tructiepus.site là nền tảng Cola TV (101 thẻ, không có link /truc-tiep/) nên bỏ khỏi danh sách đọc
+SportsH v2.3.145
+- Sút Bóng: thêm tên miền sutbong1.live (sutbong.live chuyển hướng sang đây), bongda24.live, tructiepbongda24h.site, tructiepus.site vào danh sách thử của pipeline, allowlist host và nhận diện link trang trận ở giao diện. Lưu ý: sutbong1.live dùng nền tảng mới mã hoá dữ liệu phía trình duyệt nên HTML gốc không có thẻ trận (collector hiện chỉ đọc được mirror nào còn dựng sẵn thẻ .match-item)
 SportsH v2.3.144
 - Sửa CI đỏ: bỏ import thừa `quote` trong scripts/thovang_tv.py (ruff F401)
 SportsH v2.3.143
